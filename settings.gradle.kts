@@ -17,6 +17,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Irio"
-include(":app")
+rootProject.name = "Irio-Windows"
 include(":desktop")
