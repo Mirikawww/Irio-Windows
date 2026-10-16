@@ -23,6 +23,33 @@ object ToolStore {
     private const val COMPRESSION_TARGET = "context_compression_target"
     private const val VISUALIZE_CONTEXT = "visualize_context"
     private const val COMPRESSION_MODEL = "context_compression_model"
+    private const val SMART_TOOL_HINTS = "smart_tool_hints"
+    private const val SUBAGENTS = "subagents"
+    private const val SUBAGENT_MODEL = "subagent_model"
+
+    fun loadSmartToolHints(): Boolean = loadRoot().optBoolean(SMART_TOOL_HINTS, false)
+
+    fun saveSmartToolHints(enabled: Boolean) {
+        val root = loadRoot()
+        root.put(SMART_TOOL_HINTS, enabled)
+        AppPaths.toolsFile.writeText(root.toString())
+    }
+
+    fun loadSubagents(): Boolean = loadRoot().optBoolean(SUBAGENTS, false)
+
+    fun saveSubagents(enabled: Boolean) {
+        val root = loadRoot()
+        root.put(SUBAGENTS, enabled)
+        AppPaths.toolsFile.writeText(root.toString())
+    }
+
+    fun loadSubagentModel(): String = loadRoot().optString(SUBAGENT_MODEL)
+
+    fun saveSubagentModel(model: String) {
+        val root = loadRoot()
+        root.put(SUBAGENT_MODEL, model)
+        AppPaths.toolsFile.writeText(root.toString())
+    }
 
     fun loadMaxRounds(): Int =
         clampMaxRounds(loadRoot().optInt(MAX_ROUNDS, MAX_ROUNDS_DEFAULT))

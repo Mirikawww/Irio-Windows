@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -79,6 +80,11 @@ fun ModelSettingsScreen(onBack: () -> Unit, onSystemPrompt: () -> Unit) {
     var imageGenModel by remember { mutableStateOf(ToolStore.loadImageGenModel()) }
     var titleModel by remember { mutableStateOf(ToolStore.loadTitleModel()) }
     var messageTimestamps by remember { mutableStateOf(ToolStore.loadMessageTimestamps()) }
+    var subagents by remember { mutableStateOf(ToolStore.loadSubagents()) }
+    var subagentModel by remember { mutableStateOf(ToolStore.loadSubagentModel()) }
+    var smartToolHints by remember { mutableStateOf(ToolStore.loadSmartToolHints()) }
+    var openRouterReasoning by remember { mutableStateOf(ProviderStore.loadModelsDevReasoning()) }
+    var showSmartHintNotice by remember { mutableStateOf(false) }
     var contextCompression by remember { mutableStateOf(ToolStore.loadContextCompression()) }
     var compressionTrigger by remember { mutableIntStateOf(ToolStore.loadCompressionTrigger()) }
     var compressionTarget by remember { mutableIntStateOf(ToolStore.loadCompressionTarget()) }
@@ -132,6 +138,7 @@ fun ModelSettingsScreen(onBack: () -> Unit, onSystemPrompt: () -> Unit) {
         title = tr("模型"),
         onBack = onBack,
     ) { topInset, bottomInset ->
+        Box(Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -243,23 +250,66 @@ fun ModelSettingsScreen(onBack: () -> Unit, onSystemPrompt: () -> Unit) {
                         onCheckedChange = { messageTimestamps = it },
                     )
                 }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    ExperimentalLabel(
+                        tr("子智能体"),
+                        color = Theme[colors][onBackgroundColor],
+                        modifier = Modifier.weight(1f),
+                    )
+                    Switch(
+                        checked = subagents,
+                        onCheckedChange = {
+                            subagents = it
+                            ToolStore.saveSubagents(it)
+                        },
+                    )
+                }
+                TitleModelPicker(
+                    selected = subagentModel,
+                    onSelect = { model ->
+                        subagentModel = model
+                        ToolStore.saveSubagentModel(model)
+                    },
+                    label = tr("子智能体默认模型"),
+                    contentDescription = tr("选择子智能体默认模型"),
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    ExperimentalLabel(
+                        tr("更智能的工具调用提示"),
+                        color = Theme[colors][onBackgroundColor],
+                        modifier = Modifier.weight(1f),
+                    )
+                    Switch(
+                        checked = smartToolHints,
+                        onCheckedChange = { enabled ->
+                            smartToolHints = enabled
+                            ToolStore.saveSmartToolHints(enabled)
+                            if (!enabled) {
+                                showSmartHintNotice = false
+                            } else if (ThemeStore.mergeToolCalls) {
+                                ThemeStore.saveMergeToolCalls(false)
+                                showSmartHintNotice = true
+                            }
+                        },
+                    )
+                }
             }
             SettingsSectionCard {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Row(
+                    ExperimentalLabel(
+                        tr("上下文压缩"),
+                        color = Theme[colors][onBackgroundColor],
                         modifier = Modifier.weight(1f),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            tr("上下文压缩"),
-                            color = Theme[colors][onBackgroundColor],
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        ExperimentalBadge()
-                    }
+                    )
                     Switch(
                         checked = contextCompression,
                         onCheckedChange = { contextCompression = it },
@@ -300,9 +350,34 @@ fun ModelSettingsScreen(onBack: () -> Unit, onSystemPrompt: () -> Unit) {
                     )
                 }
             }
+            SettingsSectionCard {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    ExperimentalLabel(
+                        tr("使用 OpenRouter 思考数据"),
+                        color = Theme[colors][onBackgroundColor],
+                        modifier = Modifier.weight(1f),
+                    )
+                    Switch(
+                        checked = openRouterReasoning,
+                        onCheckedChange = {
+                            openRouterReasoning = it
+                            ProviderStore.saveModelsDevReasoning(it)
+                        },
+                    )
+                }
+            }
+        }
+        IrioSnackbar(
+            visible = showSmartHintNotice,
+            message = tr("开启更智能的工具调用提示后，将自动关闭合并工具调用显示。"),
+            bottomInset = bottomInset,
+            onDismiss = { showSmartHintNotice = false },
+        )
         }
     }
-
 }
 
 @Composable

@@ -48,6 +48,11 @@ dependencies {
     implementation("org.jetbrains.compose.material:material-icons-extended:1.7.3")
     implementation("com.composables:ui:0.2.0")
     implementation("com.composables:composeunstyled-slider:2.7.0")
+    // G2 continuous corners. Desktop uses the CMP artifact; exclude its Compose UI
+    // so this module stays on the project's Compose Multiplatform version.
+    implementation("io.github.kyant0:shapes-desktop:1.2.1") {
+        exclude(group = "org.jetbrains.compose.ui")
+    }
     implementation("dev.chrisbanes.haze:haze:2.0.0-rc02")
     implementation("dev.chrisbanes.haze:haze-blur:2.0.0-rc02")
     implementation("com.mikepenz:multiplatform-markdown-renderer:0.45.0")

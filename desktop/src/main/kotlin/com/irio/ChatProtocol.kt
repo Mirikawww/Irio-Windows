@@ -33,6 +33,16 @@ internal object ChatProtocol {
         return TokenUsage(promptTokens = prompt, completionTokens = completion, totalTokens = total)
     }
 
+    /** 流式计数是累计值，不相加；缺省字段保留上一帧，部分更新后重算总数。 */
+    fun mergeUsage(previous: TokenUsage?, update: TokenUsage): TokenUsage {
+        if (previous == null) return update
+        val prompt = update.promptTokens ?: previous.promptTokens
+        val completion = update.completionTokens ?: previous.completionTokens
+        val total = update.totalTokens
+            ?: listOfNotNull(prompt, completion).takeIf { it.size == 2 }?.sum()
+        return TokenUsage(promptTokens = prompt, completionTokens = completion, totalTokens = total)
+    }
+
     fun usageFromResponses(response: JSONObject?): TokenUsage? {
         if (response == null) return null
         return parseUsage(response.optJSONObject("usage"))
@@ -92,6 +102,7 @@ internal object ChatProtocol {
             val existing = toolCalls[key] ?: MutableToolCall(index = delta.index).also { toolCalls[key] = it }
             if (delta.id.isNotBlank()) existing.id = delta.id
             if (delta.name.isNotBlank()) existing.name = delta.name
+            if (delta.geminiFunctionId != null) existing.geminiFunctionId = delta.geminiFunctionId
             if (delta.argumentsDelta.isNotBlank()) existing.arguments.append(delta.argumentsDelta)
         }
     }
@@ -102,7 +113,7 @@ internal object ChatProtocol {
             .mapNotNull { call ->
                 val id = call.id.ifBlank { return@mapNotNull null }
                 val name = call.name.ifBlank { return@mapNotNull null }
-                ChatToolCall(id = id, name = name, arguments = call.arguments.toString())
+                ChatToolCall(id = id, name = name, arguments = call.arguments.toString(), geminiFunctionId = call.geminiFunctionId)
             }
     }
 
@@ -122,6 +133,8 @@ internal object ChatProtocol {
         model: String = "",
     ) {
         when (protocol) {
+            ProviderProtocol.GEMINI -> GeminiProtocol.putThinking(target, effort, model)
+            ProviderProtocol.GEMINI_INTERACTIONS -> GeminiInteractionsProtocol.putThinking(target, effort, model)
             ProviderProtocol.CHAT_COMPLETIONS -> {
                 val value = effort.apiValue ?: return
                 // Chat Completions and Responses have different reasoning shapes.
@@ -151,7 +164,7 @@ internal object ChatProtocol {
                         "thinking",
                         JSONObject().put("type", "enabled").put("budget_tokens", 8_192),
                     )
-                    ReasoningEffort.XHIGH, ReasoningEffort.MAX -> target.put(
+                    ReasoningEffort.XHIGH, ReasoningEffort.MAX, ReasoningEffort.ULTRA -> target.put(
                         "thinking",
                         JSONObject().put("type", "enabled").put("budget_tokens", 16_000),
                     )
@@ -179,7 +192,7 @@ internal object ChatProtocol {
             ReasoningEffort.MEDIUM -> "medium"
             ReasoningEffort.HIGH -> "high"
             ReasoningEffort.XHIGH -> "xhigh"
-            ReasoningEffort.MAX -> "max"
+            ReasoningEffort.MAX, ReasoningEffort.ULTRA -> "max"
         }
         // display=summarized：不带时响应不返回思考内容，应用的思考面板会是空的。
         target.put("thinking", JSONObject().put("type", "adaptive").put("display", "summarized"))

@@ -31,6 +31,14 @@ data class ChatMessage(
     val summaryUntilId: Long = 0L,
     /** 只发给模型，不出现在对话里。 */
     val hidden: Boolean = false,
+    /** 用户选中的引用原文，与输入正文分别保存。 */
+    val quote: String = "",
+    /** 模型对该用户消息的回应，最多一个。 */
+    val modelReaction: String = "",
+    /** 用户对该模型回复的回应，最多一个。 */
+    val userReaction: String = "",
+    /** 完整工具记录，与界面过程行和正文分别保存。 */
+    val toolRecords: List<ChatToolRecord> = emptyList(),
 ) {
     val groupId: Long get() = retryGroup.takeIf { it != 0L } ?: id
     /** 用户版本组键：编辑过取 editGroup，否则取 id（单条即自己）。 */
@@ -39,6 +47,19 @@ data class ChatMessage(
     val thinkingMillis: Long get() = process.filter { it.kind == ProcessEventKind.THINKING }.sumOf { it.millis }
     val searchPages: Int get() = process.filter { it.kind == ProcessEventKind.SEARCH }.sumOf { it.pages }
     val isSearching: Boolean get() = process.any { it.kind == ProcessEventKind.SEARCH && it.live }
+}
+
+/** 工具和搜索状态行本身也是回复内容，不要求已有正文或工具结果。 */
+internal fun hasReplyContent(
+    text: String,
+    attachments: List<ChatAttachment>,
+    process: List<ProcessEvent>,
+): Boolean = text.isNotBlank() || attachments.isNotEmpty() || process.any {
+    when (it.kind) {
+        ProcessEventKind.TOOL -> it.live || it.toolName != ImageGenTool.NAME || it.content != ImageGenTool.STATUS_OK
+        ProcessEventKind.SEARCH, ProcessEventKind.BUBBLE, ProcessEventKind.SUBAGENT -> true
+        ProcessEventKind.THINKING -> it.live || it.content.isNotBlank() || it.millis > 0L
+    }
 }
 
 /** 回复完成时刻，只显示时分秒。未完成或旧数据返回空串，不拿开始时间充数。 */
@@ -238,6 +259,9 @@ object ConversationStore {
                         JSONObject().apply {
                             put("id", message.id)
                             put("text", message.text)
+                            if (message.quote.isNotEmpty()) put("quote", message.quote)
+                            if (message.modelReaction.isNotEmpty()) put("modelReaction", message.modelReaction)
+                            if (message.userReaction.isNotEmpty()) put("userReaction", message.userReaction)
                             put("fromUser", message.fromUser)
                             put("createdAt", message.createdAt)
                             if (message.finishedAt > 0L) put("finishedAt", message.finishedAt)
@@ -251,6 +275,7 @@ object ConversationStore {
                             message.responseToUserId?.let { put("responseToUserId", it) }
                             if (message.fromUser && message.editGroup != 0L) put("editGroup", message.userGroupId)
                             if (message.hidden) put("hidden", true)
+                            if (message.toolRecords.isNotEmpty()) put("toolRecords", toolRecordsJson(message.toolRecords))
                             message.usage?.let { usage ->
                                 put(
                                     "usage",
@@ -275,6 +300,10 @@ object ConversationStore {
                                                 if (event.belowText) put("belowText", true)
                                                 if (event.textOffset > 0) put("textOffset", event.textOffset)
                                                 if (event.toolName.isNotBlank()) put("toolName", event.toolName)
+                                                if (event.searchQuery.isNotBlank()) put("searchQuery", event.searchQuery)
+                                                if (event.webDomain.isNotBlank()) put("webDomain", event.webDomain)
+                                                if (event.displayText.isNotEmpty()) put("displayText", event.displayText)
+                                                if (event.bubbleColor.isNotEmpty()) put("bubbleColor", event.bubbleColor)
                                             }
                                         )
                                     }
@@ -325,6 +354,9 @@ object ConversationStore {
                     ChatMessage(
                         id = item.optLong("id"),
                         text = item.optString("text"),
+                        quote = item.optString("quote"),
+                        modelReaction = modelReactionFrom(item),
+                        userReaction = userReactionFrom(item),
                         fromUser = item.optBoolean("fromUser"),
                         createdAt = item.optLong("createdAt").takeIf { it > 0L } ?: System.currentTimeMillis(),
                         finishedAt = item.optLong("finishedAt"),
@@ -332,6 +364,7 @@ object ConversationStore {
                         summaryUntilId = item.optLong("summaryUntilId"),
                         attachments = attachments,
                         process = processEventsFrom(item),
+                        toolRecords = toolRecordsFrom(item),
                         isError = item.optBoolean("isError"),
                         retryGroup = item.optLong("retryGroup").takeIf { it != 0L } ?: item.optLong("id"),
                         selected = if (item.has("selected")) item.optBoolean("selected") else true,
@@ -392,6 +425,10 @@ internal fun processEventsFrom(item: JSONObject): List<ProcessEvent> {
                         belowText = event.optBoolean("belowText"),
                         textOffset = event.optInt("textOffset"),
                         toolName = event.optString("toolName"),
+                        searchQuery = event.optString("searchQuery"),
+                        webDomain = event.optString("webDomain"),
+                        displayText = event.optString("displayText"),
+                        bubbleColor = event.optString("bubbleColor"),
                     )
                 )
             }

@@ -3,6 +3,7 @@ package com.irio
 import java.util.concurrent.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.json.JSONObject
 
 /**
@@ -23,12 +24,20 @@ data class ToolExecutionContext(
     val imageGenModel: String = "",
     val cancellation: ChatRequestCancellation = ChatRequestCancellation(),
     val onUpdate: suspend (ChatStreamUpdate) -> Unit = {},
+    val conversationId: String = "",
+    /** 静默更新发起这次请求的对话；返回 false 表示目标已经不可用。 */
+    val onReaction: suspend (Long, String) -> Boolean = { _, _ -> false },
+    val registry: ToolRegistry? = null,
+    val reasoningEffort: ReasoningEffort = ReasoningEffort.MEDIUM,
+    val fastMode: Boolean = false,
 )
 
 /** Provider-neutral result that can be appended to the next model turn. */
 data class ToolExecutionResult(
     val text: String,
     val searchPages: Int = 0,
+    /** 本轮工具执行完就结束请求，不再开下一轮模型思考。 */
+    val endTurn: Boolean = false,
 )
 
 /**
@@ -43,6 +52,9 @@ interface ToolProvider {
 
     /** Model-facing definitions for the selected wire protocol. */
     fun definitions(protocol: ProviderProtocol): List<JSONObject>
+
+    /** Request-scoped instructions describing capabilities supplied by this provider. */
+    fun systemInstructions(): String? = null
 
     /** Stable names owned by this provider; derived from definitions by default. */
     fun toolNames(): Set<String> = ProviderProtocol.entries
@@ -65,7 +77,10 @@ interface ToolProvider {
  * provider, which keeps the model-facing surface deterministic and makes a missing registration
  * fail at startup rather than being selected nondeterministically at execution time.
  */
-class ToolRegistry(providers: Iterable<ToolProvider> = emptyList()) {
+class ToolRegistry(
+    providers: Iterable<ToolProvider> = emptyList(),
+    val smartToolHints: Boolean = false,
+) {
     private val registered = LinkedHashMap<String, ToolProvider>()
     private val owners = LinkedHashMap<String, String>()
 
@@ -97,8 +112,18 @@ class ToolRegistry(providers: Iterable<ToolProvider> = emptyList()) {
             val name = schemaToolName(schema)
                 ?: error("Tool definition from registry has no name")
             require(names.add(name)) { "Tool name is duplicated in ${protocol.name}: $name" }
+        }.map { schema ->
+            val name = schemaToolName(schema)
+            if (smartToolHints && name !in SubagentTools.QUIET) SmartToolHints.decorate(schema) else schema
         }
     }
+
+    /** Derive capability instructions from the same providers that supply wire definitions. */
+    fun systemPrompt(base: String?): String? = buildList {
+        base?.takeIf { it.isNotBlank() }?.let(::add)
+        registered.values.mapNotNull { it.systemInstructions()?.takeIf(String::isNotBlank) }.forEach(::add)
+        if (smartToolHints) add(SmartToolHints.INSTRUCTIONS)
+    }.joinToString("\n\n").takeIf { it.isNotBlank() }
 
     /** Alias that makes call sites read naturally when building a request body. */
     fun schemas(protocol: ProviderProtocol): List<JSONObject> = definitions(protocol)
@@ -111,8 +136,12 @@ class ToolRegistry(providers: Iterable<ToolProvider> = emptyList()) {
     suspend fun execute(call: ChatToolCall, context: ToolExecutionContext): ToolExecutionResult {
         val provider = providerFor(call.name)
             ?: return ToolExecutionResult(tr("未知工具 %s").format(call.name))
+        val displayText = if (smartToolHints) SmartToolHints.displayText(call.arguments) else ""
+        val executionContext = context.copy(onUpdate = { update ->
+            context.onUpdate(update.copy(displayText = displayText))
+        })
         return try {
-            provider.execute(call, context)
+            provider.execute(SmartToolHints.executionCall(call), executionContext)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
@@ -130,6 +159,8 @@ class ToolRegistry(providers: Iterable<ToolProvider> = emptyList()) {
                 WebFetchToolProvider(),
                 ImageGenToolProvider(),
                 TimeToolProvider(),
+                ReactionToolProvider(),
+                ColoredBubbleToolProvider(),
             )
         )
     }
@@ -155,11 +186,12 @@ internal class WebSearchToolProvider : ToolProvider {
         if (!context.webSearch || context.searchApiKey.isBlank()) {
             return@withContext ToolExecutionResult(tr("搜索工具当前不可用：请先启用网页搜索并配置密钥。"))
         }
-        context.onUpdate(ChatStreamUpdate(searching = true))
+        val query = ToolArguments.value(call.arguments, "query")
+        context.onUpdate(ChatStreamUpdate(searching = true, searchQuery = query))
         val result = WebSearch.search(
             provider = context.searchProvider,
             apiKey = context.searchApiKey,
-            query = ToolArguments.value(call.arguments, "query"),
+            query = query,
             cancellation = context.cancellation,
             maxResults = context.searchMaxResults,
         )
@@ -193,13 +225,16 @@ internal class WebFetchToolProvider : ToolProvider {
         if (!context.webSearch || context.searchApiKey.isBlank()) {
             return@withContext ToolExecutionResult(tr("网页读取工具当前不可用：请先启用网页搜索并配置密钥。"))
         }
-        context.onUpdate(ChatStreamUpdate(toolActive = true, toolName = WebFetchTool.NAME))
+        val url = ToolArguments.value(call.arguments, "url")
+        context.onUpdate(
+            ChatStreamUpdate(toolActive = true, toolName = WebFetchTool.NAME, webDomain = webPageDomain(url)),
+        )
         var resultText = ""
         return@withContext try {
             val result = WebFetch.fetch(
                 provider = context.searchProvider,
                 apiKey = context.searchApiKey,
-                url = ToolArguments.value(call.arguments, "url"),
+                url = url,
                 cancellation = context.cancellation,
             )
             resultText = result.text
@@ -343,6 +378,8 @@ internal class MemoryToolProvider : ToolProvider {
         }
     }
 }
+
+internal fun webPageDomain(url: String): String = url.trim().toHttpUrlOrNull()?.host.orEmpty()
 
 internal object ToolArguments {
     fun value(arguments: String, key: String): String {

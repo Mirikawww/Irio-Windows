@@ -76,6 +76,8 @@ fun AppearanceSettingsScreen(onBack: () -> Unit) {
 
     var texScalePercent by remember { mutableIntStateOf((ProviderStore.loadTexScale() * 100).toInt()) }
     var mergeModels by remember { mutableStateOf(ProviderStore.loadMergeModels()) }
+    var openRouterNames by remember { mutableStateOf(ProviderStore.loadModelsDevCatalog()) }
+    var showMergeWarning by remember { mutableStateOf(false) }
     val themePreference = ThemeStore.preference
     val accent = ThemeStore.accent
     val language = ThemeStore.language
@@ -88,6 +90,7 @@ fun AppearanceSettingsScreen(onBack: () -> Unit) {
         title = tr("外观"),
         onBack = onBack,
     ) { topInset, bottomInset ->
+        Box(Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -340,14 +343,11 @@ fun AppearanceSettingsScreen(onBack: () -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Row(
+                    ExperimentalLabel(
+                        tr("文本淡入"),
+                        color = Theme[colors][onPanelColor],
                         modifier = Modifier.weight(1f),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(tr("文本淡入"), color = Theme[colors][onPanelColor])
-                        Spacer(Modifier.width(8.dp))
-                        ExperimentalBadge()
-                    }
+                    )
                     Switch(
                         checked = ThemeStore.glyphFade,
                         onCheckedChange = { enabled ->
@@ -376,14 +376,11 @@ fun AppearanceSettingsScreen(onBack: () -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Row(
+                    ExperimentalLabel(
+                        tr("新消息滚动"),
+                        color = Theme[colors][onPanelColor],
                         modifier = Modifier.weight(1f),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(tr("新消息滚动"), color = Theme[colors][onPanelColor])
-                        Spacer(Modifier.width(8.dp))
-                        ExperimentalBadge()
-                    }
+                    )
                     Switch(
                         checked = ThemeStore.newMessageScroll,
                         onCheckedChange = { enabled ->
@@ -453,7 +450,79 @@ fun AppearanceSettingsScreen(onBack: () -> Unit) {
                         },
                     )
                 }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        tr("使用 OpenRouter 格式化模型名称"),
+                        modifier = Modifier.weight(1f),
+                        color = Theme[colors][onPanelColor],
+                    )
+                    Switch(
+                        checked = openRouterNames,
+                        onCheckedChange = {
+                            openRouterNames = it
+                            ProviderStore.saveModelsDevCatalog(it)
+                        },
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(tr("合并工具调用"), color = Theme[colors][onPanelColor])
+                    }
+                    Switch(
+                        checked = ThemeStore.mergeToolCalls,
+                        onCheckedChange = { enabled ->
+                            ThemeStore.saveMergeToolCalls(enabled)
+                            if (!enabled) {
+                                showMergeWarning = false
+                            } else if (ToolStore.loadSmartToolHints()) {
+                                ToolStore.saveSmartToolHints(false)
+                                showMergeWarning = true
+                            }
+                        },
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    ExperimentalLabel(
+                        tr("输入框换行动画"),
+                        color = Theme[colors][onPanelColor],
+                        modifier = Modifier.weight(1f),
+                    )
+                    Switch(
+                        checked = ThemeStore.composerWrapAnimation,
+                        onCheckedChange = ThemeStore::saveComposerWrapAnimation,
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        tr("模型选择器靠左"),
+                        modifier = Modifier.weight(1f),
+                        color = Theme[colors][onPanelColor],
+                    )
+                    Switch(
+                        checked = ThemeStore.modelPickerOnLeft,
+                        onCheckedChange = ThemeStore::saveModelPickerOnLeft,
+                    )
+                }
             }
+        }
+        IrioSnackbar(
+            visible = showMergeWarning,
+            message = tr("开启合并工具调用后，将自动关闭更智能的工具调用提示。"),
+            bottomInset = bottomInset,
+            onDismiss = { showMergeWarning = false },
+        )
         }
     }
 }

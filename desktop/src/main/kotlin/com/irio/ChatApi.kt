@@ -1,6 +1,7 @@
 package com.irio
 
 import java.util.Base64
+
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -32,6 +33,7 @@ data class ChatToolCall(
     val id: String,
     val name: String,
     val arguments: String,
+    val geminiFunctionId: String? = null,
 )
 
 data class ChatRequestMessage(
@@ -44,6 +46,10 @@ data class ChatRequestMessage(
     val toolName: String = "",
     /** 消息发送时间戳（毫秒），仅用于模型侧提示，不渲染到 UI。 */
     val createdAt: Long = 0L,
+    val geminiParts: List<String> = emptyList(),
+    val geminiFunctionId: String? = null,
+    /** 本地用户消息标识，供回应工具精确定位；不作为提供商 JSON 字段发送。 */
+    val reactionTargetId: Long? = null,
 )
 
 data class TokenUsage(
@@ -65,6 +71,7 @@ data class ChatCompletionResult(
     val toolCalls: List<ChatToolCall> = emptyList(),
     val searchPages: Int = 0,
     val usage: TokenUsage? = null,
+    val geminiParts: List<String> = emptyList(),
 )
 
 data class ChatStreamUpdate(
@@ -88,6 +95,21 @@ data class ChatStreamUpdate(
     /** 工具调用之后的新一轮。UI 保留已输出正文，下一轮正文接在后面，不要清掉上一轮。 */
     val newRound: Boolean = false,
     val usage: TokenUsage? = null,
+    /** 进行中的工具输出快照。非 null 时刷新当前工具事件的内容，不结束它。 */
+    val toolOutput: String? = null,
+    val geminiParts: List<String> = emptyList(),
+    /** 本次网络搜索实际使用的搜索词，不混入搜索结果正文。 */
+    val searchQuery: String = "",
+    /** 正在读取的网页域名，不携带 URL 路径、参数或凭据。 */
+    val webDomain: String = "",
+    /** 已执行的工具调用及实际结果，统一交给对话层保存。 */
+    val toolRecord: ChatToolRecord? = null,
+    /** 模型为本次工具调用提供的 UI 文案，不作为工具执行参数。 */
+    val displayText: String = "",
+    /** Assistant-visible colored output without a tool status row. */
+    val coloredBubbles: List<ColoredBubble> = emptyList(),
+    /** 已创建的子智能体快照。非空时只显示卡片，不显示工具调用提示。 */
+    val subagentJson: String = "",
 )
 
 data class ToolCallDelta(
@@ -96,6 +118,7 @@ data class ToolCallDelta(
     val id: String = "",
     val name: String = "",
     val argumentsDelta: String = "",
+    val geminiFunctionId: String? = null,
 )
 
 class MutableToolCall(
@@ -103,6 +126,7 @@ class MutableToolCall(
     var id: String = "",
     var name: String = "",
     val arguments: StringBuilder = StringBuilder(),
+    var geminiFunctionId: String? = null,
 )
 
 class ChatRequestCancellation {
@@ -157,11 +181,14 @@ object ChatApi {
         imageGenModel: String = "",
         toolRegistry: ToolRegistry = ToolRegistry.default(),
         connectionScope: String = "",
+        conversationId: String = "",
         cancellation: ChatRequestCancellation,
         onUpdate: suspend (ChatStreamUpdate) -> Unit,
+        onReaction: suspend (Long, String) -> Boolean = { _, _ -> false },
     ): ChatCompletionResult {
-        val history = messages.toMutableList()
+        val history = (if (toolRegistry.handles(ReactionTool.NAME)) reactionRequestMessages(messages) else messages).toMutableList()
         var searchPages = 0
+        var displayedBubbles = false
         var lastUsage: TokenUsage? = null
         val rounds = ToolStore.clampMaxRounds(maxToolRounds)
         val includeTimestamps = ToolStore.loadMessageTimestamps()
@@ -176,7 +203,15 @@ object ChatApi {
             searchMaxResults = searchMaxResults,
             imageGenModel = imageGenModel,
             cancellation = cancellation,
-            onUpdate = onUpdate,
+            onUpdate = { update ->
+                if (update.coloredBubbles.isNotEmpty()) displayedBubbles = true
+                onUpdate(update)
+            },
+                        conversationId = conversationId,
+            onReaction = onReaction,
+            registry = toolRegistry,
+            reasoningEffort = reasoningEffort,
+            fastMode = fastMode,
         )
         repeat(rounds) { roundIndex ->
             if (cancellation.isCancelled()) return ChatCompletionResult(stopped = true, searchPages = searchPages)
@@ -189,11 +224,12 @@ object ChatApi {
                 messages = if (includeTimestamps) history else history.map { it.copy(createdAt = 0L) },
                 reasoningEffort = reasoningEffort,
                 fastMode = fastMode,
-                systemPrompt = systemPrompt,
+                systemPrompt = toolRegistry.systemPrompt(systemPrompt),
                 toolRegistry = toolRegistry,
                 connectionScope = connectionScope,
                 cancellation = cancellation,
                 onUpdate = onUpdate,
+                allowEmptyCompletion = displayedBubbles,
             )
             if (turn.usage != null) lastUsage = turn.usage
             if (turn.error != null || turn.stopped || turn.toolCalls.isEmpty()) {
@@ -204,7 +240,9 @@ object ChatApi {
                 text = turn.content,
                 thinking = turn.thinking,
                 toolCalls = turn.toolCalls,
+                geminiParts = turn.geminiParts,
             )
+            var endTurn = false
             turn.toolCalls.forEach { call ->
                 if (cancellation.isCancelled()) return ChatCompletionResult(stopped = true, searchPages = searchPages)
                 val result = try {
@@ -216,14 +254,20 @@ object ChatApi {
                     if (cancellation.isCancelled()) return ChatCompletionResult(stopped = true, searchPages = searchPages)
                     throw cancelled
                 }
+                onUpdate(ChatStreamUpdate(toolRecord = ChatToolRecord(call, result.text), toolContent = result.text))
                 if (cancellation.isCancelled()) return ChatCompletionResult(stopped = true, searchPages = searchPages)
                 searchPages += result.searchPages
+                endTurn = endTurn || result.endTurn
                 history += ChatRequestMessage(
                     role = "tool",
                     text = result.text,
                     toolCallId = call.id,
                     toolName = call.name,
+                    geminiFunctionId = call.geminiFunctionId,
                 )
+            }
+            if (endTurn) {
+                return ChatCompletionResult(searchPages = searchPages, usage = lastUsage)
             }
         }
         return ChatCompletionResult(
@@ -250,6 +294,8 @@ object ChatApi {
                 append(firstAssistantMessage.take(500))
             }
             val body = when (provider.protocol) {
+                ProviderProtocol.GEMINI -> GeminiProtocol.requestBody(listOf(ChatRequestMessage("user", prompt)), null)
+                ProviderProtocol.GEMINI_INTERACTIONS -> GeminiInteractionsProtocol.requestBody(model, listOf(ChatRequestMessage("user", prompt)), null)
                 ProviderProtocol.RESPONSES -> JSONObject().apply {
                     put("model", model)
                     put("stream", false)
@@ -277,11 +323,11 @@ object ChatApi {
                     )
                 }
             }
-            if (provider.protocol != ProviderProtocol.ANTHROPIC) {
+            if (provider.protocol == ProviderProtocol.CHAT_COMPLETIONS || provider.protocol == ProviderProtocol.RESPONSES) {
                 body.putConversationKey(connectionScope)
             }
             val builder = Request.Builder()
-                .url(requestUrl(provider))
+                .url(ProviderEndpoints.chatUrl(provider, model, streaming = false))
                 .post(body.toString().toByteArray(Charsets.UTF_8).toRequestBody(null))
                 .header("Content-Type", "application/json; charset=utf-8")
                 .header("Accept", "application/json")
@@ -322,7 +368,7 @@ object ChatApi {
         runCatching {
             val body = summaryRequestBody(provider.protocol, model, systemPrompt, messages, connectionScope)
             val builder = Request.Builder()
-                .url(requestUrl(provider))
+                .url(ProviderEndpoints.chatUrl(provider, model, streaming = false))
                 .post(body.toByteArray(Charsets.UTF_8).toRequestBody(null))
                 .header("Content-Type", "application/json; charset=utf-8")
                 .header("Accept", "application/json")
@@ -354,6 +400,8 @@ object ChatApi {
         conversationId: String,
     ): String {
         return when (protocol) {
+            ProviderProtocol.GEMINI -> GeminiProtocol.requestBody(messages, systemPrompt).toString()
+            ProviderProtocol.GEMINI_INTERACTIONS -> GeminiInteractionsProtocol.requestBody(model, messages, systemPrompt).toString()
             ProviderProtocol.CHAT_COMPLETIONS -> JSONObject().apply {
                 put("model", model)
                 put("stream", false)
@@ -391,6 +439,8 @@ object ChatApi {
         return runCatching {
             val root = JSONObject(body)
             when (protocol) {
+                ProviderProtocol.GEMINI -> GeminiProtocol.parse(body)?.delta?.takeIf { it.isNotBlank() }
+                ProviderProtocol.GEMINI_INTERACTIONS -> GeminiInteractionsProtocol.parseResponse(body).let { if (it.error == null) it.delta.takeIf(String::isNotBlank) else null }
                 ProviderProtocol.CHAT_COMPLETIONS -> {
                     val content = root.optJSONArray("choices")
                         ?.optJSONObject(0)
@@ -443,6 +493,7 @@ object ChatApi {
         cancellation: ChatRequestCancellation,
         onUpdate: suspend (ChatStreamUpdate) -> Unit,
         http1Retried: Boolean = false,
+        allowEmptyCompletion: Boolean = false,
     ): ChatCompletionResult {
         var delivered = false
         val publish: suspend (ChatStreamUpdate) -> Unit = { update ->
@@ -456,13 +507,15 @@ object ChatApi {
             }
             onUpdate(update)
         }
-        val bodyBytes = requestBody(
-            provider.protocol, model, messages, reasoningEffort, fastMode, systemPrompt, toolRegistry,
-            conversationId = connectionScope,
-        ).toByteArray(Charsets.UTF_8)
+        val bodyBytes = try {
+            requestBody(provider.protocol, model, messages, reasoningEffort, fastMode, systemPrompt, toolRegistry,
+                conversationId = connectionScope).toByteArray(Charsets.UTF_8)
+        } catch (error: Exception) {
+            return ChatCompletionResult(error = error.message ?: tr("请求内容无效"))
+        }
         val request = try {
             val builder = Request.Builder()
-                .url(requestUrl(provider))
+                .url(ProviderEndpoints.chatUrl(provider, model))
                 .post(bodyBytes.toRequestBody(null))
                 .header("Content-Type", "application/json; charset=utf-8")
                 .header("Accept", "text/event-stream")
@@ -493,11 +546,15 @@ object ChatApi {
             val streamedThinking = StringBuilder()
             val streamedAttachments = linkedMapOf<String, ChatAttachment>()
             val toolCalls = linkedMapOf<String, MutableToolCall>()
+            val geminiParser = GeminiProtocol.StreamParser()
+            val interactionsParser = GeminiInteractionsProtocol.StreamParser()
+            val geminiParts = mutableListOf<String>()
             var anthropicBlockType = ""
             var anthropicToolIndex = -1
             var finishReason = ""
             var terminalUpdateSent = false
             var lastUsage: TokenUsage? = null
+            var awaitingUsage = false
             response.body!!.byteStream().bufferedReader().use { reader ->
                 val eventName = StringBuilder()
                 val eventData = StringBuilder()
@@ -507,7 +564,8 @@ object ChatApi {
                     eventData.setLength(0)
                     eventName.setLength(0)
                     if (payload.isBlank()) return false
-                    val update = parseSse(
+                    val update = (if (provider.protocol == ProviderProtocol.GEMINI) geminiParser.parse(payload)
+                        else if (provider.protocol == ProviderProtocol.GEMINI_INTERACTIONS) interactionsParser.parse(payload, name) else parseSse(
                         protocol = provider.protocol,
                         eventName = name,
                         payload = payload,
@@ -515,7 +573,7 @@ object ChatApi {
                         onAnthropicBlockType = { anthropicBlockType = it },
                         onAnthropicToolIndex = { anthropicToolIndex = it },
                         anthropicToolIndex = { anthropicToolIndex },
-                    ) ?: return false
+                    )) ?: return false
                     if (update.error != null) {
                         throw StreamFailedException(update.error)
                     }
@@ -529,27 +587,43 @@ object ChatApi {
                     if (update.finishReason.isNotBlank() && update.finishReason != "null") {
                         finishReason = update.finishReason
                     }
-                    if (update.usage != null) lastUsage = update.usage
+                    if (update.usage != null) lastUsage = ChatProtocol.mergeUsage(lastUsage, update.usage)
+                    geminiParts += update.geminiParts
                     val completedToolCount = ChatProtocol.completedToolCalls(toolCalls).size
                     val shouldEnd = ChatProtocol.shouldEndStream(
                         done = update.done,
                         finishReason = finishReason,
                         completedToolCount = completedToolCount,
                     )
-                    if (shouldEnd) terminalUpdateSent = true
+                    // Chat Completions 可在 finish_reason 后单独发送 usage；限时读取尾帧，
+                    // 避免兼容端点不发 [DONE]、不关连接时拖住下一轮工具调用。
+                    val waitForUsage = shouldEnd && !update.done &&
+                        provider.protocol == ProviderProtocol.CHAT_COMPLETIONS &&
+                        (update.usage?.usedTokens ?: 0) <= 0
+                    if (waitForUsage && !awaitingUsage) {
+                        response.body!!.source().timeout().deadline(2, java.util.concurrent.TimeUnit.SECONDS)
+                    }
+                    awaitingUsage = waitForUsage
+                    val endStream = shouldEnd && !waitForUsage
+                    if (endStream) terminalUpdateSent = true
                     // 单轮 SSE 结束不等于整个请求结束：工具调用后还会继续下一轮。
                     // 只有没有已完成工具调用时，done 才能让 UI 进入最终完成态。
                     publish(
                         update.copy(
                             model = update.model.ifBlank { responseModel },
-                            done = update.done && completedToolCount == 0,
-                            usage = update.usage ?: lastUsage,
+                            done = endStream && completedToolCount == 0,
+                            usage = lastUsage,
                         )
                     )
-                    return shouldEnd
+                    return endStream
                 }
                 while (true) {
-                    val line = reader.readLine() ?: break
+                    val line = try {
+                        reader.readLine()
+                    } catch (timeout: java.io.InterruptedIOException) {
+                        if (!awaitingUsage) throw timeout
+                        break
+                    } ?: break
                     if (cancellation.isCancelled()) throw CancellationException(tr("请求已停止"))
                     when {
                         line.isEmpty() -> if (flush()) break
@@ -565,7 +639,13 @@ object ChatApi {
                     }
                 }
                 if (eventData.isNotEmpty()) flush()
-                if (!terminalUpdateSent) publish(ChatStreamUpdate(done = true, model = responseModel, usage = lastUsage))
+                if (!terminalUpdateSent) publish(
+                    ChatStreamUpdate(
+                        done = ChatProtocol.completedToolCalls(toolCalls).isEmpty(),
+                        model = responseModel,
+                        usage = lastUsage,
+                    ),
+                )
             }
             if (cancellation.isCancelled()) throw CancellationException(tr("请求已停止"))
             val completedTools = ChatProtocol.completedToolCalls(toolCalls)
@@ -581,11 +661,15 @@ object ChatApi {
                     model = responseModel,
                     toolCalls = completedTools,
                     usage = lastUsage,
+                    geminiParts = geminiParts,
                 )
                 streamedContent.isBlank() &&
                     streamedAttachments.isEmpty() &&
                     streamedThinking.isBlank() &&
-                    completedTools.isEmpty() -> ChatCompletionResult(error = tr("端点返回了空回复"))
+                    completedTools.isEmpty() &&
+                    !(allowEmptyCompletion && terminalUpdateSent &&
+                        finishReason !in setOf("length", "max_tokens", "MAX_TOKENS", "tool_calls", "tool_use", "function_call")) ->
+                    ChatCompletionResult(error = tr("端点返回了空回复"))
                 else -> ChatCompletionResult(
                     content = streamedContent.toString(),
                     thinking = streamedThinking.toString(),
@@ -618,6 +702,7 @@ object ChatApi {
                     cancellation = cancellation,
                     onUpdate = onUpdate,
                     http1Retried = true,
+                    allowEmptyCompletion = allowEmptyCompletion,
                 )
             } else {
                 ChatCompletionResult(error = error.message ?: tr("无法连接到端点"))
@@ -650,6 +735,8 @@ object ChatApi {
         if (data.isEmpty() || data.startsWith(":")) return null
         if (data == "[DONE]") return ChatStreamUpdate(done = true)
         return when (protocol) {
+            ProviderProtocol.GEMINI -> GeminiProtocol.parse(data)
+            ProviderProtocol.GEMINI_INTERACTIONS -> GeminiInteractionsProtocol.StreamParser().parse(data, eventName)
             ProviderProtocol.CHAT_COMPLETIONS -> ChatProtocol.parseChatCompletions(data)
             ProviderProtocol.RESPONSES -> parseResponses(data)
             ProviderProtocol.ANTHROPIC -> parseAnthropic(
@@ -825,6 +912,12 @@ object ChatApi {
             return if (tools.length() > 0) tools else null
         }
         return when (protocol) {
+        ProviderProtocol.GEMINI_INTERACTIONS -> GeminiInteractionsProtocol.requestBody(model, messages, systemPrompt, toolRegistry.schemas(protocol), streaming = true).apply {
+            ChatProtocol.putReasoning(this, protocol, reasoningEffort, model)
+        }.toString()
+        ProviderProtocol.GEMINI -> GeminiProtocol.requestBody(messages, systemPrompt, toolRegistry.schemas(protocol)).apply {
+            ChatProtocol.putReasoning(this, protocol, reasoningEffort, model)
+        }.toString()
         ProviderProtocol.CHAT_COMPLETIONS -> JSONObject().apply {
             put("model", model)
             put("stream", true)
@@ -920,12 +1013,16 @@ object ChatApi {
                     .put("call_id", toolCallId)
                     .put("output", text),
             )
-            toolCalls.isNotEmpty() -> toolCalls.map { call ->
-                JSONObject()
-                    .put("type", "function_call")
-                    .put("call_id", call.id)
-                    .put("name", call.name)
-                    .put("arguments", call.arguments)
+            toolCalls.isNotEmpty() -> buildList {
+                // 工具调用前的正文也是上下文：丢掉它，下一轮模型会把已经说过的话再生成一遍。
+                if (text.isNotBlank()) add(toResponsesJson())
+                addAll(toolCalls.map { call ->
+                    JSONObject()
+                        .put("type", "function_call")
+                        .put("call_id", call.id)
+                        .put("name", call.name)
+                        .put("arguments", call.arguments)
+                })
             }
             else -> listOf(toResponsesJson())
         }
@@ -997,7 +1094,11 @@ object ChatApi {
     }
 
     private fun ChatRequestMessage.openAiParts(text: Boolean, overrideText: String? = null): List<JSONObject> {
-        val textType = if (text) "text" else "input_text"
+        val textType = when {
+            text -> "text"
+            role == "assistant" -> "output_text"
+            else -> "input_text"
+        }
         val imageType = if (text) "image_url" else "input_image"
         val fileType = if (text) "file" else "input_file"
         val bodyText = overrideText ?: this@openAiParts.text
@@ -1033,7 +1134,7 @@ object ChatApi {
     }
 
     private fun ChatAttachment.toAnthropicPart(): JSONObject {
-        val encoded = Base64.getEncoder().encodeToString(bytes())
+        val encoded = java.util.Base64.getEncoder().encodeToString(bytes())
         return if (isImage) {
             JSONObject()
                 .put("type", "image")
@@ -1118,7 +1219,7 @@ object ChatApi {
         val payload = dataUrl.substring(comma + 1)
         val mimeType = header.substringBefore(';', missingDelimiterValue = header)
             .ifBlank { "application/octet-stream" }
-        val bytes = decodeBase64(payload) ?: return null
+        val bytes = runCatching { java.util.Base64.getDecoder().decode(payload) }.getOrNull() ?: return null
         if (bytes.isEmpty()) return null
         val name = if (fallbackName.contains('.')) fallbackName else "$fallbackName${extensionFor(mimeType)}"
         return writeTempAttachment(name, mimeType, bytes)
@@ -1162,10 +1263,9 @@ object ChatApi {
     private fun String.withTimestampPrefix(createdAt: Long, fromUser: Boolean): String =
         stampMessageText(this, createdAt, fromUser)
 
-    private fun requestUrl(provider: ProviderConfig): String = ProviderEndpoints.chatUrl(provider)
 
     private fun anthropicMaxTokens(effort: ReasoningEffort): Int = when (effort) {
-        ReasoningEffort.XHIGH, ReasoningEffort.MAX -> 32_000
+        ReasoningEffort.XHIGH, ReasoningEffort.MAX, ReasoningEffort.ULTRA -> 32_000
         ReasoningEffort.HIGH -> 16_000
         else -> 8_192
     }
@@ -1229,6 +1329,8 @@ internal object WebSearchTool {
             .put("name", NAME)
             .put("description", DESCRIPTION)
             .put("input_schema", parameters())
+        ProviderProtocol.GEMINI -> GeminiProtocol.declaration(NAME, DESCRIPTION, parameters())
+        ProviderProtocol.GEMINI_INTERACTIONS -> GeminiInteractionsProtocol.declaration(NAME, DESCRIPTION, parameters())
     }
 }
 
@@ -1252,6 +1354,8 @@ internal object WebFetchTool {
             .put("description", DESCRIPTION).put("parameters", parameters()).put("strict", true)
         ProviderProtocol.ANTHROPIC -> JSONObject().put("name", NAME).put("description", DESCRIPTION)
             .put("input_schema", parameters())
+        ProviderProtocol.GEMINI -> GeminiProtocol.declaration(NAME, DESCRIPTION, parameters())
+        ProviderProtocol.GEMINI_INTERACTIONS -> GeminiInteractionsProtocol.declaration(NAME, DESCRIPTION, parameters())
     }
 }
 
@@ -1299,6 +1403,8 @@ internal object ImageGenTool {
             .put("name", NAME)
             .put("description", DESCRIPTION)
             .put("input_schema", parameters())
+        ProviderProtocol.GEMINI -> GeminiProtocol.declaration(NAME, DESCRIPTION, parameters())
+        ProviderProtocol.GEMINI_INTERACTIONS -> GeminiInteractionsProtocol.declaration(NAME, DESCRIPTION, parameters())
     }
 }
 
@@ -1335,6 +1441,8 @@ internal object TimeTool {
             .put("name", NAME)
             .put("description", DESCRIPTION)
             .put("input_schema", parameters())
+        ProviderProtocol.GEMINI -> GeminiProtocol.declaration(NAME, DESCRIPTION, parameters())
+        ProviderProtocol.GEMINI_INTERACTIONS -> GeminiInteractionsProtocol.declaration(NAME, DESCRIPTION, parameters())
     }
 
     /** 设备本地当前时间；一次调用返回完整描述，模型无需再追问。 */
@@ -1372,25 +1480,37 @@ internal object MemoryTool {
             "preferences, identity, or constraints — not for the current conversation. " +
             "Call with {\"content\":\"one concise fact in the user's language\"}."
 
-    fun liveLabel(name: String): String = when (name) {
+    fun liveLabel(name: String, webDomain: String = ""): String = when (name) {
         ImageGenTool.NAME -> tr("图片生成中")
         TimeTool.NAME -> tr("获取时间")
-        WebFetchTool.NAME -> tr("浏览网页中")
+        "linux_shell" -> tr("运行命令中")
+        DesktopLinuxShellTool.BACKGROUND -> tr("处理后台命令")
+        WebFetchTool.NAME -> tr("浏览网页中").let { status ->
+            if (webDomain.isBlank()) status else "$status - $webDomain"
+        }
         GET -> tr("读取记忆")
         UPDATE -> tr("写入记忆")
-        else -> tr("调用工具")
+        SubagentTools.MESSAGE -> tr("联系子智能体")
+        SubagentTools.STOP -> tr("停止子智能体")
+        else -> if (name.startsWith(GitHubMcpToolProvider.PREFIX)) GitHubMcpToolProvider.progressLabel(name, completed = false) else tr("调用工具")
     }
 
-    fun doneLabel(name: String, content: String = ""): String = when (name) {
+    fun doneLabel(name: String, content: String = "", webDomain: String = ""): String = when (name) {
         ImageGenTool.NAME -> when (content) {
             ImageGenTool.STATUS_FAILED -> tr("生成图片失败")
             else -> tr("图片生成已停止")
         }
         TimeTool.NAME -> tr("已获取时间")
-        WebFetchTool.NAME -> tr("已浏览网页")
+        "linux_shell" -> tr("已运行命令")
+        DesktopLinuxShellTool.BACKGROUND -> tr("已处理后台命令")
+        WebFetchTool.NAME -> tr("已浏览网页").let { status ->
+            if (webDomain.isBlank()) status else "$status - $webDomain"
+        }
         GET -> tr("已读取记忆")
         UPDATE -> tr("已写入记忆")
-        else -> tr("已调用工具")
+        SubagentTools.MESSAGE -> tr("已联系子智能体")
+        SubagentTools.STOP -> tr("已停止子智能体")
+        else -> if (name.startsWith(GitHubMcpToolProvider.PREFIX)) GitHubMcpToolProvider.progressLabel(name, completed = true) else tr("已调用工具")
     }
 
     fun getSchema(protocol: ProviderProtocol): JSONObject =
@@ -1458,6 +1578,8 @@ internal object MemoryTool {
             .put("name", name)
             .put("description", description)
             .put("input_schema", parameters)
+        ProviderProtocol.GEMINI -> GeminiProtocol.declaration(name, description, parameters)
+        ProviderProtocol.GEMINI_INTERACTIONS -> GeminiInteractionsProtocol.declaration(name, description, parameters)
     }
 }
 
@@ -1472,15 +1594,9 @@ internal val IMAGE_MIME_TYPES = setOf(
 )
 
 internal fun dataUrl(mimeType: String, bytes: ByteArray): String {
-    val encoded = Base64.getEncoder().encodeToString(bytes)
+    val encoded = java.util.Base64.getEncoder().encodeToString(bytes)
     return "data:$mimeType;base64,$encoded"
 }
-
-private fun decodeBase64(payload: String): ByteArray? = runCatching {
-    Base64.getDecoder().decode(payload)
-}.recoverCatching {
-    Base64.getMimeDecoder().decode(payload)
-}.getOrNull()
 
 internal fun extensionFor(mimeType: String): String = when (mimeType.lowercase()) {
     "image/png" -> ".png"

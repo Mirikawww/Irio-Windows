@@ -22,17 +22,23 @@ enum class ProviderProtocol(val label: String, val defaultEndpoint: String) {
     CHAT_COMPLETIONS("OpenAI Chat Completions", "https://api.openai.com/v1"),
     RESPONSES("OpenAI Responses", "https://api.openai.com/v1"),
     ANTHROPIC("Anthropic Messages", "https://api.anthropic.com"),
+    GEMINI("Google Gemini generateContent API", "https://generativelanguage.googleapis.com/v1beta"),
+    GEMINI_INTERACTIONS("Google Gemini Interactions API", "https://generativelanguage.googleapis.com/v1beta"),
 }
+
+internal val ProviderProtocol.isGoogleGemini: Boolean
+    get() = this == ProviderProtocol.GEMINI || this == ProviderProtocol.GEMINI_INTERACTIONS
 
 enum class ReasoningEffort(val label: String, val apiValue: String?) {
     OFF("关闭", "none"),
-    AUTO("自动", null),
-    MINIMAL("最低", "minimal"),
+    AUTO("自动", null), // 仅用于协议内部默认处理，不能作为用户设置保存。
+    MINIMAL("极低", "minimal"),
     LOW("低", "low"),
     MEDIUM("中", "medium"),
     HIGH("高", "high"),
-    XHIGH("最高", "xhigh"),
+    XHIGH("极高", "xhigh"),
     MAX("超高", "max"),
+    ULTRA("极致", "ultra"),
 }
 
 data class ProviderConfig(
@@ -121,6 +127,8 @@ object ProviderStore {
     private const val FAST_MODE = "fast_mode"
     private const val MERGE_MODELS = "merge_models"
     private const val TEX_SCALE = "tex_scale"
+    private const val MODELS_DEV_CATALOG = "models_dev_catalog"
+    private const val MODELS_DEV_REASONING = "models_dev_reasoning"
 
     private val listeners = mutableListOf<() -> Unit>()
 
@@ -296,6 +304,24 @@ object ProviderStore {
         persistRoot(root)
     }
 
+    /** OpenRouter 显示名。默认打开，和 Android 的偏好默认值一致。 */
+    fun loadModelsDevCatalog(): Boolean = loadRoot().optBoolean(MODELS_DEV_CATALOG, true)
+
+    fun saveModelsDevCatalog(enabled: Boolean) {
+        val root = loadRoot()
+        root.put(MODELS_DEV_CATALOG, enabled)
+        persistRoot(root)
+    }
+
+    /** OpenRouter 思考档位。默认关闭，未打开时不按目录限制档位。 */
+    fun loadModelsDevReasoning(): Boolean = loadRoot().optBoolean(MODELS_DEV_REASONING, false)
+
+    fun saveModelsDevReasoning(enabled: Boolean) {
+        val root = loadRoot()
+        root.put(MODELS_DEV_REASONING, enabled)
+        persistRoot(root)
+    }
+
     private fun persist(providers: List<ProviderConfig>, activeId: String) {
         val array = JSONArray().apply {
             providers.forEach { provider ->
@@ -468,6 +494,7 @@ data class ImageGenResult(
 
 object ProviderApi {
     fun fetchModels(config: ProviderConfig): ModelFetchResult {
+        if (config.protocol.isGoogleGemini) return fetchGeminiModels(config)
         val connection = runCatching {
             URL(modelsUrl(config.endpointUrl, config.protocol)).openConnection() as HttpURLConnection
         }.getOrElse { return ModelFetchResult(error = tr("端点 URL 无效")) }
@@ -495,7 +522,58 @@ object ProviderApi {
         }
     }
 
-    private fun parseModels(body: String): List<String> {
+    private fun fetchGeminiModels(config: ProviderConfig): ModelFetchResult = runCatching {
+            val models = linkedSetOf<String>()
+            val seenTokens = mutableSetOf<String>()
+            var pageToken = ""
+            do {
+                val base = ProviderEndpoints.geminiBase(config.endpointUrl).trimEnd('/') + "/models"
+                val pageUrl = if (pageToken.isBlank()) {
+                    base
+                } else {
+                    base + "?pageToken=" + java.net.URLEncoder.encode(pageToken, Charsets.UTF_8)
+                }
+                val connection = URL(pageUrl).openConnection() as HttpURLConnection
+                val root = try {
+                    connection.requestMethod = "GET"
+                    connection.connectTimeout = 15_000
+                    connection.readTimeout = 20_000
+                    connection.setRequestProperty("Accept", "application/json")
+                    applyAuth(connection, config)
+                    val status = connection.responseCode
+                    val body = (if (status in 200..299) connection.inputStream else connection.errorStream)
+                        ?.bufferedReader()?.use { it.readText() }.orEmpty()
+                    if (status !in 200..299) {
+                        return ModelFetchResult(error = apiError(body).ifBlank { tr("获取模型失败（HTTP %s）").format(status) })
+                    }
+                    JSONObject(body)
+                } finally {
+                    connection.disconnect()
+                }
+                val items = root.optJSONArray("models") ?: JSONArray()
+                for (index in 0 until items.length()) {
+                    val item = items.optJSONObject(index) ?: continue
+                    val methods = item.optJSONArray("supportedGenerationMethods")
+                    val supportedMethods = (0 until (methods?.length() ?: 0)).map { methods!!.optString(it) }.toSet()
+                    val supportsProtocol = if (config.protocol == ProviderProtocol.GEMINI_INTERACTIONS) {
+                        methods == null || methods.length() == 0 || supportedMethods.any {
+                            it in setOf("generateContent", "interactions", "interactions.create")
+                        }
+                    } else {
+                        "generateContent" in supportedMethods
+                    }
+                    if (!supportsProtocol) continue
+                    val name = item.optString("name").removePrefix("models/")
+                    if (name.isNotBlank()) models += name
+                }
+                pageToken = root.optString("nextPageToken")
+                if (pageToken.isNotBlank() && !seenTokens.add(pageToken)) break
+            } while (pageToken.isNotBlank())
+            if (models.isEmpty()) ModelFetchResult(error = tr("端点没有返回可用模型"))
+            else ModelFetchResult(models = models.toList())
+            }.getOrElse { ModelFetchResult(error = it.message ?: tr("无法连接到端点")) }
+
+            private fun parseModels(body: String): List<String> {
         val root = JSONObject(body)
         val data = root.optJSONArray("data") ?: root.optJSONArray("models") ?: JSONArray()
         return buildList {
@@ -839,8 +917,11 @@ object ProviderApi {
 internal fun applyAuth(connection: HttpURLConnection, config: ProviderConfig) {
     require(validateProviderHeaders(config.customHeaders) == null) { tr("自定义请求头无效") }
     // Arbitrary credential headers must not be forwarded by automatic redirects.
-    if (config.customHeaders.isNotEmpty()) connection.instanceFollowRedirects = false
-    if (config.apiKey.isNotBlank()) connection.setRequestProperty("Authorization", "Bearer ${config.apiKey}")
+    if (config.customHeaders.isNotEmpty() || config.protocol.isGoogleGemini) connection.instanceFollowRedirects = false
+    if (config.apiKey.isNotBlank()) {
+        if (config.protocol.isGoogleGemini) connection.setRequestProperty("x-goog-api-key", config.apiKey)
+        else connection.setRequestProperty("Authorization", "Bearer ${config.apiKey}")
+    }
     if (config.protocol == ProviderProtocol.ANTHROPIC) {
         if (config.apiKey.isNotBlank()) connection.setRequestProperty("x-api-key", config.apiKey)
         connection.setRequestProperty("anthropic-version", "2023-06-01")
@@ -850,7 +931,10 @@ internal fun applyAuth(connection: HttpURLConnection, config: ProviderConfig) {
 
 internal fun applyAuth(builder: okhttp3.Request.Builder, config: ProviderConfig) {
     require(validateProviderHeaders(config.customHeaders) == null) { tr("自定义请求头无效") }
-    if (config.apiKey.isNotBlank()) builder.header("Authorization", "Bearer ${config.apiKey}")
+    if (config.apiKey.isNotBlank()) {
+        if (config.protocol.isGoogleGemini) builder.header("x-goog-api-key", config.apiKey)
+        else builder.header("Authorization", "Bearer ${config.apiKey}")
+    }
     if (config.protocol == ProviderProtocol.ANTHROPIC) {
         if (config.apiKey.isNotBlank()) builder.header("x-api-key", config.apiKey)
         builder.header("anthropic-version", "2023-06-01")

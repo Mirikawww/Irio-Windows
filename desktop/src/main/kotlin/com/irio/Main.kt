@@ -43,6 +43,8 @@ private fun IrioApp() {
                 onSpeech = { screen = Screen.Speech },
                 onAppearance = { screen = Screen.Appearance },
                 onMemory = { screen = Screen.Memory },
+                onMcp = { screen = Screen.Mcp },
+                onLinuxSandbox = { screen = Screen.LinuxSandbox },
                 onOther = { screen = Screen.Other },
             )
             Screen.Link -> LinkSettingsScreen(
@@ -62,6 +64,12 @@ private fun IrioApp() {
                 onBack = { screen = Screen.Settings },
             )
             Screen.Memory -> MemorySettingsScreen(
+                onBack = { screen = Screen.Settings },
+            )
+            Screen.Mcp -> McpSettingsScreen(
+                onBack = { screen = Screen.Settings },
+            )
+            Screen.LinuxSandbox -> LinuxSandboxSettingsScreen(
                 onBack = { screen = Screen.Settings },
             )
             Screen.Other -> OtherSettingsScreen(

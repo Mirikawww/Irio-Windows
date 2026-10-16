@@ -46,10 +46,11 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import com.kyant.shapes.RoundedRectangle
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
@@ -69,6 +70,8 @@ import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material.icons.rounded.OpenInFull
+import androidx.compose.material.icons.rounded.CloseFullscreen
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -124,6 +127,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -201,6 +205,7 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -217,8 +222,23 @@ fun ChatScreen(onOpenSettings: () -> Unit) {
     val scope = rememberCoroutineScope()
     val clipboard = LocalClipboardManager.current
     val focusManager = LocalFocusManager.current
-    var processSheetEvent by remember { mutableStateOf<ProcessEvent?>(null) }
+    var processSheetMessageId by remember { mutableStateOf<Long?>(null) }
+    var processSheetEventId by remember { mutableStateOf<Long?>(null) }
+    var subagentDetailId by remember { mutableStateOf<String?>(null) }
+    openSubagentDetail = { subagentDetailId = it }
     val processSheetState = rememberBottomSheetState()
+    var backgroundCommandId by remember { mutableStateOf<String?>(null) }
+    var backgroundSheetEvent by remember { mutableStateOf<ProcessEvent?>(null) }
+    val backgroundSheetState = rememberBottomSheetState()
+    LaunchedEffect(backgroundCommandId) {
+        val id = backgroundCommandId ?: return@LaunchedEffect
+        while (true) {
+            val job = DesktopLinuxSession.find(id) ?: break
+            backgroundSheetEvent = linuxBackgroundTerminalEvent(job)
+            if (!job.running && job.exitCode != null) break
+            delay(200)
+        }
+    }
     val message = rememberTextFieldState()
     var conversations by remember { mutableStateOf(emptyList<ConversationSummary>()) }
     var currentConversation by remember {
@@ -227,6 +247,9 @@ fun ChatScreen(onOpenSettings: () -> Unit) {
     var messages by remember { mutableStateOf(currentConversation.messages) }
     var newUserMessageId by remember { mutableStateOf<Long?>(null) }
     var pendingAttachments by remember { mutableStateOf(emptyList<ChatAttachment>()) }
+    var pendingQuote by remember { mutableStateOf("") }
+    var composerFullscreen by remember { mutableStateOf(false) }
+    var composerLineCount by remember { mutableIntStateOf(1) }
     var clearingHistory by remember { mutableStateOf(false) }
     var composerStatus by remember { mutableStateOf<String?>(null) }
     /** 正在编辑的用户消息 id；null = 普通发送模式。 */
@@ -242,14 +265,17 @@ fun ChatScreen(onOpenSettings: () -> Unit) {
                 text = message.text.toString(),
                 attachments = pendingAttachments,
                 editingMessageId = editingMessageId,
+                quote = pendingQuote,
             ),
         )
         if (message.text.toString() != restored.text) {
             message.edit { replace(0, length, restored.text) }
         }
         pendingAttachments = restored.attachments
+        pendingQuote = restored.quote
         editingMessageId = restored.editingMessageId
         composerStatus = null
+        composerFullscreen = false
     }
     var selectedModel by remember {
         mutableStateOf(ProviderStore.loadProvider()?.selectedModel.orEmpty())
@@ -271,6 +297,7 @@ fun ChatScreen(onOpenSettings: () -> Unit) {
     var conversationAction by remember { mutableStateOf<ConversationSummary?>(null) }
     var viewingPhoto by remember { mutableStateOf<ChatAttachment?>(null) }
     var generations by remember { mutableStateOf(emptyMap<Long, ActiveGeneration>()) }
+    var flushBackgroundNotices: (String) -> Unit = {}
     val currentConversationState = rememberUpdatedState(currentConversation)
     val generationsSnapshotState = rememberUpdatedState(generations)
     val listState = rememberLazyListState()
@@ -313,6 +340,9 @@ fun ChatScreen(onOpenSettings: () -> Unit) {
         }
     }
     var composerBarHeightPx by remember { mutableIntStateOf(0) }
+    var compactComposerHeightPx by remember { mutableIntStateOf(0) }
+    var openRouterNames by remember { mutableStateOf(ProviderStore.loadModelsDevCatalog()) }
+    var openRouterReasoning by remember { mutableStateOf(ProviderStore.loadModelsDevReasoning()) }
     val composerBarHeight = with(LocalDensity.current) { composerBarHeightPx.toDp() }
     var toolbarHeightPx by remember { mutableIntStateOf(0) }
     val toolbarHeight = with(LocalDensity.current) { toolbarHeightPx.toDp() }
@@ -502,6 +532,8 @@ fun ChatScreen(onOpenSettings: () -> Unit) {
                 val effort = ProviderStore.loadReasoningEffort()
                 val fast = ProviderStore.loadFastMode()
                 val merge = ProviderStore.loadMergeModels()
+                val names = ProviderStore.loadModelsDevCatalog()
+                val reasoningCatalog = ProviderStore.loadModelsDevReasoning()
                 val searchReady = SearchStore.hasApiKey()
                 val searchOn = SearchStore.loadWebSearchEnabled()
                 withContext(Dispatchers.Main) {
@@ -511,6 +543,8 @@ fun ChatScreen(onOpenSettings: () -> Unit) {
                     reasoningEffort = effort
                     fastMode = fast
                     mergeModels = merge
+                    openRouterNames = names
+                    openRouterReasoning = reasoningCatalog
                     webSearchAvailable = searchReady
                     webSearchEnabled = searchOn
                 }
@@ -916,7 +950,12 @@ fun ChatScreen(onOpenSettings: () -> Unit) {
     ) {
         SpeechPlayer.stop()
         val requestModel = selectedModel
-        val requestEffort = reasoningEffort
+        val requestEffort = ModelCatalog.resolveReasoningEffort(
+            reasoningEffort,
+            ModelCatalog.reasoningLevels(
+                ModelCatalog.reasoningInfo(requestModel, useCatalog = ProviderStore.loadModelsDevReasoning()),
+            ),
+        )
         val requestFast = fastMode
         val requestWebSearch = SearchStore.isWebSearchActive()
         val requestSearchProvider = SearchStore.loadProvider()
@@ -945,8 +984,15 @@ fun ChatScreen(onOpenSettings: () -> Unit) {
                 }
                 if (requestImageGenModel.isNotBlank()) add(ImageGenToolProvider())
                 add(TimeToolProvider())
+                add(ReactionToolProvider())
+                add(ColoredBubbleToolProvider())
                 if (MemoryStore.loadEnabled()) add(MemoryToolProvider())
-            }
+                if (ToolStore.loadSubagents()) add(SubagentToolProvider())
+                if (LinuxSandboxStore.loadEnabled(DesktopLinuxSession.layout().stateFile)) {
+                    add(DesktopLinuxShellToolProvider())
+                }
+            },
+            smartToolHints = ToolStore.loadSmartToolHints(),
         )
         val requestCancellation = ChatRequestCancellation()
         val job = scope.launch {
@@ -1023,6 +1069,7 @@ fun ChatScreen(onOpenSettings: () -> Unit) {
                 val liveTokenEstimator = LiveReplyTokenEstimator()
                 val streamedToolCalls = StringBuilder()
                 withContext(Dispatchers.IO) {
+                    GitHubMcpStore.of().toolProvider(requestCancellation)?.let(requestRegistry::register)
                     ChatApi.streamChat(
                         provider = provider,
                         model = requestModel,
@@ -1038,7 +1085,21 @@ fun ChatScreen(onOpenSettings: () -> Unit) {
                         imageGenModel = requestImageGenModel,
                         toolRegistry = requestRegistry,
                         connectionScope = modelConversationScope(requestConversationId, requestSource),
+                        conversationId = requestConversationId,
                         cancellation = requestCancellation,
+                        onReaction = { messageId, emoji ->
+                            withContext(Dispatchers.Main) {
+                                val updated = messages.map { message ->
+                                    if (message.id == messageId) setModelReaction(message, emoji) ?: message else message
+                                }
+                                if (updated == messages) return@withContext false
+                                messages = updated
+                                val saved = currentConversation.copy(messages = updated, updatedAt = System.currentTimeMillis())
+                                currentConversation = saved
+                                ConversationStore.save(saved)
+                                true
+                            }
+                        },
                         onUpdate = update@{ update ->
                             val cancelled = requestCancellation.isCancelled()
                             val terminalState = update.searching == false || update.toolActive == false || update.done
@@ -1068,9 +1129,17 @@ fun ChatScreen(onOpenSettings: () -> Unit) {
                                         .distinctBy { it.filePath }
                                 }
                                 if (update.usage != null) streamedUsage = update.usage
-                                if (update.searching == true && !cancelled) process.onSearchStarted()
+                                if (update.searching == true && !cancelled) {
+                                    process.onSearchStarted(update.searchQuery, update.displayText)
+                                }
                                 if (update.searching == false) process.onSearchFinished(update.searchPagesDelta, update.searchContent)
-                                if (update.toolActive == true && !cancelled) process.onToolStarted(update.toolName)
+                                if (update.toolActive == true && !cancelled) {
+                                    process.onToolStarted(update.toolName, update.webDomain, update.displayText)
+                                }
+                                if (update.coloredBubbles.isNotEmpty()) process.onColoredBubbles(update.coloredBubbles)
+                                if (update.subagentJson.isNotBlank()) process.onSubagent(update.subagentJson)
+                                process.refreshSubagents(SubagentHub.jsonById())
+                                if (update.toolOutput != null) process.onToolOutput(update.toolOutput)
                                 if (update.toolActive == false) {
                                     if (update.toolName == ImageGenTool.NAME && update.toolContent == ImageGenTool.STATUS_OK) {
                                         process.dropLiveTool()
@@ -1234,9 +1303,13 @@ fun ChatScreen(onOpenSettings: () -> Unit) {
                     appliedFinal = true
                 }
                 generations = generations - reply.id
+                flushBackgroundNotices(requestConversationId)
             }
             } finally {
-                if (!appliedFinal) generations = generations - reply.id
+                if (!appliedFinal) {
+                    generations = generations - reply.id
+                    flushBackgroundNotices(requestConversationId)
+                }
             }
         }
         generations = generations + (reply.id to ActiveGeneration(
@@ -1255,6 +1328,7 @@ fun ChatScreen(onOpenSettings: () -> Unit) {
             replace(0, length, target.text)
         }
         pendingAttachments = target.attachments
+        pendingQuote = target.quote
         composerStatus = null
     }
 
@@ -1263,6 +1337,7 @@ fun ChatScreen(onOpenSettings: () -> Unit) {
         editingMessageId = null
         message.clearText()
         pendingAttachments = emptyList()
+        pendingQuote = ""
     }
 
 
@@ -1373,6 +1448,7 @@ fun ChatScreen(onOpenSettings: () -> Unit) {
                         messages = next
                         persistCurrent(messages)
                     }
+                    flushBackgroundNotices(conversationId)
                     return@withContext
                 }
                 val nextSource = contextMessages(messagesOf(conversationId))
@@ -1409,6 +1485,7 @@ fun ChatScreen(onOpenSettings: () -> Unit) {
                 val cancelled = cancellation.isCancelled()
                 finishSummaryCard(conversationId, card, plan, text, cancelled)
                 generations = generations - card.id
+                flushBackgroundNotices(conversationId)
             }
         }
         generations = generations + (card.id to ActiveGeneration(
@@ -1416,6 +1493,125 @@ fun ChatScreen(onOpenSettings: () -> Unit) {
             job = job,
             cancellation = cancellation,
         ))
+    }
+
+    val subagentFinishes = remember { SubagentFinishQueue() }
+    val pendingLinuxNotices = remember { mutableMapOf<String, MutableList<DesktopLinuxFinished>>() }
+
+    fun continueFromHiddenNotice(conversationId: String, noticeText: String) {
+        if (clearingHistory || noticeText.isBlank()) return
+        val notice = ChatMessage(
+            id = MessageIds.next(),
+            text = noticeText,
+            fromUser = true,
+            hidden = true,
+        )
+        val reply = ChatMessage(
+            id = MessageIds.next(),
+            text = "",
+            fromUser = false,
+            isPending = true,
+            responseToUserId = notice.id,
+        )
+        val next = messagesOf(conversationId) + notice + reply
+        if (currentConversation.id == conversationId) {
+            messages = next
+            persistCurrent(messages)
+        } else {
+            val stored = ConversationStore.load(conversationId) ?: return
+            val updated = stored.copy(
+                messages = stored.messages + notice + reply,
+                updatedAt = System.currentTimeMillis(),
+                title = if (stored.titlePending) ConversationStore.titleFrom(stored.messages + notice + reply) else stored.title,
+            )
+            conversations = conversations.filterNot { it.id == updated.id } + updated.summary()
+            conversations = conversations.sortedWith(
+                compareByDescending<ConversationSummary> { it.pinned }.thenByDescending { it.updatedAt },
+            )
+            scope.launch(Dispatchers.IO) { ConversationStore.save(updated) }
+        }
+        val history = contextMessages(messagesOf(conversationId)).filterNot { it.isError || it.isPending }
+        sendOrCompress(conversationId, history, reply)
+    }
+
+    fun deliverLinuxNotices(conversationId: String, commands: List<DesktopLinuxFinished>) {
+        continueFromHiddenNotice(conversationId, desktopLinuxCompletionText(commands))
+    }
+
+    fun deliverSubagentResults(conversationId: String, finished: List<SubagentSnapshot>) {
+        val text = finished.joinToString("\n\n") { snapshot ->
+            val output = snapshot.lines.lastOrNull { !it.fromUser }?.text.orEmpty()
+            if (snapshot.state == SubagentState.COMPLETED) {
+                tr("子智能体「%s」已完成。最终输出：\n%s").format(snapshot.name, output.ifBlank { tr("（没有文本输出）") })
+            } else {
+                tr("子智能体「%s」失败或已被停止。已有输出：\n%s").format(snapshot.name, output.ifBlank { tr("（没有文本输出）") })
+            }
+        }
+        continueFromHiddenNotice(conversationId, text)
+    }
+
+    fun flushSubagentResults(conversationId: String) {
+        if (generations.values.any { it.conversationId == conversationId }) return
+        val queued = subagentFinishes.take(conversationId)
+        if (queued.isNotEmpty()) deliverSubagentResults(conversationId, queued)
+    }
+
+    fun noteSubagentFinished(snapshot: SubagentSnapshot) {
+        if (!subagentFinishes.add(snapshot)) return
+        flushSubagentResults(snapshot.conversationId)
+    }
+
+    fun noteLinuxFinished(command: DesktopLinuxFinished) {
+        val conversationId = command.conversationId
+        if (conversationId.isBlank()) return
+        pendingLinuxNotices.getOrPut(conversationId) { mutableListOf() }.add(command)
+        flushBackgroundNotices(conversationId)
+    }
+
+    flushBackgroundNotices = flush@{ conversationId ->
+        if (generations.values.any { it.conversationId == conversationId }) return@flush
+        val queued = pendingLinuxNotices.remove(conversationId)?.toList().orEmpty()
+        if (queued.isNotEmpty()) deliverLinuxNotices(conversationId, queued)
+        flushSubagentResults(conversationId)
+    }
+
+    val persistSubagent by rememberUpdatedState<(SubagentSnapshot) -> Unit> { snapshot ->
+        val json = snapshot.toJson()
+        fun apply(source: List<ChatMessage>): List<ChatMessage> = source.map { message ->
+            var changed = false
+            val process = message.process.map { event ->
+                if (event.kind == ProcessEventKind.SUBAGENT && subagentSnapshot(event.content)?.id == snapshot.id) {
+                    changed = true
+                    event.copy(content = json)
+                } else {
+                    event
+                }
+            }
+            if (changed) message.copy(process = process) else message
+        }
+        if (currentConversation.id == snapshot.conversationId) {
+            val updated = apply(messages)
+            if (updated != messages) {
+                messages = updated
+                persistCurrent(updated)
+            }
+        } else {
+            val stored = ConversationStore.load(snapshot.conversationId) ?: return@rememberUpdatedState
+            val updated = apply(stored.messages)
+            if (updated != stored.messages) {
+                ConversationStore.save(stored.copy(messages = updated, updatedAt = System.currentTimeMillis()))
+            }
+        }
+    }
+    DisposableEffect(Unit) {
+        SubagentHub.onChanged = { persistSubagent(it) }
+        SubagentHub.onFinished = { noteSubagentFinished(it) }
+        val removeLinux = DesktopLinuxSession.onFinished { noteLinuxFinished(it) }
+        onDispose {
+            SubagentHub.onChanged = null
+            SubagentHub.onFinished = null
+            removeLinux()
+        }
     }
 
     /**
@@ -1438,12 +1634,14 @@ fun ChatScreen(onOpenSettings: () -> Unit) {
             replyId = MessageIds.next(),
             text = text,
             attachments = pendingAttachments,
+            quote = pendingQuote,
         )
         newUserMessageId = committed.history.last().id
         messages = committed.messages
         persistCurrent(messages)
         message.clearText()
         pendingAttachments = emptyList()
+        pendingQuote = ""
         editingMessageId = null
         focusManager.clearFocus()
         sendOrCompress(currentConversation.id, committed.history, committed.reply)
@@ -1474,6 +1672,7 @@ fun ChatScreen(onOpenSettings: () -> Unit) {
             text = text,
             fromUser = true,
             attachments = attachments,
+            quote = pendingQuote,
         )
         newUserMessageId = userMessage.id
         val reply = ChatMessage(
@@ -1487,6 +1686,7 @@ fun ChatScreen(onOpenSettings: () -> Unit) {
         messages = messages + userMessage + reply
         persistCurrent(messages)
         pendingAttachments = emptyList()
+        pendingQuote = ""
         composerStatus = null
         message.clearText()
         sendOrCompress(currentConversation.id, history + userMessage, reply)
@@ -1544,9 +1744,11 @@ fun ChatScreen(onOpenSettings: () -> Unit) {
                 if (
                     event.type == KeyEventType.KeyDown &&
                     event.key == Key.Escape &&
-                    processSheetState.targetDetent != BottomSheetDetent.Hidden
+                    (processSheetState.targetDetent != BottomSheetDetent.Hidden ||
+                        backgroundSheetState.targetDetent != BottomSheetDetent.Hidden)
                 ) {
                     processSheetState.targetDetent = BottomSheetDetent.Hidden
+                    backgroundSheetState.targetDetent = BottomSheetDetent.Hidden
                     true
                 } else {
                     false
@@ -1727,7 +1929,7 @@ fun ChatScreen(onOpenSettings: () -> Unit) {
             containerColor = background,
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
         ) { paddingValues ->
-            Box(
+            BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues)
@@ -1774,11 +1976,13 @@ fun ChatScreen(onOpenSettings: () -> Unit) {
 
                             markdownScope = scope,
                             onOpenProcess = { event ->
-                                processSheetEvent = event
+                                processSheetMessageId = chatMessage.id
+                                processSheetEventId = event.id
                                 processSheetState.targetDetent = BottomSheetDetent.FullyExpanded
                             },
                             onOpenAttachment = { openAttachment(it) },
                             onCopy = { clipboard.setText(AnnotatedString(chatMessage.text)) },
+                            onQuote = { pendingQuote = it },
                             onRetry = { retryMessage(chatMessage) },
                             canRetry = chatMessage.summaryState == SummaryState.NONE &&
                                 !chatMessage.fromUser && !chatMessage.isPending && !chatMessage.isStreaming,
@@ -1812,20 +2016,21 @@ fun ChatScreen(onOpenSettings: () -> Unit) {
                     }
                 }
 
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .hazeBlur(
-                            input = HazeInput.Sources(chatHazeState),
-                            style = chatComposerHazeStyle(),
-                        ),
-                ) {
-                    Spacer(Modifier.height(ChatComposerHazeBleed))
+                AnimatedComposerContainer(
+                    expanded = composerFullscreen,
+                    availableHeight = maxHeight,
+                    compactHeight = with(LocalDensity.current) { compactComposerHeightPx.toDp() },
+                    hazeState = chatHazeState,
+                    onCompactHeightChanged = { compactComposerHeightPx = it },
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                ) { expansion, expandedLayout ->
+                    Spacer(Modifier.composerAnimatedHeight(expansion, ChatComposerHazeBleed, 0.dp))
                     Column(
-                        modifier = Modifier.onSizeChanged { composerBarHeightPx = it.height },
+                        modifier = Modifier
+                            .then(if (expandedLayout) Modifier.weight(1f) else Modifier)
+                            .onSizeChanged { if (!expandedLayout) composerBarHeightPx = it.height },
                     ) {
-                if (pendingAttachments.isNotEmpty()) {
+                if (!expandedLayout && pendingAttachments.isNotEmpty()) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1865,7 +2070,7 @@ fun ChatScreen(onOpenSettings: () -> Unit) {
                             .padding(horizontal = 16.dp, vertical = 4.dp)
                             .background(
                                 color = editFill,
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedRectangle(10.dp),
                             )
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -1894,7 +2099,21 @@ fun ChatScreen(onOpenSettings: () -> Unit) {
                     }
                 }
 
+                if (pendingQuote.isNotBlank()) {
+                    MessageQuotePreview(
+                        quote = pendingQuote,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        onCancel = { pendingQuote = "" },
+                    )
+                }
                 SpeechTransportBar()
+                LinuxBackgroundBar(onOpen = { id ->
+                    backgroundCommandId = id
+                    DesktopLinuxSession.find(id)?.let { job ->
+                        backgroundSheetEvent = linuxBackgroundTerminalEvent(job)
+                    }
+                    backgroundSheetState.targetDetent = BottomSheetDetent.FullyExpanded
+                })
                 val canSend = (editingMessageId != null && (message.text.isNotBlank() || pendingAttachments.isNotEmpty())) ||
                     (!generatingThisChat && editingMessageId == null && (message.text.isNotBlank() || pendingAttachments.isNotEmpty()))
                 ComposerField(
@@ -1902,17 +2121,27 @@ fun ChatScreen(onOpenSettings: () -> Unit) {
                     placeholder = "Message",
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                        .then(if (expandedLayout) Modifier.weight(1f) else Modifier)
+                        .composerAnimatedPadding(
+                            progress = expansion,
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = 10.dp,
+                            bottom = 10.dp,
+                        ),
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                     accessibilityLabel = "Message",
+                    expanded = expandedLayout,
+                    expansion = expansion,
+                    onTextLayout = { if (!expandedLayout) composerLineCount = it.lineCount },
                     lineLimits = TextFieldLineLimits.MultiLine(
                         minHeightInLines = 1,
-                        maxHeightInLines = 4,
+                        maxHeightInLines = if (expandedLayout) Int.MAX_VALUE else 4,
                     ),
                     leading = {
                         DropdownMenu(
                             expanded = attachMenuOpen,
-                            onExpandedChange = { attachMenuOpen = !generatingThisChat && it },
+                            onExpandedChange = { attachMenuOpen = it },
                             modifier = Modifier.wrapContentWidth(Alignment.Start),
                             alignment = DropdownMenuAlignment.Start,
                             side = DropdownMenuSide.Top,
@@ -1948,8 +2177,7 @@ fun ChatScreen(onOpenSettings: () -> Unit) {
                             },
                         ) {
                             IconButton(
-                                onClick = { if (!generatingThisChat) attachMenuOpen = !attachMenuOpen },
-                                enabled = !generatingThisChat,
+                                onClick = { attachMenuOpen = !attachMenuOpen },
                                 style = ButtonStyle.Ghost,
                                 buttonSize = ButtonSize.Small,
                                 modifier = Modifier
@@ -1960,28 +2188,158 @@ fun ChatScreen(onOpenSettings: () -> Unit) {
                                     imageVector = Icons.Rounded.Add,
                                     contentDescription = tr("添加附件"),
                                     modifier = Modifier.size(20.dp),
-                                    tint = if (generatingThisChat) muted else content,
+                                    tint = content,
                                 )
                             }
                         }
                     },
                     trailing = {
-                        val sendActive = generatingThisChat || canSend
-                        AccentCircleIconButton(
-                            onClick = {
-                                when {
-                                    generatingThisChat -> stopGeneration()
-                                    editingMessageId != null -> commitEdit()
-                                    else -> submitMessage()
-                                }
+                        Column(
+                            modifier = if (composerLineCount >= 4) {
+                                Modifier.height(with(LocalDensity.current) { 80.sp.toDp() })
+                            } else {
+                                Modifier
                             },
-                            imageVector = if (generatingThisChat) Icons.Rounded.Stop else Icons.Rounded.ArrowUpward,
-                            contentDescription = if (generatingThisChat) tr("停止输出") else "Send message",
-                            enabled = sendActive,
-                            active = sendActive,
-                            iconSize = if (generatingThisChat) 22.dp else 20.dp,
-                        )
-                    }
+                            verticalArrangement = Arrangement.SpaceBetween,
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            if (composerLineCount >= 4) {
+                                IconButton(
+                                    onClick = {
+                                        attachMenuOpen = false
+                                        composerFullscreen = true
+                                    },
+                                    style = ButtonStyle.Ghost,
+                                    buttonSize = ButtonSize.Small,
+                                    modifier = Modifier.size(32.dp),
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.OpenInFull,
+                                        contentDescription = tr("全屏输入"),
+                                        modifier = Modifier.size(18.dp),
+                                        tint = content,
+                                    )
+                                }
+                            }
+                            val sendActive = generatingThisChat || canSend
+                            AccentCircleIconButton(
+                                onClick = {
+                                    if (!generatingThisChat && canSend) composerFullscreen = false
+                                    when {
+                                        generatingThisChat -> stopGeneration()
+                                        editingMessageId != null -> commitEdit()
+                                        else -> submitMessage()
+                                    }
+                                },
+                                imageVector = if (generatingThisChat) Icons.Rounded.Stop else Icons.Rounded.ArrowUpward,
+                                contentDescription = if (generatingThisChat) tr("停止输出") else "Send message",
+                                enabled = sendActive,
+                                active = sendActive,
+                                iconSize = if (generatingThisChat) 22.dp else 20.dp,
+                            )
+                        }
+                    },
+                    expandedFooter = {
+                        Column(Modifier.fillMaxWidth()) {
+                            if (pendingAttachments.isNotEmpty()) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .horizontalScroll(rememberScrollState())
+                                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    pendingAttachments.forEach { attachment ->
+                                        PendingAttachmentChip(
+                                            attachment = attachment,
+                                            onRemove = {
+                                                pendingAttachments = pendingAttachments.filterNot { it == attachment }
+                                            },
+                                        )
+                                    }
+                                }
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                DropdownMenu(
+                                    expanded = attachMenuOpen,
+                                    onExpandedChange = { attachMenuOpen = it },
+                                    modifier = Modifier.wrapContentWidth(Alignment.Start),
+                                    alignment = DropdownMenuAlignment.Start,
+                                    side = DropdownMenuSide.Top,
+                                    panel = {
+                                        DropdownMenuPanel {
+                                            DropdownMenuItem(
+                                                onClick = {
+                                                    attachMenuOpen = false
+                                                    addAttachments(FilePickers.pickPhotos())
+                                                },
+                                            ) { Text(tr("照片")) }
+                                            DropdownMenuItem(
+                                                onClick = {
+                                                    attachMenuOpen = false
+                                                    addAttachments(FilePickers.pickFiles())
+                                                },
+                                            ) { Text(tr("文件")) }
+                                        }
+                                    },
+                                ) {
+                                    IconButton(
+                                        onClick = { attachMenuOpen = !attachMenuOpen },
+                                        style = ButtonStyle.Ghost,
+                                        buttonSize = ButtonSize.Small,
+                                        modifier = Modifier
+                                            .size(32.dp)
+                                            .semantics { contentDescription = tr("添加附件") },
+                                    ) {
+                                        Icon(
+                                            Icons.Rounded.Add,
+                                            contentDescription = tr("添加附件"),
+                                            modifier = Modifier.size(20.dp),
+                                            tint = content,
+                                        )
+                                    }
+                                }
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    IconButton(
+                                        onClick = { composerFullscreen = false },
+                                        style = ButtonStyle.Ghost,
+                                        buttonSize = ButtonSize.Small,
+                                        modifier = Modifier.size(32.dp),
+                                    ) {
+                                        Icon(
+                                            Icons.Rounded.CloseFullscreen,
+                                            contentDescription = tr("收起全屏输入"),
+                                            modifier = Modifier.size(20.dp),
+                                            tint = content,
+                                        )
+                                    }
+                                    val sendActive = generatingThisChat || canSend
+                                    AccentCircleIconButton(
+                                        onClick = {
+                                            if (!generatingThisChat && canSend) composerFullscreen = false
+                                            when {
+                                                generatingThisChat -> stopGeneration()
+                                                editingMessageId != null -> commitEdit()
+                                                else -> submitMessage()
+                                            }
+                                        },
+                                        imageVector = if (generatingThisChat) Icons.Rounded.Stop else Icons.Rounded.ArrowUpward,
+                                        contentDescription = if (generatingThisChat) tr("停止输出") else "Send message",
+                                        enabled = sendActive,
+                                        active = sendActive,
+                                        iconSize = if (generatingThisChat) 22.dp else 20.dp,
+                                    )
+                                }
+                            }
+                        }
+                    },
                 )
                 }
                 }
@@ -2065,6 +2423,8 @@ fun ChatScreen(onOpenSettings: () -> Unit) {
                             webSearchAvailable = webSearchAvailable,
                             webSearchEnabled = webSearchEnabled,
                             autoRead = autoRead,
+                            useOpenRouterNames = openRouterNames,
+                            useOpenRouterReasoning = openRouterReasoning,
                             expanded = modelMenuOpen,
                             onExpandedChange = { modelMenuOpen = it },
                             onSelectedModelChange = { model, providerId ->
@@ -2144,17 +2504,34 @@ fun ChatScreen(onOpenSettings: () -> Unit) {
             )
         }
         ProcessEventSheet(
-            event = processSheetEvent,
+            event = messages.firstOrNull { it.id == processSheetMessageId }
+                ?.process
+                ?.firstOrNull { it.id == processSheetEventId },
             state = processSheetState,
             onDismiss = {
                 processSheetState.targetDetent = BottomSheetDetent.Hidden
             },
         )
+        TerminalCommandSheet(
+            event = backgroundSheetEvent ?: ProcessEvent(
+                id = 0,
+                kind = ProcessEventKind.TOOL,
+                toolName = DesktopLinuxShellTool.NAME,
+                content = "$",
+            ),
+            state = backgroundSheetState,
+            onDismiss = {
+                backgroundSheetState.targetDetent = BottomSheetDetent.Hidden
+            },
+        )
+        subagentDetailId?.let { id ->
+            SubagentScreen(id, onBack = { subagentDetailId = null })
+        }
     }
 }
 
 /** 模型列表的预计算行：文本与目标模型在 remember 里一次算好，滚动路径零文本处理。 */
-private sealed interface ModelPickerRow {
+internal sealed interface ModelPickerRow {
     val key: String
 
     data class Gap(override val key: String) : ModelPickerRow
@@ -2179,6 +2556,8 @@ private fun ModelPicker(
     webSearchAvailable: Boolean,
     webSearchEnabled: Boolean,
     autoRead: Boolean,
+    useOpenRouterNames: Boolean,
+    useOpenRouterReasoning: Boolean,
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
     onSelectedModelChange: (model: String, providerId: String) -> Unit,
@@ -2223,13 +2602,13 @@ private fun ModelPicker(
     }
     // 每个提供商内部合并 -thinking / -fast 变体；不同提供商之间不合并。
     // 行的显示名 / 目标模型在 remember 里预计算，滚动组合时只剩纯 Text。
-    val rows = remember(providersWithModels, mergeModels) {
+    val rows = remember(providersWithModels, mergeModels, useOpenRouterNames) {
         buildList {
             providersWithModels.forEachIndexed { providerIndex, provider ->
                 if (providerIndex > 0) add(ModelPickerRow.Gap("gap-$providerIndex"))
                 add(ModelPickerRow.GroupLabel("label-${provider.id}", provider.name))
                 val groups = if (mergeModels) {
-                    provider.enabledModels().groupBy { model -> model.removeSuffix("-thinking").removeSuffix("-fast") }
+                    provider.enabledModels().groupBy { ModelCatalog.mergeKey(it, mergeEnabled = true) }
                 } else {
                     LinkedHashMap<String, List<String>>().apply {
                         provider.enabledModels().forEach { put(it, listOf(it)) }
@@ -2240,14 +2619,8 @@ private fun ModelPicker(
                         ModelPickerRow.Model(
                             key = "${provider.id}/$base",
                             providerId = provider.id,
-                            display = ModelCatalog.displayName(base),
-                            target = if (mergeModels) {
-                                variants.firstOrNull { it.endsWith("-thinking") }
-                                    ?: variants.firstOrNull { it.endsWith("-fast") }
-                                    ?: variants.first()
-                            } else {
-                                base
-                            },
+                            display = ModelCatalog.displayName(base, useOpenRouterNames),
+                            target = if (mergeModels) ModelCatalog.canonicalModel(variants) else base,
                             variants = variants,
                         )
                     )
@@ -2255,131 +2628,41 @@ private fun ModelPicker(
             }
         }
     }
+    val selectedRow = rows
+        .asSequence()
+        .filterIsInstance<ModelPickerRow.Model>()
+        .firstOrNull { it.providerId == activeProviderId && selectedModel in it.variants }
+    val selectedDisplay = selectedRow?.display ?: ModelCatalog.displayName(selectedModel, useOpenRouterNames)
+    val reasoningInfo = remember(selectedModel, useOpenRouterReasoning) {
+        ModelCatalog.reasoningInfo(selectedModel, useCatalog = useOpenRouterReasoning)
+    }
+    val reasoningLevels = remember(reasoningInfo) { ModelCatalog.reasoningLevels(reasoningInfo) }
+    val effectiveEffort = ModelCatalog.resolveReasoningEffort(reasoningEffort, reasoningLevels)
+    val alignLeft = ThemeStore.modelPickerOnLeft
     DropdownMenu(
         expanded = expanded,
         onExpandedChange = onExpandedChange,
-        modifier = Modifier.wrapContentWidth(Alignment.End),
-        alignment = DropdownMenuAlignment.End,
+        modifier = Modifier.wrapContentWidth(if (alignLeft) Alignment.Start else Alignment.End),
+        alignment = if (alignLeft) DropdownMenuAlignment.Start else DropdownMenuAlignment.End,
         panel = {
-            Row {
-                DropdownMenuPanel(modifier = Modifier.widthIn(min = 112.dp)) {
-                    ReasoningEffort.entries.forEach { option ->
-                        DropdownMenuItem(
-                            onClick = { onReasoningChange(option) },
-                            leading = {
-                                if (reasoningEffort == option) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Check,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp),
-                                    )
-                                } else {
-                                    Spacer(Modifier.size(16.dp))
-                                }
-                            },
-                        ) {
-                            Text(tr(option.label))
-                        }
-                    }
-                    DropdownMenuSeparator()
-                    DropdownMenuItem(
-                        onClick = { onFastModeChange(!fastMode) },
-                        leading = {
-                            if (fastMode) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Check,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                            } else {
-                                Spacer(Modifier.size(16.dp))
-                            }
-                        },
-                    ) {
-                        Text(tr("快速"))
-                    }
-                    val webSearchOn = webSearchAvailable && webSearchEnabled
-                    DropdownMenuItem(
-                        onClick = { onWebSearchChange(!webSearchEnabled) },
-                        enabled = webSearchAvailable,
-                        leading = {
-                            if (webSearchOn) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Check,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                            } else {
-                                Spacer(Modifier.size(16.dp))
-                            }
-                        },
-                    ) {
-                        Text(tr("网络搜索"))
-                    }
-                    DropdownMenuItem(
-                        onClick = { onAutoReadChange(!autoRead) },
-                        leading = {
-                            if (autoRead) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Check,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                            } else {
-                                Spacer(Modifier.size(16.dp))
-                            }
-                        },
-                    ) {
-                        Text(tr("自动朗读"))
-                    }
-                }
-                DropdownMenuPanel(modifier = Modifier.width(200.dp)) {
-                    // 面板会做 IntrinsicSize.Max，LazyColumn 在展开时直接崩。一棵可滚动 Column 即可。
-                    Column(
-                        modifier = Modifier
-                            .width(200.dp)
-                            .heightIn(max = 600.dp)
-                            .verticalScroll(rememberScrollState()),
-                    ) {
-                        rows.forEach { row ->
-                            key(row.key) {
-                                when (row) {
-                                    is ModelPickerRow.Gap -> Spacer(Modifier.height(10.dp))
-                                    is ModelPickerRow.GroupLabel -> Text(
-                                        // 提供商分组小字：与下方条目文本左对齐，与上一组之间留出空隙
-                                        row.text,
-                                        modifier = Modifier
-                                            .padding(start = 36.dp)
-                                            .padding(top = 6.dp, bottom = 2.dp),
-                                        color = Theme[colors][mutedColor],
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                    )
-                                    is ModelPickerRow.Model -> {
-                                        val active = row.providerId == activeProviderId && selectedModel in row.variants
-                                        DropdownMenuItem(
-                                            onClick = { onSelectedModelChange(row.target, row.providerId) },
-                                            leading = {
-                                                if (active) {
-                                                    Icon(
-                                                        imageVector = Icons.Rounded.Check,
-                                                        contentDescription = null,
-                                                        modifier = Modifier.size(16.dp),
-                                                    )
-                                                } else {
-                                                    Spacer(Modifier.size(16.dp))
-                                                }
-                                            },
-                                        ) {
-                                            Text(row.display)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            ModelSwitcherPanel(
+                selectedDisplay = selectedDisplay,
+                selectedModel = selectedModel,
+                activeProviderId = activeProviderId,
+                rows = rows,
+                reasoningEffort = effectiveEffort,
+                supportsThinking = reasoningInfo?.supports ?: true,
+                reasoningLevels = reasoningLevels,
+                fastMode = fastMode,
+                webSearchAvailable = webSearchAvailable,
+                webSearchEnabled = webSearchEnabled,
+                autoRead = autoRead,
+                onSelectedModelChange = onSelectedModelChange,
+                onReasoningChange = onReasoningChange,
+                onFastModeChange = onFastModeChange,
+                onWebSearchChange = onWebSearchChange,
+                onAutoReadChange = onAutoReadChange,
+            )
         },
     ) {
         Button(
@@ -2390,7 +2673,7 @@ private fun ModelPicker(
             modifier = Modifier.semantics { contentDescription = tr("选择模型") },
         ) {
             Text(
-                selectedModel.ifBlank { tr("选择模型") },
+                selectedDisplay.ifBlank { tr("选择模型") },
                 modifier = Modifier.widthIn(max = 180.dp),
                 fontSize = 15.sp,
                 lineHeight = 16.sp,
@@ -2424,6 +2707,7 @@ private fun MessageRow(
     onOpenProcess: (ProcessEvent) -> Unit,
     onOpenAttachment: (ChatAttachment) -> Unit,
     onCopy: () -> Unit,
+    onQuote: (String) -> Unit,
     onRetry: () -> Unit,
     canRetry: Boolean,
     versionIndex: Int = 1,
@@ -2465,6 +2749,7 @@ private fun MessageRow(
             },
         contentAlignment = alignment,
     ) {
+        QuoteSelectionContainer(onQuote = onQuote) {
         Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = if (chatMessage.fromUser) Alignment.End else Alignment.Start,
@@ -2492,7 +2777,7 @@ private fun MessageRow(
                                 .widthIn(max = maxWidth * 0.85f)
                                 .background(
                                     color = bubble.background,
-                                    shape = RoundedCornerShape(16.dp),
+                                    shape = RoundedRectangle(16.dp),
                                 )
                                 .then(
                                     if (onEdit != null) {
@@ -2544,14 +2829,21 @@ private fun MessageRow(
                     }
                 } else {
                     // 过程事件锚在它发生时的正文长度上：先说的话、工具、再说的话，完成输出后也不换位。
-                    val pieces = interleaveTranscript(chatMessage.text, chatMessage.process)
+                    val pieces = interleaveTranscript(
+                        chatMessage.text,
+                        renderedProcessEvents(chatMessage.process, ThemeStore.mergeToolCalls),
+                    )
                     val streamingBody = chatMessage.isStreaming || chatMessage.isPending
                     val lastTextIndex = pieces.indexOfLast { it is TranscriptPiece.Text }
                     var seenText = false
                     pieces.forEachIndexed { index, piece ->
                         when (piece) {
-                            is TranscriptPiece.Event -> key("process-${piece.event.id}") {
-                                ProcessEventRow(piece.event, onOpen = onOpenProcess)
+                            is TranscriptPiece.Event -> key("process-${piece.event.id}-${piece.event.kind}") {
+                                when (piece.event.kind) {
+                                    ProcessEventKind.SUBAGENT -> SubagentCapsuleRow(listOf(piece.event))
+                                    ProcessEventKind.BUBBLE -> ColoredBubbleView(piece.event, onQuote)
+                                    else -> ProcessEventRow(piece.event, onOpen = onOpenProcess)
+                                }
                             }
                             is TranscriptPiece.Text -> {
                                 val shown = if (seenText) piece.text.trimStart('\n') else piece.text
@@ -2583,6 +2875,7 @@ private fun MessageRow(
                     editVersionCount <= 1
                 ) {
                     AssistantActions(
+                        messageId = chatMessage.id,
                         onCopy = onCopy,
                         onSpeak = if (spoken.isNotBlank()) {
                             { SpeechPlayer.speak(chatMessage.id, spoken) }
@@ -2600,6 +2893,7 @@ private fun MessageRow(
                     )
                 }
             }
+        }
         }
     }
 }
@@ -2655,7 +2949,7 @@ private fun StatusSweepText(label: String) {
 }
 
 @Composable
-private fun ProcessEventRow(
+internal fun ProcessEventRow(
     event: ProcessEvent,
     onOpen: (ProcessEvent) -> Unit,
 ) {
@@ -2672,12 +2966,14 @@ private fun ProcessEventRow(
         StatusSweepText(tr("思考中"))
         return
     }
+    if (event.kind == ProcessEventKind.BUBBLE || event.kind == ProcessEventKind.SUBAGENT) return
     val muted = Theme[colors][mutedColor]
     val openable = event.toolName != ImageGenTool.NAME && !event.live && event.content.isNotBlank()
     val label = when (event.kind) {
         ProcessEventKind.THINKING -> if (event.live) null else tr("已思考 %s").format(formatThinkingDuration(event.millis))
         ProcessEventKind.SEARCH -> if (event.live) null else tr("搜索了 %s 个网页").format(event.pages)
         ProcessEventKind.TOOL -> if (event.live) null else MemoryTool.doneLabel(event.toolName, event.content)
+        ProcessEventKind.BUBBLE, ProcessEventKind.SUBAGENT -> null
     }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (event.live) {
@@ -2686,6 +2982,7 @@ private fun ProcessEventRow(
                     ProcessEventKind.THINKING -> tr("思考中")
                     ProcessEventKind.SEARCH -> tr("搜索中")
                     ProcessEventKind.TOOL -> MemoryTool.liveLabel(event.toolName)
+                    ProcessEventKind.BUBBLE, ProcessEventKind.SUBAGENT -> ""
                 }
             )
             if (event.kind == ProcessEventKind.THINKING && event.content.isNotBlank()) {
@@ -2766,11 +3063,15 @@ private fun ProcessEventRow(
 }
 
 @Composable
-private fun ProcessEventSheet(
+internal fun ProcessEventSheet(
     event: ProcessEvent?,
     state: BottomSheetState,
     onDismiss: () -> Unit,
 ) {
+    if (event?.kind == ProcessEventKind.TOOL && event.toolName == DesktopLinuxShellTool.NAME) {
+        TerminalCommandSheet(event, state, onDismiss)
+        return
+    }
     val content = Theme[colors][onPanelColor]
     BottomSheet(
         state = state,
@@ -2813,6 +3114,51 @@ private fun ProcessEventSheet(
 }
 
 @Composable
+private fun TerminalCommandSheet(
+    event: ProcessEvent,
+    state: BottomSheetState,
+    onDismiss: () -> Unit,
+) {
+    val textColor = Color(0xFFE8E8E8)
+    BottomSheet(
+        state = state,
+        onDismissRequest = onDismiss,
+        backgroundColor = Color.Black,
+        contentColor = textColor,
+        contentPadding = PaddingValues(start = 16.dp, top = 32.dp, end = 16.dp, bottom = 16.dp),
+    ) {
+        val minSheetHeight = with(LocalDensity.current) {
+            (LocalWindowInfo.current.containerSize.height * 0.32f).toDp()
+        }
+        val maxSheetHeight = with(LocalDensity.current) {
+            (LocalWindowInfo.current.containerSize.height * 0.85f).toDp()
+        }
+        val scroll = rememberScrollState()
+        val wasNearBottom = scroll.value >= scroll.maxValue - 48
+        LaunchedEffect(event.content, event.live) {
+            withFrameNanos { }
+            if (wasNearBottom) scroll.scrollTo(scroll.maxValue)
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = minSheetHeight, max = maxSheetHeight)
+                .verticalScroll(scroll),
+        ) {
+            SelectionContainer {
+                Text(
+                    event.content.ifBlank { "$" },
+                    color = textColor,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                    fontFamily = FontFamily.Monospace,
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun SentAttachmentRow(
     attachments: List<ChatAttachment>,
     boxed: Boolean,
@@ -2849,7 +3195,7 @@ private fun PendingAttachmentChip(
 ) {
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedRectangle(12.dp))
             .background(Theme[colors][panelColor])
             .padding(start = 8.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -2931,7 +3277,7 @@ private fun AttachmentPreview(
             contentDescription = attachment.name,
             modifier = Modifier
                 .size(previewSize.width, previewSize.height)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedRectangle(12.dp))
                 .then(clickable),
             contentScale = ContentScale.Fit,
         )
@@ -2948,7 +3294,7 @@ private fun AttachmentPreview(
                         Modifier
                             .background(
                                 color = Theme[colors][panelColor],
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedRectangle(12.dp),
                             )
                             .padding(horizontal = 10.dp, vertical = 6.dp)
                     } else {
@@ -3181,7 +3527,7 @@ private suspend fun prepareFinishedMessage(
 }
 
 @Composable
-private fun AssistantMarkdown(
+internal fun AssistantMarkdown(
     text: String,
     streaming: Boolean,
     renderScope: CoroutineScope,
@@ -3599,6 +3945,7 @@ private fun UserEditVersionSwitcher(
 
 @Composable
 private fun AssistantActions(
+    messageId: Long,
     onCopy: () -> Unit,
     onSpeak: (() -> Unit)?,
     speaking: Boolean,
@@ -3612,17 +3959,18 @@ private fun AssistantActions(
 ) {
     val muted = Theme[colors][mutedColor]
     val clock = formatReplyClock(finishedAt)
+    val copyConfirmation = rememberCopyConfirmation(messageId)
     Row(
         modifier = Modifier.padding(top = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            imageVector = Icons.Rounded.ContentCopy,
-            contentDescription = tr("复制"),
+            imageVector = if (copyConfirmation.confirmed) Icons.Rounded.Check else Icons.Rounded.ContentCopy,
+            contentDescription = tr(if (copyConfirmation.confirmed) "已复制" else "复制"),
             modifier = Modifier
                 .size(18.dp)
-                .clickable(onClick = onCopy),
+                .clickable(onClick = { copyConfirmation.copy(onCopy) }),
             tint = muted,
         )
         if (canRetry) {

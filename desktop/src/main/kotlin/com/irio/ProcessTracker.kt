@@ -43,7 +43,7 @@ internal class ProcessTracker {
         if (textLength >= 0) outputLength = textLength
     }
 
-    fun onSearchStarted() {
+    fun onSearchStarted(query: String = "", displayText: String = "") {
         finishThinking()
         finishLiveTool()
         if (liveSearchId != null) return
@@ -53,6 +53,8 @@ internal class ProcessTracker {
             id = id,
             kind = ProcessEventKind.SEARCH,
             live = true,
+            searchQuery = query,
+            displayText = displayText,
             belowText = outputStarted,
             textOffset = eventAnchor(),
         )
@@ -67,10 +69,14 @@ internal class ProcessTracker {
     }
 
     /** 本地工具调用开始：锚在当前正文长度上，后续正文排在它后面，而不是整段的最下面。 */
-    fun onToolStarted(name: String = "") {
+    fun onToolStarted(name: String = "", webDomain: String = "", displayText: String = "") {
         finishThinking()
-        finishLiveTool()
-        if (liveToolId != null) return
+        liveToolId?.let { id ->
+            // toolOutput snapshots may carry toolActive=true as well. They update the
+            // existing event; they must not create one completed row per output refresh.
+            if (events.firstOrNull { it.id == id }?.toolName == name) return
+            finishLiveTool()
+        }
         val id = nextId++
         liveToolId = id
         events += ProcessEvent(
@@ -79,8 +85,48 @@ internal class ProcessTracker {
             live = true,
             belowText = outputStarted,
             toolName = name,
+            webDomain = webDomain,
+            displayText = displayText,
             textOffset = eventAnchor(),
         )
+    }
+
+    fun onSubagent(json: String) {
+        val snapshot = subagentSnapshot(json) ?: return
+        val existing = events.indexOfFirst { event ->
+            event.kind == ProcessEventKind.SUBAGENT && subagentSnapshot(event.content)?.id == snapshot.id
+        }
+        if (existing >= 0) {
+            events[existing] = events[existing].copy(content = json)
+            return
+        }
+        events += ProcessEvent(
+            id = nextId++,
+            kind = ProcessEventKind.SUBAGENT,
+            content = json,
+            belowText = outputStarted,
+            textOffset = eventAnchor(),
+        )
+    }
+
+    fun refreshSubagents(latest: Map<String, String>) {
+        if (latest.isEmpty()) return
+        events.replaceAll { event ->
+            if (event.kind != ProcessEventKind.SUBAGENT) return@replaceAll event
+            val id = subagentSnapshot(event.content)?.id ?: return@replaceAll event
+            latest[id]?.let { event.copy(content = it) } ?: event
+        }
+    }
+
+    fun onColoredBubbles(bubbles: List<ColoredBubble>) {
+        finishThinking()
+        finishLiveTool()
+        bubbles.forEach { bubble ->
+            events += ProcessEvent(
+                id = nextId++, kind = ProcessEventKind.BUBBLE, content = bubble.text,
+                bubbleColor = bubble.color, belowText = outputStarted, textOffset = eventAnchor(),
+            )
+        }
     }
 
     private fun eventAnchor(): Int = if (outputStarted) outputLength else 0
@@ -96,7 +142,15 @@ internal class ProcessTracker {
         liveToolId = null
     }
 
-    /** Number of events still in progress: callers use this to tell whether the batch is closed. */
+    /** 替换进行中工具的展示内容，保持 live。传完整快照，不是增量。 */
+    fun onToolOutput(content: String) {
+        val id = liveToolId ?: return
+        events.replaceAll { event ->
+            if (event.id == id) event.copy(content = content) else event
+        }
+    }
+
+    /** 统计结束后仍在进行中的事件数量：调用方据此判断这批事件是否已经闭合。 */
     fun liveCount(): Int = listOfNotNull(liveThinkingId, liveSearchId, liveToolId).size
 
     fun finishAll(now: Long = System.currentTimeMillis()) {

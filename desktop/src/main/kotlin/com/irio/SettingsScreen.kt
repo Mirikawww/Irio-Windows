@@ -12,11 +12,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.DataObject
 import androidx.compose.material.icons.rounded.Devices
+import androidx.compose.material.icons.rounded.Hub
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.SmartToy
 import androidx.compose.material.icons.rounded.RecordVoiceOver
+import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -42,6 +44,8 @@ fun SettingsScreen(
     onSpeech: () -> Unit,
     onAppearance: () -> Unit,
     onMemory: () -> Unit,
+    onMcp: () -> Unit,
+    onLinuxSandbox: () -> Unit,
     onOther: () -> Unit,
 ) {
     val background = Theme[colors][backgroundColor]
@@ -94,6 +98,13 @@ fun SettingsScreen(
                 )
                 Spacer(Modifier.height(12.dp))
                 ListRowButton(
+                    label = "MCP",
+                    icon = Icons.Rounded.Hub,
+                    experimental = true,
+                    onClick = onMcp,
+                )
+                Spacer(Modifier.height(12.dp))
+                ListRowButton(
                     label = tr("外观"),
                     icon = Icons.Rounded.Palette,
                     onClick = onAppearance,
@@ -103,6 +114,12 @@ fun SettingsScreen(
                     label = tr("互连"),
                     icon = Icons.Rounded.Devices,
                     onClick = onLink,
+                )
+                Spacer(Modifier.height(12.dp))
+                ListRowButton(
+                    label = tr("Linux 沙盒"),
+                    icon = Icons.Rounded.Terminal,
+                    onClick = onLinuxSandbox,
                 )
                 Spacer(Modifier.height(12.dp))
                 ListRowButton(

@@ -99,6 +99,7 @@ internal fun estimateLiveReplyTokens(
         when (event.kind) {
             ProcessEventKind.THINKING, ProcessEventKind.SEARCH, ProcessEventKind.TOOL ->
                 count += TokenEstimator.count(event.content)
+            ProcessEventKind.BUBBLE, ProcessEventKind.SUBAGENT -> Unit
         }
     }
     return count
@@ -147,7 +148,7 @@ internal fun summaryTurns(plan: CompressionPlan): List<ChatRequestMessage> {
             add(
                 ChatRequestMessage(
                     role = if (message.fromUser) "user" else "assistant",
-                    text = message.text,
+                    text = message.contextText(),
                     attachments = message.attachments,
                     createdAt = 0L,
                 ),
@@ -179,10 +180,11 @@ internal fun modelRequestMessages(messages: List<ChatMessage>): List<ChatRequest
         } else {
             ChatRequestMessage(
                 role = if (message.fromUser) "user" else "assistant",
-                text = message.text,
+                text = message.contextText(),
                 attachments = message.attachments,
                 thinking = message.thinking,
                 createdAt = message.createdAt,
+                reactionTargetId = message.id.takeIf { message.fromUser && !message.hidden },
             )
         }
     }

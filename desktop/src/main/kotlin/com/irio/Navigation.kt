@@ -10,6 +10,8 @@ sealed class Screen {
     data object Appearance : Screen()
     data object Memory : Screen()
     data object Other : Screen()
+    data object Mcp : Screen()
+    data object LinuxSandbox : Screen()
     data object Providers : Screen()
     data class ProviderDetail(val id: String) : Screen()
 }

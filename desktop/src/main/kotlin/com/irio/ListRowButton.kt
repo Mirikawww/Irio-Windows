@@ -1,9 +1,12 @@
 package com.irio
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -13,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import com.kyant.shapes.RoundedRectangle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,11 +25,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.input.pointer.PointerEventTimeoutCancellationException
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.composables.ui.components.Button
@@ -37,6 +44,7 @@ import com.composables.ui.theme.colors
 import com.composables.ui.theme.largeShape
 import com.composables.ui.theme.onBackgroundColor
 import com.composables.ui.theme.onPanelColor
+import com.composables.ui.theme.onPrimaryColor
 import com.composables.ui.theme.primaryColor
 import com.composables.ui.theme.shapes
 import com.composeunstyled.theme.Theme
@@ -54,6 +62,7 @@ fun ListRowButton(
     contentPadding: PaddingValues? = null,
     onLongClick: (() -> Unit)? = null,
     experimental: Boolean = false,
+    iconPainter: Painter? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val contentColor = if (style == ButtonStyle.Ghost) {
@@ -68,7 +77,11 @@ fun ListRowButton(
         Color.Transparent
     }
     val content: @Composable RowScope.() -> Unit = {
-        if (icon != null) {
+        if (iconPainter != null) {
+            Image(painter = iconPainter, contentDescription = null, modifier = Modifier.size(20.dp),
+                colorFilter = ColorFilter.tint(contentColor))
+            Spacer(Modifier.width(12.dp))
+        } else if (icon != null) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
@@ -149,15 +162,29 @@ fun ListRowButton(
 }
 
 @Composable
+fun ExperimentalLabel(
+    text: String,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(text, color = color)
+        ExperimentalBadge()
+    }
+}
+
+@Composable
 fun ExperimentalBadge() {
     Text(
         tr("实验性"),
         modifier = Modifier
-            .background(Theme[colors][primaryColor], RoundedCornerShape(4.dp))
+            .background(Theme[colors][primaryColor], RoundedRectangle(4.dp))
             .padding(horizontal = 6.dp, vertical = 2.dp),
-        color = ThemeStore.accent.onContent(),
+        color = Theme[colors][onPrimaryColor],
         fontSize = 12.sp,
         lineHeight = 16.sp,
         fontWeight = FontWeight.Medium,
+        singleLine = true,
+        overflow = TextOverflow.Clip,
     )
 }

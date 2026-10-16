@@ -138,7 +138,10 @@ object ThemeStore {
     private const val GLYPH_FADE_KEY = "glyph_fade"
     private const val MODEL_DIFF_KEY = "model_diff"
     private const val NEW_MESSAGE_SCROLL_KEY = "new_message_scroll"
+    private const val COMPOSER_WRAP_ANIMATION_KEY = "composer_wrap_animation"
     private const val THINKING_BLOCK_KEY = "thinking_block"
+    private const val MERGE_TOOL_CALLS_KEY = "merge_tool_calls"
+    private const val MODEL_PICKER_ON_LEFT_KEY = "model_picker_on_left"
 
     private val initial = loadInitial()
     var preference by mutableStateOf(initial.preference)
@@ -158,8 +161,17 @@ object ThemeStore {
         private set
     var newMessageScroll by mutableStateOf(initial.newMessageScroll)
         private set
+    /** 输入框换行时平滑延展。实验性，默认关。 */
+    var composerWrapAnimation by mutableStateOf(initial.composerWrapAnimation)
+        private set
     /** 显示思考块（进行中的思考内容和「已思考 x 秒」）。关闭后只剩「思考中」。默认开。 */
     var thinkingBlock by mutableStateOf(initial.thinkingBlock)
+        private set
+    /** 将同一条回复中的工具结果合并为一行。默认关。 */
+    var mergeToolCalls by mutableStateOf(initial.mergeToolCalls)
+        private set
+    /** 模型切换器位于侧边栏按钮右侧，菜单模型列在左。默认关。 */
+    var modelPickerOnLeft by mutableStateOf(initial.modelPickerOnLeft)
         private set
 
     fun save(value: ThemePreference) {
@@ -204,10 +216,28 @@ object ThemeStore {
         updateAppearance { it.put(NEW_MESSAGE_SCROLL_KEY, enabled) }
     }
 
+    fun saveComposerWrapAnimation(enabled: Boolean) {
+        if (composerWrapAnimation == enabled) return
+        composerWrapAnimation = enabled
+        updateAppearance { it.put(COMPOSER_WRAP_ANIMATION_KEY, enabled) }
+    }
+
     fun saveThinkingBlock(enabled: Boolean) {
         if (thinkingBlock == enabled) return
         thinkingBlock = enabled
         updateAppearance { it.put(THINKING_BLOCK_KEY, enabled) }
+    }
+
+    fun saveMergeToolCalls(enabled: Boolean) {
+        if (mergeToolCalls == enabled) return
+        mergeToolCalls = enabled
+        updateAppearance { it.put(MERGE_TOOL_CALLS_KEY, enabled) }
+    }
+
+    fun saveModelPickerOnLeft(enabled: Boolean) {
+        if (modelPickerOnLeft == enabled) return
+        modelPickerOnLeft = enabled
+        updateAppearance { it.put(MODEL_PICKER_ON_LEFT_KEY, enabled) }
     }
 
     fun saveContextRing(enabled: Boolean) {
@@ -233,7 +263,10 @@ object ThemeStore {
         val glyphFade = appearance?.optBoolean(GLYPH_FADE_KEY, false) ?: false
         val modelDiff = appearance?.optBoolean(MODEL_DIFF_KEY, false) ?: false
         val newMessageScroll = appearance?.optBoolean(NEW_MESSAGE_SCROLL_KEY, false) ?: false
+        val composerWrapAnimation = appearance?.optBoolean(COMPOSER_WRAP_ANIMATION_KEY, false) ?: false
         val thinkingBlock = appearance?.optBoolean(THINKING_BLOCK_KEY, true) ?: true
+        val mergeToolCalls = appearance?.optBoolean(MERGE_TOOL_CALLS_KEY, false) ?: false
+        val modelPickerOnLeft = appearance?.optBoolean(MODEL_PICKER_ON_LEFT_KEY, false) ?: false
         if (fromAppearance != null) {
             return LoadedAppearance(
                 ThemePreference.fromStored(fromAppearance),
@@ -245,6 +278,9 @@ object ThemeStore {
                 newMessageScroll,
                 contextRing,
                 thinkingBlock,
+                composerWrapAnimation,
+                mergeToolCalls,
+                modelPickerOnLeft,
             )
         }
         val legacy = runCatching {
@@ -264,7 +300,10 @@ object ThemeStore {
             newMessageScroll,
             contextRing,
             thinkingBlock,
-        )
+            composerWrapAnimation,
+            mergeToolCalls,
+            modelPickerOnLeft,
+            )
     }
 
     private data class LoadedAppearance(
@@ -277,5 +316,8 @@ object ThemeStore {
         val newMessageScroll: Boolean,
         val contextRing: Boolean,
         val thinkingBlock: Boolean,
+        val composerWrapAnimation: Boolean,
+        val mergeToolCalls: Boolean,
+        val modelPickerOnLeft: Boolean,
     )
 }
