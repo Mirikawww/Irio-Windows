@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, UserRound } from "lucide-react";
+import { invoke, isTauri } from "@tauri-apps/api/core";
 import "./App.css";
 
 function App() {
   const [collapsed, setCollapsed] = useState(false);
+  const [avatar, setAvatar] = useState<string | null>(null);
   const [resizing, setResizing] = useState(false);
   const [toggleVisible, setToggleVisible] = useState(false);
   const hideTimer = useRef<number | undefined>(undefined);
@@ -23,6 +25,24 @@ function App() {
     return () => {
       window.removeEventListener("resize", updateWidth);
       window.clearTimeout(hideTimer.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isTauri()) return;
+
+    let active = true;
+    const refreshAvatar = () => {
+      void invoke<string | null>("profile_avatar").then(
+        (source) => { if (active) setAvatar(source); },
+        () => { if (active) setAvatar(null); },
+      );
+    };
+    refreshAvatar();
+    window.addEventListener("focus", refreshAvatar);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", refreshAvatar);
     };
   }, []);
 
@@ -116,7 +136,17 @@ function App() {
       onPointerMove={followPointer}
       onPointerLeave={resetToggleOffset}
     >
-      <div className="sidebar-background" id="sidebar-background" aria-hidden="true" />
+      <div className="sidebar-background" id="sidebar-background" aria-hidden={collapsed}>
+        <div className="sidebar-avatar">
+          {avatar ? (
+            <img src={avatar} alt="用户头像" onError={() => setAvatar(null)} />
+          ) : (
+            <span role="img" aria-label="默认用户头像">
+              <UserRound size={16} aria-hidden="true" />
+            </span>
+          )}
+        </div>
+      </div>
       <main />
       <div
         className="sidebar-handle"

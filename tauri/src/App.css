@@ -27,7 +27,34 @@ body {
 }
 
 .sidebar-background {
+  position: relative;
+  overflow: clip;
   background: transparent;
+}
+
+.sidebar-avatar {
+  position: absolute;
+  inset-inline-start: 12px;
+  inset-block-end: 12px;
+  display: grid;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: Canvas;
+}
+
+.sidebar-avatar img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.sidebar-avatar span {
+  display: grid;
+  place-items: center;
 }
 
 main {
