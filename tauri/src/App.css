@@ -14,7 +14,127 @@ body {
   margin: 0;
 }
 
-main {
+.window-layout {
+  --content-corner-radius: 12px;
+  display: grid;
+  position: relative;
   min-height: 100dvh;
+  transition: grid-template-columns 110ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.window-layout[data-resizing="true"] {
+  transition: none;
+}
+
+.sidebar-background {
+  background: transparent;
+}
+
+main {
   background: Canvas;
+  border-top-left-radius: var(--content-corner-radius);
+  overflow: clip;
+}
+
+.sidebar-handle {
+  position: absolute;
+  grid-column: 1 / 2;
+  inset-inline-start: max(24px, 100%);
+  inset-block: 0;
+  width: 12px;
+  transform: translateX(-50%);
+}
+
+.sidebar-resizer {
+  position: absolute;
+  inset: 0;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.sidebar-handle:hover .sidebar-resizer::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 50%;
+  box-sizing: border-box;
+  width: var(--content-corner-radius);
+  border-top: 2px solid CanvasText;
+  border-left: 2px solid CanvasText;
+  border-top-left-radius: var(--content-corner-radius);
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.sidebar-resizer:focus-visible {
+  outline: 2px solid Highlight;
+  outline-offset: -2px;
+}
+
+.sidebar-toggle {
+  --toggle-duration: 80ms;
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  display: grid;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: CanvasText;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--toggle-duration) ease-out;
+}
+
+.sidebar-handle[data-toggle-visible="true"] .sidebar-toggle,
+.sidebar-toggle:focus-visible {
+  opacity: 1;
+}
+
+.sidebar-handle[data-toggle-visible="true"] .sidebar-toggle {
+  pointer-events: auto;
+}
+
+.sidebar-toggle-face {
+  display: grid;
+  place-items: center;
+  inline-size: 30px;
+  block-size: 30px;
+  border: 1px solid color-mix(in srgb, CanvasText 25%, transparent);
+  border-radius: 50%;
+  background: Canvas;
+  pointer-events: none;
+  translate: var(--pointer-x, 0px) var(--pointer-y, 0px);
+  scale: 0;
+  transition:
+    translate 70ms ease-out,
+    scale var(--toggle-duration) ease-out;
+}
+
+.sidebar-handle[data-toggle-visible="true"] .sidebar-toggle-face,
+.sidebar-toggle:focus-visible .sidebar-toggle-face {
+  scale: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .window-layout {
+    transition: none;
+  }
+
+  .sidebar-toggle {
+    --toggle-duration: 0ms;
+  }
+
+  .sidebar-toggle-face {
+    translate: none;
+    scale: none;
+    transition: none;
+  }
 }
