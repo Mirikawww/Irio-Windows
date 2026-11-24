@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -77,6 +78,15 @@ fun SpeechSettingsScreen(onBack: () -> Unit) {
                 .padding(top = topInset)
                 .padding(horizontal = 16.dp, vertical = 16.dp),
         ) {
+            DesktopSttSettings()
+            var rate by remember { mutableStateOf(SpeechStore.loadSpeechRate()) }
+            SettingsSectionCard {
+                SettingsSlider(tr("朗读速度"), rate / 10, 5..20, onValueChange = {
+                    rate = it * 10
+                    SpeechStore.saveSpeechRate(rate)
+                }, valueLabel = { "${it * 10}%" })
+            }
+            androidx.compose.foundation.layout.Spacer(Modifier.height(12.dp))
             DropdownMenu(
                 expanded = menuOpen && canPick,
                 onExpandedChange = { if (canPick) menuOpen = it },

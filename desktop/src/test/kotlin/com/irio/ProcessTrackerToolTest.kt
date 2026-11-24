@@ -7,6 +7,45 @@ import org.junit.Test
 
 class ProcessTrackerToolTest {
     @Test
+    fun toolOutcomeUpdatesLiveEventAndPreservesItAsOneRow() {
+        val tracker = ProcessTracker()
+        tracker.onToolStarted("github_mcp_search_repositories")
+        tracker.onToolOutcome("github_mcp_search_repositories", ToolOutcome.FAILED, "permission denied")
+        tracker.onToolFinished("permission denied", ToolOutcome.FAILED)
+
+        val event = tracker.snapshot().single()
+        assertFalse(event.live)
+        assertEquals(ToolOutcome.FAILED, event.toolOutcome)
+        assertEquals("permission denied", event.content)
+    }
+
+    @Test
+    fun failedOutcomeCanBeRecordedWhenAProviderDoesNotEmitLiveProgress() {
+        val tracker = ProcessTracker()
+        tracker.onToolOutcome("remote_tool", ToolOutcome.FAILED, "failed")
+
+        val event = tracker.snapshot().single()
+        assertFalse(event.live)
+        assertEquals(ToolOutcome.FAILED, event.toolOutcome)
+    }
+
+    @Test
+    fun persistedProcessEventRetainsFailureOutcome() {
+        val message = ChatMessage(
+            id = 8,
+            text = "failed",
+            fromUser = false,
+            process = listOf(ProcessEvent(1, ProcessEventKind.TOOL, "denied", toolName = "github_mcp_search_repositories", toolOutcome = ToolOutcome.FAILED)),
+        )
+        val conversation = Conversation("outcome", "title", 1L, listOf(message))
+        val saved = ConversationStore.conversationJson(conversation)
+            .getJSONArray("messages").getJSONObject(0)
+            .getJSONArray("process").getJSONObject(0)
+
+        assertEquals("FAILED", saved.getString("toolOutcome"))
+    }
+
+    @Test
     fun toolEventBeforeTextRendersAbove() {
         val tracker = ProcessTracker()
         tracker.onToolStarted()

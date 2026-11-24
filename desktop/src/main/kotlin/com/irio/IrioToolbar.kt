@@ -230,10 +230,15 @@ internal fun chatComposerHazeStyle(): HazeBlurStyle = chatEdgeHazeStyle(bottomSt
 @Composable
 private fun chatEdgeHazeStyle(bottomStrong: Boolean): HazeBlurStyle {
     val container = Theme[colors][backgroundColorToken]
-    val frost = if (container.luminance() >= 0.5f) 0.83f else 0.9f
-    return remember(container, frost, bottomStrong) {
+    val glass = ThemeStore.controls.glassEnabled
+    val frost = when {
+        !glass -> 1f
+        container.luminance() >= 0.5f -> 0.83f
+        else -> 0.9f
+    }
+    return remember(container, frost, bottomStrong, glass) {
         HazeBlurStyle {
-            blurRadius(40.dp)
+            blurRadius(if (glass) 40.dp else 0.dp)
             backgroundColor(container)
             colorEffects(
                 listOf(HazeColorEffect.tint(container.copy(alpha = frost))),

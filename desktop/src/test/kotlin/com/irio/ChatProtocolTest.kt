@@ -8,6 +8,21 @@ import org.junit.Test
 
 class ChatProtocolTest {
     @Test
+    fun streamedToolArgumentsPreserveWhitespaceOnlyFragments() {
+        val update = ChatProtocol.parseChatCompletions(
+            """{"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"arguments":" "}}]}}]}""",
+        )!!
+        assertEquals(" ", update.toolCallDeltas.single().argumentsDelta)
+        val calls = linkedMapOf<String, MutableToolCall>()
+        ChatProtocol.applyToolCallDeltas(calls, update.toolCallDeltas)
+        assertEquals(" ", calls.getValue("c0").arguments.toString())
+    }
+
+    @Test
+    fun chatCompletionsParsesErrorEnvelope() {
+        val update = ChatProtocol.parseChatCompletions("""{"error":{"message":"provider failed"}}""")!!
+        assertEquals("provider failed", update.error)
+    }    @Test
     fun missingReasoningContentDoesNotHideObjectReasoning() {
         val delta = JSONObject("""{"reasoning":{"content":"plan"}}""")
         assertEquals("plan", ChatProtocol.thinkingFrom(delta))

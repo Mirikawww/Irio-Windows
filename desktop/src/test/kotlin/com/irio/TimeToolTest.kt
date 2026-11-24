@@ -22,7 +22,7 @@ class TimeToolTest {
         ProviderProtocol.entries.forEach { protocol ->
             val schema = TimeTool.schemaFor(protocol)
             val params: JSONObject = when (protocol) {
-                ProviderProtocol.CHAT_COMPLETIONS -> schema.getJSONObject("function").getJSONObject("parameters")
+                ProviderProtocol.CHAT_COMPLETIONS, ProviderProtocol.MINIMAX_VIDEO -> schema.getJSONObject("function").getJSONObject("parameters")
                 ProviderProtocol.RESPONSES -> schema.getJSONObject("parameters")
                 ProviderProtocol.ANTHROPIC -> schema.getJSONObject("input_schema")
                 ProviderProtocol.GEMINI -> schema.getJSONObject("parametersJsonSchema")
@@ -39,7 +39,7 @@ class TimeToolTest {
         ProviderProtocol.entries.forEach { protocol ->
             val schema = TimeTool.schemaFor(protocol)
             val name = when (protocol) {
-                ProviderProtocol.CHAT_COMPLETIONS -> schema.getJSONObject("function").optString("name")
+                ProviderProtocol.CHAT_COMPLETIONS, ProviderProtocol.MINIMAX_VIDEO -> schema.getJSONObject("function").optString("name")
                 else -> schema.optString("name")
             }
             assertEquals("get_time", name)

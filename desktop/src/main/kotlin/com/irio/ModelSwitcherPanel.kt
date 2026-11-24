@@ -166,6 +166,9 @@ internal fun DropdownMenuScope.ModelSwitcherPanel(
     onFastModeChange: (Boolean) -> Unit,
     onWebSearchChange: (Boolean) -> Unit,
     onAutoReadChange: (Boolean) -> Unit,
+    onEditImageOptions: (() -> Unit)? = null,
+    videoOptions: VideoGenerationOptions? = null,
+    onVideoOptionsChange: (VideoGenerationOptions) -> Unit = {},
 ) {
     val width = 280.dp
     val content = Theme[colors][onBackgroundColor]
@@ -176,7 +179,7 @@ internal fun DropdownMenuScope.ModelSwitcherPanel(
     LaunchedEffect(modelsExpanded) {
         phase.animateTo(if (modelsExpanded) 1f else 0f, irioSpring<Float>(stiffness = if (modelsExpanded) 900f else 1150f))
     }
-    val compactHeight = 220.dp
+    val compactHeight = if (videoOptions == null) 220.dp else 238.dp
     val naturalHeight = rows.sumOf {
         when (it) {
             is ModelPickerRow.Model -> 36
@@ -220,7 +223,7 @@ internal fun DropdownMenuScope.ModelSwitcherPanel(
                         modifier = Modifier.padding(start = 4.dp).size(18.dp).graphicsLayer { rotationZ = phase.value * 180f })
                 }
                 Spacer(Modifier.width(6.dp))
-                IconButton(
+                if (videoOptions == null) IconButton(
                     onClick = { onFastModeChange(!fastMode) }, style = ButtonStyle.Ghost,
                     buttonSize = ButtonSize.Small, shape = ContinuousCapsule,
                     modifier = Modifier.size(36.dp).background(fastBackground, ContinuousCapsule)
@@ -230,10 +233,25 @@ internal fun DropdownMenuScope.ModelSwitcherPanel(
                 }
             }
                 Spacer(Modifier.height(3.dp))
-                ThinkingDepthSlider(reasoningEffort, supportsThinking, reasoningLevels, onReasoningChange, active = !modelsExpanded)
+                if (videoOptions != null) {
+                    VideoModelOptions(selectedModel, videoOptions, onVideoOptionsChange)
+                } else if (onEditImageOptions == null) {
+                    ThinkingDepthSlider(reasoningEffort, supportsThinking, reasoningLevels, onReasoningChange, active = !modelsExpanded)
+                } else {
+                    Row(
+                        Modifier.fillMaxWidth().height(44.dp).clip(RoundedRectangle(10.dp))
+                            .modelSwitcherClickable(onEditImageOptions).padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(tr("图片生成参数"), color = content, modifier = Modifier.weight(1f))
+                        Icon(IrioIcons.ChevronRight, contentDescription = null, tint = muted, modifier = Modifier.size(18.dp))
+                    }
+                }
                 Spacer(Modifier.height(2.dp))
-                ModelSwitcherToggle(tr("网络搜索"), webSearchAvailable && webSearchEnabled, webSearchAvailable, onWebSearchChange)
-                ModelSwitcherToggle(tr("自动朗读"), autoRead, onCheckedChange = onAutoReadChange)
+                if (videoOptions == null) {
+                    ModelSwitcherToggle(tr("网络搜索"), webSearchAvailable && webSearchEnabled, webSearchAvailable, onWebSearchChange)
+                    ModelSwitcherToggle(tr("自动朗读"), autoRead, onCheckedChange = onAutoReadChange)
+                }
             }
                 Column(
                     modifier = Modifier.fillMaxWidth().height(listHeight)

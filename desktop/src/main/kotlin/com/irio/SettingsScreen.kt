@@ -20,6 +20,10 @@ import androidx.compose.material.icons.rounded.SmartToy
 import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material3.Scaffold
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -41,6 +45,11 @@ fun SettingsScreen(
     onProviders: () -> Unit,
     onLink: () -> Unit,
     onModel: () -> Unit,
+    onProfile: () -> Unit,
+    onSearch: () -> Unit,
+    onAbout: () -> Unit,
+    onPersonalization: () -> Unit,
+    onOpenSearchResult: (Screen) -> Unit,
     onSpeech: () -> Unit,
     onAppearance: () -> Unit,
     onMemory: () -> Unit,
@@ -73,6 +82,16 @@ fun SettingsScreen(
                     .padding(top = topInset)
                     .padding(horizontal = 16.dp, vertical = 16.dp),
             ) {
+                if (SettingsSearchControl(onOpenSearchResult)) return@Column
+                Row(Modifier.fillMaxWidth().clickable(onClick = onProfile).padding(vertical = 8.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    ProfileAvatar(Modifier.size(44.dp))
+                    Text(ProfileStore.name.ifBlank { tr("用户") }, color = content, modifier = Modifier.weight(1f))
+                    Icon(IrioIcons.ChevronRight, contentDescription = tr("我"), tint = content, modifier = Modifier.size(18.dp))
+                }
+                Spacer(Modifier.height(12.dp))
                 ListRowButton(
                     label = tr("提供商"),
                     icon = Icons.Rounded.DataObject,
@@ -84,6 +103,10 @@ fun SettingsScreen(
                     icon = Icons.Rounded.SmartToy,
                     onClick = onModel,
                 )
+                Spacer(Modifier.height(12.dp))
+                ListRowButton(label = tr("搜索"), onClick = onSearch)
+                Spacer(Modifier.height(12.dp))
+                ListRowButton(label = tr("个性化"), onClick = onPersonalization)
                 Spacer(Modifier.height(12.dp))
                 ListRowButton(
                     label = "TTS/STT",
@@ -127,6 +150,8 @@ fun SettingsScreen(
                     icon = Icons.Rounded.MoreHoriz,
                     onClick = onOther,
                 )
+                Spacer(Modifier.height(12.dp))
+                ListRowButton(label = tr("关于"), onClick = onAbout)
             }
             Text(
                 softwareInfo,

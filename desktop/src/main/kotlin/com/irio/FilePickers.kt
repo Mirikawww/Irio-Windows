@@ -2,6 +2,8 @@ package com.irio
 
 import java.awt.FileDialog
 import java.awt.Frame
+import java.awt.Toolkit
+import java.awt.datatransfer.DataFlavor
 import java.io.File
 import java.io.FilenameFilter
 import java.util.UUID
@@ -79,4 +81,22 @@ fun mimeFromName(name: String?): String {
         "json" -> "application/json"
         else -> "application/octet-stream"
     }
+}
+
+/** Explorer exposes copied files separately from text. Leave normal text paste to the editor. */
+internal fun clipboardAttachmentFiles(): List<File> = runCatching {
+    val clipboard = Toolkit.getDefaultToolkit().systemClipboard
+    if (!clipboard.isDataFlavorAvailable(DataFlavor.javaFileListFlavor)) return@runCatching emptyList()
+    (clipboard.getData(DataFlavor.javaFileListFlavor) as? List<*>)
+        .orEmpty().filterIsInstance<File>()
+}.getOrDefault(emptyList())
+
+internal fun clipboardPlainText(): String? = runCatching {
+    Toolkit.getDefaultToolkit().systemClipboard.getData(DataFlavor.stringFlavor) as? String
+}.getOrNull()
+
+internal fun createPastedTextAttachment(text: String): ChatAttachment {
+    val file = File(AppPaths.attachments, "${UUID.randomUUID()}.txt")
+    file.writeText(text)
+    return ChatAttachment("paste.txt", "text/plain", file.absolutePath)
 }

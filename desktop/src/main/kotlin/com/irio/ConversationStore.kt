@@ -13,6 +13,7 @@ data class ChatMessage(
     val attachments: List<ChatAttachment> = emptyList(),
     val process: List<ProcessEvent> = emptyList(),
     val isError: Boolean = false,
+    val retryStatus: ChatRetryStatus? = null,
     val isPending: Boolean = false,
     val isStreaming: Boolean = false,
     val retryGroup: Long = 0L,
@@ -57,7 +58,7 @@ internal fun hasReplyContent(
 ): Boolean = text.isNotBlank() || attachments.isNotEmpty() || process.any {
     when (it.kind) {
         ProcessEventKind.TOOL -> it.live || it.toolName != ImageGenTool.NAME || it.content != ImageGenTool.STATUS_OK
-        ProcessEventKind.SEARCH, ProcessEventKind.BUBBLE, ProcessEventKind.SUBAGENT -> true
+        ProcessEventKind.SEARCH, ProcessEventKind.BUBBLE, ProcessEventKind.SUBAGENT, ProcessEventKind.MERMAID, ProcessEventKind.SEARCH_IMAGES -> true
         ProcessEventKind.THINKING -> it.live || it.content.isNotBlank() || it.millis > 0L
     }
 }
@@ -270,6 +271,7 @@ object ConversationStore {
                                 if (message.summaryUntilId != 0L) put("summaryUntilId", message.summaryUntilId)
                             }
                             put("isError", message.isError)
+                            message.retryStatus?.takeIf { it.stopped }?.let { put("retryStatus", chatRetryJson(it)) }
                             put("retryGroup", message.groupId)
                             put("selected", message.selected)
                             message.responseToUserId?.let { put("responseToUserId", it) }
@@ -304,6 +306,8 @@ object ConversationStore {
                                                 if (event.webDomain.isNotBlank()) put("webDomain", event.webDomain)
                                                 if (event.displayText.isNotEmpty()) put("displayText", event.displayText)
                                                 if (event.bubbleColor.isNotEmpty()) put("bubbleColor", event.bubbleColor)
+                                                event.toolOutcome?.let { put("toolOutcome", it.name) }
+                                                if (event.toolArguments.isNotBlank()) put("toolArguments", event.toolArguments)
                                             }
                                         )
                                     }
@@ -318,6 +322,7 @@ object ConversationStore {
                                                 put("name", attachment.name)
                                                 put("mimeType", attachment.mimeType)
                                                 put("filePath", attachment.filePath)
+                                                if (attachment.remoteUrl.isNotBlank()) put("remoteUrl", attachment.remoteUrl)
                                             }
                                         )
                                     }
@@ -340,12 +345,14 @@ object ConversationStore {
                     for (attachmentIndex in 0 until attachmentsJson.length()) {
                         val attachment = attachmentsJson.optJSONObject(attachmentIndex) ?: continue
                         val path = attachment.optString("filePath")
-                        if (path.isBlank() || !File(path).exists()) continue
+                        val remote = attachment.optString("remoteUrl").takeIf(::validRemoteAttachmentUrl).orEmpty()
+                        if (remote.isEmpty() && (path.isBlank() || !File(path).exists())) continue
                         add(
                             ChatAttachment(
                                 name = attachment.optString("name"),
                                 mimeType = attachment.optString("mimeType"),
                                 filePath = path,
+                                remoteUrl = remote,
                             )
                         )
                     }
@@ -366,6 +373,7 @@ object ConversationStore {
                         process = processEventsFrom(item),
                         toolRecords = toolRecordsFrom(item),
                         isError = item.optBoolean("isError"),
+                        retryStatus = chatRetryFromJson(item.optJSONObject("retryStatus")),
                         retryGroup = item.optLong("retryGroup").takeIf { it != 0L } ?: item.optLong("id"),
                         selected = if (item.has("selected")) item.optBoolean("selected") else true,
                         responseToUserId = item.optLong("responseToUserId").takeIf { it != 0L },
@@ -429,6 +437,8 @@ internal fun processEventsFrom(item: JSONObject): List<ProcessEvent> {
                         webDomain = event.optString("webDomain"),
                         displayText = event.optString("displayText"),
                         bubbleColor = event.optString("bubbleColor"),
+                        toolOutcome = runCatching { ToolOutcome.valueOf(event.optString("toolOutcome")) }.getOrNull(),
+                        toolArguments = event.optString("toolArguments"),
                     )
                 )
             }

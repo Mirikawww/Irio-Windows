@@ -59,25 +59,19 @@ import com.composables.ui.components.TextField
 import com.composables.ui.theme.backgroundColor
 import com.composables.ui.theme.colors
 import com.composables.ui.theme.fieldShape
-import com.composables.ui.theme.largeShape
 import com.composables.ui.theme.mutedColor
 import com.composables.ui.theme.onBackgroundColor
 import com.composables.ui.theme.onPanelColor
 
-import com.composables.ui.theme.secondaryColor
-import com.composables.ui.theme.shapes
 import com.composeunstyled.theme.Theme
 
 @Composable
-fun ModelSettingsScreen(onBack: () -> Unit, onSystemPrompt: () -> Unit) {
+fun ModelSettingsScreen(onBack: () -> Unit, onTools: () -> Unit) {
     val background = Theme[colors][backgroundColor]
     val content = Theme[colors][onBackgroundColor]
-    var provider by remember { mutableStateOf(SearchStore.loadProvider()) }
-    var providerMenuOpen by remember { mutableStateOf(false) }
-    val apiKey = rememberTextFieldState(SearchStore.loadApiKey(provider))
-    var maxResults by remember { mutableIntStateOf(SearchStore.loadMaxResults(provider)) }
     var maxRounds by remember { mutableIntStateOf(ToolStore.loadMaxRounds()) }
     var imageGenModel by remember { mutableStateOf(ToolStore.loadImageGenModel()) }
+    var videoGenModel by remember { mutableStateOf(ToolStore.loadVideoGenModel()) }
     var titleModel by remember { mutableStateOf(ToolStore.loadTitleModel()) }
     var messageTimestamps by remember { mutableStateOf(ToolStore.loadMessageTimestamps()) }
     var subagents by remember { mutableStateOf(ToolStore.loadSubagents()) }
@@ -91,8 +85,6 @@ fun ModelSettingsScreen(onBack: () -> Unit, onSystemPrompt: () -> Unit) {
     var visualizeContext by remember { mutableStateOf(ToolStore.loadVisualizeContext()) }
     var compressionModel by remember { mutableStateOf(ToolStore.loadCompressionModel()) }
 
-    val currentProvider by rememberUpdatedState(provider)
-    val currentMaxResults by rememberUpdatedState(maxResults)
     val currentMaxRounds by rememberUpdatedState(maxRounds)
     val currentMessageTimestamps by rememberUpdatedState(messageTimestamps)
     val currentContextCompression by rememberUpdatedState(contextCompression)
@@ -102,9 +94,6 @@ fun ModelSettingsScreen(onBack: () -> Unit, onSystemPrompt: () -> Unit) {
     val currentCompressionModel by rememberUpdatedState(compressionModel)
 
     fun persistCurrent() {
-        SearchStore.saveApiKey(apiKey.text.toString(), currentProvider)
-        SearchStore.saveMaxResults(currentMaxResults, currentProvider)
-        SearchStore.saveProvider(currentProvider)
         ToolStore.saveMaxRounds(currentMaxRounds)
         ToolStore.saveMessageTimestamps(currentMessageTimestamps)
         ToolStore.saveContextCompression(currentContextCompression)
@@ -114,23 +103,7 @@ fun ModelSettingsScreen(onBack: () -> Unit, onSystemPrompt: () -> Unit) {
         ToolStore.saveCompressionModel(currentCompressionModel)
     }
 
-    fun switchProvider(next: SearchProvider) {
-        if (next == provider) {
-            providerMenuOpen = false
-            return
-        }
-        SearchStore.saveApiKey(apiKey.text.toString(), provider)
-        SearchStore.saveMaxResults(maxResults, provider)
-        SearchStore.saveProvider(next)
-        provider = next
-        providerMenuOpen = false
-        apiKey.edit {
-            replace(0, length, SearchStore.loadApiKey(next))
-        }
-        maxResults = SearchStore.loadMaxResults(next)
-    }
-
-    DisposableEffect(apiKey) {
+    DisposableEffect(Unit) {
         onDispose { persistCurrent() }
     }
 
@@ -149,75 +122,14 @@ fun ModelSettingsScreen(onBack: () -> Unit, onSystemPrompt: () -> Unit) {
                 .padding(vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            SettingsSectionCard {
-                DropdownMenu(
-                    expanded = providerMenuOpen,
-                    onExpandedChange = { providerMenuOpen = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    alignment = DropdownMenuAlignment.End,
-                    panel = {
-                        DropdownMenuPanel {
-                            SearchProvider.entries.forEach { option ->
-                                DropdownMenuItem(
-                                    onClick = { switchProvider(option) },
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) { Text(tr(option.label), color = Theme[colors][onPanelColor]) }
-                            }
-                        }
-                    },
-                ) {
-                    val interactionSource = remember { MutableInteractionSource() }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(
-                                interactionSource = interactionSource,
-                                indication = null,
-                                onClick = { providerMenuOpen = !providerMenuOpen },
-                            ),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(tr("搜索提供商"), color = Theme[colors][onPanelColor])
-                            Text(tr(provider.label), color = Theme[colors][mutedColor], fontSize = 13.sp)
-                        }
-                        IconButton(
-                            onClick = { providerMenuOpen = !providerMenuOpen },
-                            style = ButtonStyle.Ghost,
-                            buttonSize = ButtonSize.Small,
-                            shape = CircleShape,
-                            modifier = Modifier.size(32.dp),
-                            interactionSource = interactionSource,
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.KeyboardArrowDown,
-                                contentDescription = tr("选择搜索提供方"),
-                                tint = Theme[colors][onPanelColor],
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
-                    }
-                }
-                ProviderField(
-                    label = tr("%s API 密钥").format(tr(provider.label)),
-                    state = apiKey,
-                    keyboardType = KeyboardType.Password,
-                    mask = true,
-                    trailingSpace = false,
-                )
-                SettingsSlider(
-                    label = tr("单次搜索上限"),
-                    value = maxResults,
-                    valueRange = provider.maxResultsMin..provider.maxResultsMax,
-                    onValueChange = { maxResults = provider.clampMaxResults(it) },
-                )
-            }
+            ListRowButton(label = tr("工具"), onClick = onTools)
             SettingsSectionCard {
                 SettingsSlider(
                     label = tr("单轮工具调用"),
                     value = maxRounds,
                     valueRange = ToolStore.MAX_ROUNDS_MIN..ToolStore.MAX_ROUNDS_MAX,
                     onValueChange = { maxRounds = it },
+                    valueLabel = { if (it == 0) tr("无限制") else it.toString() },
                 )
                 ImageGenModelPicker(
                     selected = imageGenModel,
@@ -225,6 +137,18 @@ fun ModelSettingsScreen(onBack: () -> Unit, onSystemPrompt: () -> Unit) {
                         imageGenModel = model
                         ToolStore.saveImageGenModel(model)
                     },
+                )
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(tr("流式图片生成"), modifier = Modifier.weight(1f), color = Theme[colors][onPanelColor])
+                    Switch(checked = ThemeStore.imageGenerationStreaming, onCheckedChange = ThemeStore::saveImageGenerationStreaming)
+                }
+                ImageGenModelPicker(
+                    selected = videoGenModel,
+                    onSelect = { model ->
+                        videoGenModel = model
+                        ToolStore.saveVideoGenModel(model)
+                    },
+                    video = true,
                 )
                 TitleModelPicker(
                     selected = titleModel,
@@ -235,7 +159,6 @@ fun ModelSettingsScreen(onBack: () -> Unit, onSystemPrompt: () -> Unit) {
                 )
             }
             SettingsSectionCard {
-                SystemPromptRow(onClick = onSystemPrompt)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -421,13 +344,17 @@ private fun SystemPromptRow(onClick: () -> Unit) {
 private fun ImageGenModelPicker(
     selected: String,
     onSelect: (String) -> Unit,
+    video: Boolean = false,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     // 只列生图模型（models.dev modalities.output 含 image）；普通聊天模型不该被选为图片生成目标。
     val providers = remember { ProviderStore.loadProviders() }
         .filter { it.enabled }
         .map { provider ->
-            provider.copy(models = provider.enabledModels().filter { model -> ModelCatalog.isImageModel(model) })
+            provider.copy(models = provider.enabledModels().filter { model ->
+                if (video) provider.protocol == ProviderProtocol.MINIMAX_VIDEO
+                else provider.protocol != ProviderProtocol.MINIMAX_VIDEO && ModelCatalog.isImageModel(model)
+            })
         }
         .filter { it.models.isNotEmpty() }
     val options = remember(providers) {
@@ -517,7 +444,7 @@ private fun ImageGenModelPicker(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(tr("图片生成模型"), color = Theme[colors][onPanelColor])
+                Text(tr(if (video) "视频生成模型" else "图片生成模型"), color = Theme[colors][onPanelColor])
                 Text(
                     selectedLabel,
                     color = Theme[colors][mutedColor],
@@ -536,7 +463,7 @@ private fun ImageGenModelPicker(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.KeyboardArrowDown,
-                    contentDescription = tr("选择图片生成模型"),
+                    contentDescription = tr(if (video) "选择视频生成模型" else "选择图片生成模型"),
                     tint = Theme[colors][onPanelColor],
                     modifier = Modifier.size(20.dp),
                 )
@@ -684,20 +611,5 @@ private fun TitleModelPicker(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun SettingsSectionCard(
-    content: @Composable () -> Unit,
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(Theme[colors][secondaryColor], Theme[shapes][largeShape])
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        content()
     }
 }

@@ -7,6 +7,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 import okhttp3.Call
@@ -17,10 +19,16 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.UUID
 
+internal fun validRemoteAttachmentUrl(url: String): Boolean = runCatching {
+    val uri = java.net.URI(url)
+    uri.scheme?.lowercase() in setOf("http", "https") && uri.host != null && uri.userInfo == null
+}.getOrDefault(false)
+
 data class ChatAttachment(
     val name: String,
     val mimeType: String,
     val filePath: String,
+    val remoteUrl: String = "",
 ) {
     val isImage: Boolean get() = mimeType.startsWith("image/") || mimeType in IMAGE_MIME_TYPES
     val isVideo: Boolean get() = mimeType.startsWith("video/")
@@ -72,6 +80,10 @@ data class ChatCompletionResult(
     val searchPages: Int = 0,
     val usage: TokenUsage? = null,
     val geminiParts: List<String> = emptyList(),
+    val retryable: Boolean = false,
+    val http1Fallback: Boolean = false,
+    val partialStreamText: String = "",
+    val hasPartialOutput: Boolean = false,
 )
 
 data class ChatStreamUpdate(
@@ -92,6 +104,8 @@ data class ChatStreamUpdate(
     val toolName: String = "",
     /** 工具完成后展示在可展开详情中的结果内容。 */
     val toolContent: String = "",
+    val toolOutcome: ToolOutcome? = null,
+    val toolArguments: String = "",
     /** 工具调用之后的新一轮。UI 保留已输出正文，下一轮正文接在后面，不要清掉上一轮。 */
     val newRound: Boolean = false,
     val usage: TokenUsage? = null,
@@ -108,8 +122,12 @@ data class ChatStreamUpdate(
     val displayText: String = "",
     /** Assistant-visible colored output without a tool status row. */
     val coloredBubbles: List<ColoredBubble> = emptyList(),
+    val displayedMermaid: String? = null,
+    val displayedImages: String = "",
     /** 已创建的子智能体快照。非空时只显示卡片，不显示工具调用提示。 */
     val subagentJson: String = "",
+    val retry: ChatRetryStatus? = null,
+    val retryCleared: Boolean = false,
 )
 
 data class ToolCallDelta(
@@ -133,6 +151,7 @@ class ChatRequestCancellation {
     private val connections = mutableSetOf<HttpURLConnection>()
     private val calls = mutableSetOf<Call>()
     private var cancelled = false
+    private val cancelledSignal = CompletableDeferred<Unit>()
 
     @Synchronized
     fun attach(connection: HttpURLConnection) {
@@ -147,6 +166,7 @@ class ChatRequestCancellation {
     @Synchronized
     fun cancel() {
         cancelled = true
+        cancelledSignal.complete(Unit)
         connections.forEach { it.disconnect() }
         calls.forEach { it.cancel() }
         connections.clear()
@@ -154,6 +174,12 @@ class ChatRequestCancellation {
     }
 
     @Synchronized fun isCancelled(): Boolean = cancelled
+
+    suspend fun waitForRetry(millis: Long): Boolean {
+        if (isCancelled()) return false
+        withTimeoutOrNull(millis) { cancelledSignal.await() }
+        return !isCancelled()
+    }
 
     @Synchronized
     fun detach(connection: HttpURLConnection) { connections.remove(connection) }
@@ -175,6 +201,8 @@ object ChatApi {
         webSearch: Boolean = false,
         searchProvider: SearchProvider = SearchProvider.TAVILY,
         searchApiKey: String = "",
+        imageSearchApiKey: String = "",
+        imageSearchMaxResults: Int = SearchStore.IMAGE_RESULTS_DEFAULT,
         searchMaxResults: Int = searchProvider.maxResultsDefault,
         maxToolRounds: Int = ToolStore.MAX_ROUNDS_DEFAULT,
         systemPrompt: String? = null,
@@ -185,10 +213,13 @@ object ChatApi {
         cancellation: ChatRequestCancellation,
         onUpdate: suspend (ChatStreamUpdate) -> Unit,
         onReaction: suspend (Long, String) -> Boolean = { _, _ -> false },
+        retryOptions: ChatRetryOptions = ChatRetryOptions(enabled = false),
+        retryEnabled: () -> Boolean = { retryOptions.enabled },
+        onImagePreview: (androidx.compose.ui.graphics.ImageBitmap) -> Unit = {},
     ): ChatCompletionResult {
         val history = (if (toolRegistry.handles(ReactionTool.NAME)) reactionRequestMessages(messages) else messages).toMutableList()
         var searchPages = 0
-        var displayedBubbles = false
+        var displayedToolContent = false
         var lastUsage: TokenUsage? = null
         val rounds = ToolStore.clampMaxRounds(maxToolRounds)
         val includeTimestamps = ToolStore.loadMessageTimestamps()
@@ -200,37 +231,49 @@ object ChatApi {
             webSearch = webSearch,
             searchProvider = searchProvider,
             searchApiKey = searchApiKey,
+            imageSearchApiKey = imageSearchApiKey,
+            imageSearchMaxResults = imageSearchMaxResults,
             searchMaxResults = searchMaxResults,
             imageGenModel = imageGenModel,
             cancellation = cancellation,
             onUpdate = { update ->
-                if (update.coloredBubbles.isNotEmpty()) displayedBubbles = true
+                if (update.coloredBubbles.isNotEmpty() || update.displayedMermaid != null || update.displayedImages.isNotBlank()) displayedToolContent = true
                 onUpdate(update)
             },
-                        conversationId = conversationId,
+            conversationId = conversationId,
             onReaction = onReaction,
             registry = toolRegistry,
             reasoningEffort = reasoningEffort,
             fastMode = fastMode,
+            onImagePreview = onImagePreview,
         )
-        repeat(rounds) { roundIndex ->
+        val retries = ChatRetryController(
+            retryOptions, cancellation, onUpdate,
+            downgradeToHttp1 = { IrioHttp.downgradeToHttp1(connectionScope) },
+            isEnabled = retryEnabled,
+        )
+        var roundIndex = 0
+        while (rounds == 0 || roundIndex < rounds) {
             if (cancellation.isCancelled()) return ChatCompletionResult(stopped = true, searchPages = searchPages)
             if (roundIndex > 0) {
                 onUpdate(ChatStreamUpdate(newRound = true))
             }
-            val turn = streamOnce(
-                provider = provider,
-                model = model,
-                messages = if (includeTimestamps) history else history.map { it.copy(createdAt = 0L) },
-                reasoningEffort = reasoningEffort,
-                fastMode = fastMode,
-                systemPrompt = toolRegistry.systemPrompt(systemPrompt),
-                toolRegistry = toolRegistry,
-                connectionScope = connectionScope,
-                cancellation = cancellation,
-                onUpdate = onUpdate,
-                allowEmptyCompletion = displayedBubbles,
-            )
+            val turn = retries.runChatRound(history.toList()) { attemptMessages, attemptUpdate ->
+                streamOnce(
+                    provider = provider,
+                    model = model,
+                    messages = if (includeTimestamps) attemptMessages else attemptMessages.map { it.copy(createdAt = 0L) },
+                    reasoningEffort = reasoningEffort,
+                    fastMode = fastMode,
+                    systemPrompt = toolRegistry.systemPrompt(systemPrompt),
+                    toolRegistry = toolRegistry,
+                    connectionScope = connectionScope,
+                    cancellation = cancellation,
+                    onUpdate = attemptUpdate,
+                    allowTransportRetry = !retryOptions.enabled,
+                    allowEmptyCompletion = displayedToolContent,
+                )
+            }
             if (turn.usage != null) lastUsage = turn.usage
             if (turn.error != null || turn.stopped || turn.toolCalls.isEmpty()) {
                 return turn.copy(searchPages = searchPages, usage = turn.usage ?: lastUsage)
@@ -243,6 +286,7 @@ object ChatApi {
                 geminiParts = turn.geminiParts,
             )
             var endTurn = false
+            val inspectedImages = mutableListOf<ChatAttachment>()
             turn.toolCalls.forEach { call ->
                 if (cancellation.isCancelled()) return ChatCompletionResult(stopped = true, searchPages = searchPages)
                 val result = try {
@@ -254,10 +298,11 @@ object ChatApi {
                     if (cancellation.isCancelled()) return ChatCompletionResult(stopped = true, searchPages = searchPages)
                     throw cancelled
                 }
-                onUpdate(ChatStreamUpdate(toolRecord = ChatToolRecord(call, result.text), toolContent = result.text))
+                onUpdate(ChatStreamUpdate(toolRecord = ChatToolRecord(call, result.text)))
                 if (cancellation.isCancelled()) return ChatCompletionResult(stopped = true, searchPages = searchPages)
                 searchPages += result.searchPages
                 endTurn = endTurn || result.endTurn
+                inspectedImages += result.modelAttachments
                 history += ChatRequestMessage(
                     role = "tool",
                     text = result.text,
@@ -266,9 +311,13 @@ object ChatApi {
                     geminiFunctionId = call.geminiFunctionId,
                 )
             }
+            if (inspectedImages.isNotEmpty()) {
+                history += ChatRequestMessage("user", "Images returned by view_images for visual inspection.", inspectedImages)
+            }
             if (endTurn) {
                 return ChatCompletionResult(searchPages = searchPages, usage = lastUsage)
             }
+            roundIndex++
         }
         return ChatCompletionResult(
             stopped = cancellation.isCancelled(),
@@ -294,6 +343,7 @@ object ChatApi {
                 append(firstAssistantMessage.take(500))
             }
             val body = when (provider.protocol) {
+                ProviderProtocol.MINIMAX_VIDEO -> return@withContext null
                 ProviderProtocol.GEMINI -> GeminiProtocol.requestBody(listOf(ChatRequestMessage("user", prompt)), null)
                 ProviderProtocol.GEMINI_INTERACTIONS -> GeminiInteractionsProtocol.requestBody(model, listOf(ChatRequestMessage("user", prompt)), null)
                 ProviderProtocol.RESPONSES -> JSONObject().apply {
@@ -400,6 +450,7 @@ object ChatApi {
         conversationId: String,
     ): String {
         return when (protocol) {
+            ProviderProtocol.MINIMAX_VIDEO -> error("Video generation does not accept chat requests")
             ProviderProtocol.GEMINI -> GeminiProtocol.requestBody(messages, systemPrompt).toString()
             ProviderProtocol.GEMINI_INTERACTIONS -> GeminiInteractionsProtocol.requestBody(model, messages, systemPrompt).toString()
             ProviderProtocol.CHAT_COMPLETIONS -> JSONObject().apply {
@@ -439,6 +490,7 @@ object ChatApi {
         return runCatching {
             val root = JSONObject(body)
             when (protocol) {
+                ProviderProtocol.MINIMAX_VIDEO -> null
                 ProviderProtocol.GEMINI -> GeminiProtocol.parse(body)?.delta?.takeIf { it.isNotBlank() }
                 ProviderProtocol.GEMINI_INTERACTIONS -> GeminiInteractionsProtocol.parseResponse(body).let { if (it.error == null) it.delta.takeIf(String::isNotBlank) else null }
                 ProviderProtocol.CHAT_COMPLETIONS -> {
@@ -493,9 +545,11 @@ object ChatApi {
         cancellation: ChatRequestCancellation,
         onUpdate: suspend (ChatStreamUpdate) -> Unit,
         http1Retried: Boolean = false,
+        allowTransportRetry: Boolean,
         allowEmptyCompletion: Boolean = false,
     ): ChatCompletionResult {
         var delivered = false
+        val streamedContent = StringBuilder()
         val publish: suspend (ChatStreamUpdate) -> Unit = { update ->
             if (
                 update.delta.isNotEmpty() ||
@@ -528,7 +582,8 @@ object ChatApi {
         } catch (_: Exception) {
             return ChatCompletionResult(error = tr("端点 URL 无效"))
         }
-        val call = provider.requestClient(connectionScope).newCall(request)
+        val client = provider.requestClient(connectionScope)
+        val call = (if (allowTransportRetry) client else client.newBuilder().retryOnConnectionFailure(false).build()).newCall(request)
         cancellation.attach(call)
         var response: okhttp3.Response? = null
 
@@ -539,10 +594,12 @@ object ChatApi {
             if (cancellation.isCancelled()) throw CancellationException(tr("请求已停止"))
             if (status !in 200..299) {
                 val err = response.body?.string().orEmpty()
-                ChatCompletionResult(error = apiError(err).ifBlank { tr("请求失败（HTTP %s）").format(status) })
+                ChatCompletionResult(
+                    error = apiError(err).ifBlank { tr("请求失败（HTTP %s）").format(status) },
+                    retryable = retryableHttpStatus(status),
+                )
             } else {
             var responseModel = model
-            val streamedContent = StringBuilder()
             val streamedThinking = StringBuilder()
             val streamedAttachments = linkedMapOf<String, ChatAttachment>()
             val toolCalls = linkedMapOf<String, MutableToolCall>()
@@ -575,7 +632,7 @@ object ChatApi {
                         anthropicToolIndex = { anthropicToolIndex },
                     )) ?: return false
                     if (update.error != null) {
-                        throw StreamFailedException(update.error)
+                        throw StreamFailedException(update.error, retryableProviderError(payload))
                     }
                     if (update.model.isNotBlank()) responseModel = update.model
                     if (update.delta.isNotEmpty()) streamedContent.append(update.delta)
@@ -639,6 +696,12 @@ object ChatApi {
                     }
                 }
                 if (eventData.isNotEmpty()) flush()
+                if (!terminalUpdateSent && delivered && !ChatProtocol.shouldEndStream(
+                        done = false, finishReason = finishReason,
+                        completedToolCount = ChatProtocol.completedToolCalls(toolCalls).size,
+                    )) {
+                    throw java.io.IOException(tr("回复流在完成前中断"))
+                }
                 if (!terminalUpdateSent) publish(
                     ChatStreamUpdate(
                         done = ChatProtocol.completedToolCalls(toolCalls).isEmpty(),
@@ -669,7 +732,7 @@ object ChatApi {
                     completedTools.isEmpty() &&
                     !(allowEmptyCompletion && terminalUpdateSent &&
                         finishReason !in setOf("length", "max_tokens", "MAX_TOKENS", "tool_calls", "tool_use", "function_call")) ->
-                    ChatCompletionResult(error = tr("端点返回了空回复"))
+                    ChatCompletionResult(error = tr("端点返回了空回复"), retryable = true)
                 else -> ChatCompletionResult(
                     content = streamedContent.toString(),
                     thinking = streamedThinking.toString(),
@@ -682,13 +745,18 @@ object ChatApi {
             }
         } catch (failed: StreamFailedException) {
             if (cancellation.isCancelled()) ChatCompletionResult(stopped = true)
-            else ChatCompletionResult(error = failed.message)
+            else ChatCompletionResult(
+                error = failed.message,
+                retryable = failed.retryable,
+                partialStreamText = streamedContent.toString(),
+                hasPartialOutput = delivered,
+            )
         } catch (cancelled: CancellationException) {
             if (cancellation.isCancelled()) ChatCompletionResult(stopped = true) else throw cancelled
         } catch (error: Exception) {
             if (cancellation.isCancelled() || currentCoroutineContext()[Job]?.isCancelled == true) {
                 ChatCompletionResult(stopped = true)
-            } else if (!http1Retried && !delivered && isHttp2StreamReset(error)) {
+            } else if (allowTransportRetry && !http1Retried && !delivered && isHttp2StreamReset(error)) {
                 IrioHttp.downgradeToHttp1(connectionScope)
                 streamOnce(
                     provider = provider,
@@ -702,10 +770,17 @@ object ChatApi {
                     cancellation = cancellation,
                     onUpdate = onUpdate,
                     http1Retried = true,
+                    allowTransportRetry = true,
                     allowEmptyCompletion = allowEmptyCompletion,
                 )
             } else {
-                ChatCompletionResult(error = error.message ?: tr("无法连接到端点"))
+                ChatCompletionResult(
+                    error = error.message ?: tr("无法连接到端点"),
+                    retryable = retryableConnectionFailure(error),
+                    http1Fallback = isHttp2StreamReset(error),
+                    partialStreamText = streamedContent.toString(),
+                    hasPartialOutput = delivered,
+                )
             }
         } finally {
             cancellation.detach(call)
@@ -735,6 +810,7 @@ object ChatApi {
         if (data.isEmpty() || data.startsWith(":")) return null
         if (data == "[DONE]") return ChatStreamUpdate(done = true)
         return when (protocol) {
+            ProviderProtocol.MINIMAX_VIDEO -> null
             ProviderProtocol.GEMINI -> GeminiProtocol.parse(data)
             ProviderProtocol.GEMINI_INTERACTIONS -> GeminiInteractionsProtocol.StreamParser().parse(data, eventName)
             ProviderProtocol.CHAT_COMPLETIONS -> ChatProtocol.parseChatCompletions(data)
@@ -912,6 +988,7 @@ object ChatApi {
             return if (tools.length() > 0) tools else null
         }
         return when (protocol) {
+        ProviderProtocol.MINIMAX_VIDEO -> error("Video generation does not accept chat requests")
         ProviderProtocol.GEMINI_INTERACTIONS -> GeminiInteractionsProtocol.requestBody(model, messages, systemPrompt, toolRegistry.schemas(protocol), streaming = true).apply {
             ChatProtocol.putReasoning(this, protocol, reasoningEffort, model)
         }.toString()
@@ -1107,7 +1184,8 @@ object ChatApi {
                 add(JSONObject().put("type", textType).put("text", bodyText))
             }
             attachments.forEach { attachment ->
-                val dataUrl = dataUrl(attachment.mimeType, attachment.bytes())
+                val prepared = attachment.prepareImageUpload()
+                val dataUrl = dataUrl(prepared.mime, prepared.bytes)
                 add(
                     if (attachment.isImage) {
                         if (text) {
@@ -1134,7 +1212,8 @@ object ChatApi {
     }
 
     private fun ChatAttachment.toAnthropicPart(): JSONObject {
-        val encoded = java.util.Base64.getEncoder().encodeToString(bytes())
+        val prepared = prepareImageUpload()
+        val encoded = java.util.Base64.getEncoder().encodeToString(prepared.bytes)
         return if (isImage) {
             JSONObject()
                 .put("type", "image")
@@ -1142,7 +1221,7 @@ object ChatApi {
                     "source",
                     JSONObject()
                         .put("type", "base64")
-                        .put("media_type", mimeType)
+                        .put("media_type", prepared.mime)
                         .put("data", encoded),
                 )
         } else {
@@ -1310,7 +1389,7 @@ internal object WebSearchTool {
         .put("additionalProperties", false)
 
     fun schemaFor(protocol: ProviderProtocol): JSONObject = when (protocol) {
-        ProviderProtocol.CHAT_COMPLETIONS -> JSONObject()
+        ProviderProtocol.CHAT_COMPLETIONS, ProviderProtocol.MINIMAX_VIDEO -> JSONObject()
             .put("type", "function")
             .put(
                 "function",
@@ -1347,7 +1426,7 @@ internal object WebFetchTool {
         .put("additionalProperties", false)
 
     fun schemaFor(protocol: ProviderProtocol): JSONObject = when (protocol) {
-        ProviderProtocol.CHAT_COMPLETIONS -> JSONObject().put("type", "function").put(
+        ProviderProtocol.CHAT_COMPLETIONS, ProviderProtocol.MINIMAX_VIDEO -> JSONObject().put("type", "function").put(
             "function", JSONObject().put("name", NAME).put("description", DESCRIPTION).put("parameters", parameters()),
         )
         ProviderProtocol.RESPONSES -> JSONObject().put("type", "function").put("name", NAME)
@@ -1366,25 +1445,30 @@ internal object ImageGenTool {
     const val STATUS_FAILED = "failed"
     const val DESCRIPTION =
         "Generate an image from a text prompt and deliver it to the user. " +
-            "Call with {\"prompt\":\"detailed image description in English\"}. " +
+            "Choose prompt, resolution, aspect_ratio, background and quality yourself from the user's request. " +
+            "Use resolution 1K, aspect_ratio auto, background auto and quality medium when unspecified. " +
             "Do NOT use this tool if you can already output images yourself."
 
     private fun parameters(): JSONObject = JSONObject()
         .put("type", "object")
         .put(
             "properties",
-            JSONObject().put(
-                "prompt",
-                JSONObject()
-                    .put("type", "string")
-                    .put("description", "Detailed image description, in English"),
-            ),
+            JSONObject()
+                .put("prompt", JSONObject().put("type", "string").put("description", "Detailed image description, in English"))
+                .put("resolution", JSONObject().put("type", "string").put("enum", JSONArray(listOf("1K", "2K", "4K")))
+                    .put("description", "Requested output resolution. Use 1K unless a higher resolution is needed. OpenAI chooses size automatically when aspect_ratio is auto."))
+                .put("aspect_ratio", JSONObject().put("type", "string")
+                    .put("description", "auto to let the image model choose framing, or a positive integer width:height ratio between 1:3 and 3:1 inclusive. Examples: 1:1, 4:3, 3:2, 16:9, 9:16, 7:5. Use auto when unspecified."))
+                .put("background", JSONObject().put("type", "string").put("enum", JSONArray(listOf("auto", "opaque", "transparent")))
+                    .put("description", "Output background. Use auto unless the user requests an opaque or transparent image. Applies to Images API providers."))
+                .put("quality", JSONObject().put("type", "string").put("enum", JSONArray(listOf("low", "medium", "high")))
+                    .put("description", "Rendering quality. Use medium by default, low for drafts, high for final detail. Applies to Images API providers.")),
         )
-        .put("required", JSONArray().put("prompt"))
+        .put("required", JSONArray(listOf("prompt", "resolution", "aspect_ratio", "background", "quality")))
         .put("additionalProperties", false)
 
     fun schemaFor(protocol: ProviderProtocol): JSONObject = when (protocol) {
-        ProviderProtocol.CHAT_COMPLETIONS -> JSONObject()
+        ProviderProtocol.CHAT_COMPLETIONS, ProviderProtocol.MINIMAX_VIDEO -> JSONObject()
             .put("type", "function")
             .put(
                 "function",
@@ -1422,7 +1506,7 @@ internal object TimeTool {
         .put("additionalProperties", false)
 
     fun schemaFor(protocol: ProviderProtocol): JSONObject = when (protocol) {
-        ProviderProtocol.CHAT_COMPLETIONS -> JSONObject()
+        ProviderProtocol.CHAT_COMPLETIONS, ProviderProtocol.MINIMAX_VIDEO -> JSONObject()
             .put("type", "function")
             .put(
                 "function",
@@ -1492,7 +1576,14 @@ internal object MemoryTool {
         UPDATE -> tr("写入记忆")
         SubagentTools.MESSAGE -> tr("联系子智能体")
         SubagentTools.STOP -> tr("停止子智能体")
-        else -> if (name.startsWith(GitHubMcpToolProvider.PREFIX)) GitHubMcpToolProvider.progressLabel(name, completed = false) else tr("调用工具")
+        HistoryTool.NAME -> tr("查询历史会话")
+        ToolGuideSearchTool.NAME -> tr("搜索工具教程")
+        else -> when {
+            name.startsWith(GitHubMcpToolProvider.PREFIX) -> GitHubMcpToolProvider.progressLabel(name, completed = false)
+            name.startsWith(TodoistMcpToolProvider.PREFIX) -> TodoistMcpToolProvider.progressLabel(name, completed = false)
+            name.startsWith(IrioDocsMcpToolProvider.PREFIX) -> IrioDocsMcpToolProvider.progressLabel(name, completed = false)
+            else -> tr("调用工具")
+        }
     }
 
     fun doneLabel(name: String, content: String = "", webDomain: String = ""): String = when (name) {
@@ -1510,7 +1601,14 @@ internal object MemoryTool {
         UPDATE -> tr("已写入记忆")
         SubagentTools.MESSAGE -> tr("已联系子智能体")
         SubagentTools.STOP -> tr("已停止子智能体")
-        else -> if (name.startsWith(GitHubMcpToolProvider.PREFIX)) GitHubMcpToolProvider.progressLabel(name, completed = true) else tr("已调用工具")
+        HistoryTool.NAME -> HistoryTool.doneLabel(content)
+        ToolGuideSearchTool.NAME -> tr("已搜索工具教程")
+        else -> when {
+            name.startsWith(GitHubMcpToolProvider.PREFIX) -> GitHubMcpToolProvider.progressLabel(name, completed = true)
+            name.startsWith(TodoistMcpToolProvider.PREFIX) -> TodoistMcpToolProvider.progressLabel(name, completed = true)
+            name.startsWith(IrioDocsMcpToolProvider.PREFIX) -> IrioDocsMcpToolProvider.progressLabel(name, completed = true)
+            else -> tr("已调用工具")
+        }
     }
 
     fun getSchema(protocol: ProviderProtocol): JSONObject =
@@ -1559,7 +1657,7 @@ internal object MemoryTool {
         description: String,
         parameters: JSONObject,
     ): JSONObject = when (protocol) {
-        ProviderProtocol.CHAT_COMPLETIONS -> JSONObject()
+        ProviderProtocol.CHAT_COMPLETIONS, ProviderProtocol.MINIMAX_VIDEO -> JSONObject()
             .put("type", "function")
             .put(
                 "function",
@@ -1583,7 +1681,7 @@ internal object MemoryTool {
     }
 }
 
-private class StreamFailedException(message: String) : Exception(message)
+private class StreamFailedException(message: String, val retryable: Boolean) : Exception(message)
 
 internal val IMAGE_MIME_TYPES = setOf(
     "image/png",

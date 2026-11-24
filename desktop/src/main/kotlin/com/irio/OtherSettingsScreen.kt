@@ -1,7 +1,9 @@
 package com.irio
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -27,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.composables.ui.components.Button
 import com.composables.ui.components.ButtonSize
 import com.composables.ui.components.ButtonStyle
 import com.composables.ui.components.DropdownMenu
@@ -35,6 +38,7 @@ import com.composables.ui.components.DropdownMenuItem
 import com.composables.ui.components.DropdownMenuPanel
 import com.composables.ui.components.Icon
 import com.composables.ui.components.IconButton
+import com.composables.ui.components.Switch
 import com.composables.ui.components.Text
 import com.composables.ui.theme.colors
 import com.composables.ui.theme.mutedColor
@@ -54,10 +58,39 @@ fun OtherSettingsScreen(onBack: () -> Unit) {
     var importModeMenuOpen by remember { mutableStateOf(false) }
     var importing by remember { mutableStateOf(false) }
     var importError by remember { mutableStateOf<String?>(null) }
+    var exportSucceeded by remember { mutableStateOf(false) }
     SettingsPageScaffold(
         title = tr("其他"),
         onBack = onBack,
     ) {
+        val retryOptions = ThemeStore.retryOptions
+        SettingsSectionCard {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(tr("自动重试"), Modifier.weight(1f), color = Theme[colors][onPanelColor])
+                Switch(
+                    checked = retryOptions.enabled,
+                    onCheckedChange = { ThemeStore.saveRetryOptions(retryOptions.copy(enabled = it)) },
+                )
+            }
+            AnimatedVisibility(retryOptions.enabled) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SettingsSlider(
+                        label = tr("最大重试次数"),
+                        value = retryOptions.limit,
+                        valueRange = 1..20,
+                        onValueChange = { ThemeStore.saveRetryOptions(ThemeStore.retryOptions.copy(maxRetries = it)) },
+                    )
+                    SettingsSlider(
+                        label = tr("重试冷却时间"),
+                        value = retryOptions.cooldown,
+                        valueRange = 0..300,
+                        valueLabel = { "${it}s" },
+                        onValueChange = { ThemeStore.saveRetryOptions(ThemeStore.retryOptions.copy(cooldownSeconds = it)) },
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
         ListRowButton(
             label = tr("删除所有历史"),
             icon = Icons.Rounded.DeleteSweep,
@@ -70,7 +103,13 @@ fun OtherSettingsScreen(onBack: () -> Unit) {
             experimental = true,
             onClick = {
                 FilePickers.saveBackup("irio-${System.currentTimeMillis()}.irio")?.let { file ->
-                    file.outputStream().use { BackupStore.export(it) }
+                    scope.launch {
+                        val error = withContext(Dispatchers.IO) {
+                            runCatching { file.outputStream().use(BackupStore::export) }.exceptionOrNull()
+                        }
+                        if (error == null) exportSucceeded = true
+                        else importError = error.message ?: tr("导出失败")
+                    }
                 }
             },
         )
@@ -92,6 +131,15 @@ fun OtherSettingsScreen(onBack: () -> Unit) {
         )
     }
 
+    IrioAlertDialog(visible = exportSucceeded, onDismissRequest = { exportSucceeded = false }) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            DialogTitle(tr("导出完成"))
+            Text(tr("备份包含 API 密钥和集成凭据，请妥善保存。"))
+            Button(onClick = { exportSucceeded = false }, modifier = Modifier.align(Alignment.End)) {
+                Text(tr("确定"))
+            }
+        }
+    }
     IrioAlertDialog(
         visible = showClearHistoryDialog,
         onDismissRequest = { showClearHistoryDialog = false },
@@ -106,6 +154,7 @@ fun OtherSettingsScreen(onBack: () -> Unit) {
             DialogButtonRow(
                 confirmLabel = tr("删除"),
                 onConfirm = {
+                    VideoGenerationJobs.forgetAll()
                     ConversationStore.deleteAll()
                     showClearHistoryDialog = false
                 },
@@ -231,7 +280,7 @@ fun OtherSettingsScreen(onBack: () -> Unit) {
 }
 
 @Composable
-private fun SettingsPageScaffold(
+internal fun SettingsPageScaffold(
     title: String,
     onBack: () -> Unit,
     body: @Composable () -> Unit,

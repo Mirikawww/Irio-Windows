@@ -8,6 +8,31 @@ import org.junit.Test
 
 class ContextCompressionTest {
     @Test
+    fun savedToolExecutionReplaysAsProtocolMessagesWithoutUiOnlyHint() {
+        val user = msg(1, "run this", fromUser = true)
+        val assistant = msg(2, "", fromUser = false).copy(
+            toolRecords = listOf(
+                ChatToolRecord(
+                    ChatToolCall(
+                        id = "original-call-id",
+                        name = "get_time",
+                        arguments = """{"_display_text":"查时间","timezone":"UTC"}""",
+                    ),
+                    "12:00 UTC",
+                ),
+            ),
+        )
+
+        val request = modelRequestMessages(listOf(user, assistant))
+
+        assertEquals(listOf("user", "assistant", "tool"), request.map { it.role })
+        assertEquals("history_2_0", request[1].toolCalls.single().id)
+        assertFalse(request[1].toolCalls.single().arguments.contains("_display_text"))
+        assertEquals("history_2_0", request[2].toolCallId)
+        assertEquals("12:00 UTC", request[2].text)
+    }
+
+    @Test
     fun planCompressesEverythingAfterTheLastBoundary() {
         val history = (1L..4L).map { msg(it, "m$it", fromUser = it % 2L == 1L) }
         val plan = planCompression(history)

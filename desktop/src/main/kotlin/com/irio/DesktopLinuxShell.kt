@@ -495,7 +495,7 @@ internal class DesktopLinuxShellToolProvider : ToolProvider {
             parameters.put("required", JSONArray().put("action").put("id"))
         }
         return when (protocol) {
-            ProviderProtocol.CHAT_COMPLETIONS -> JSONObject().put("type", "function").put(
+            ProviderProtocol.CHAT_COMPLETIONS, ProviderProtocol.MINIMAX_VIDEO -> JSONObject().put("type", "function").put(
                 "function",
                 JSONObject().put("name", name).put("description", description).put("parameters", parameters),
             )

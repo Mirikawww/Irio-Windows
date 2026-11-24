@@ -108,7 +108,7 @@ internal fun ComposerField(
     onTextLayout: (TextLayoutResult) -> Unit = {},
     expandedFooter: (@Composable () -> Unit)? = null,
 ) {
-    val shape = Theme[shapes][fieldShape]
+    val shape = com.kyant.shapes.RoundedRectangle(ThemeStore.controls.inputCornerRadius.dp)
     val contentColor = Theme[colors][onFieldColor]
     val textStyle = ComposerTextStyle.copy(color = contentColor)
     val interactionSource = remember { MutableInteractionSource() }

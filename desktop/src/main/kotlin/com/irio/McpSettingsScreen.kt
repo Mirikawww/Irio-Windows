@@ -80,6 +80,8 @@ fun McpSettingsScreen(onBack: () -> Unit) {
     val sheets = remember(details, loginSheet) { GitHubMcpSheetState(details, loginSheet) }
     var installation by remember { mutableStateOf<GitHubMcpInstallation?>(null) }
     var accountLoading by remember { mutableStateOf(false) }
+    var refreshingTools by remember { mutableStateOf(false) }
+    var confirmRemoval by remember { mutableStateOf(false) }
     var loaded by remember { mutableStateOf(false) }
     val login = sheets.login
     val pat = rememberTextFieldState()
@@ -185,7 +187,7 @@ fun McpSettingsScreen(onBack: () -> Unit) {
     }
     DisposableEffect(Unit) { onDispose { cancellation?.cancel(); job?.cancel() } }
 
-    SettingsHazeScaffold(title = "MCP", onBack = onBack, titleTrailing = { ExperimentalBadge() }) { top, bottom ->
+    SettingsHazeScaffold(title = "MCP", onBack = onBack, ) { top, bottom ->
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = top, bottom = bottom).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -204,6 +206,8 @@ fun McpSettingsScreen(onBack: () -> Unit) {
                     Text(if (installation == null) tr("安装") else tr("管理"))
                 }
             }
+            TodoistMcpSettings()
+            IrioDocsMcpSettings()
         }
     }
     BottomSheet(state = details, onDismissRequest = { details.targetDetent = BottomSheetDetent.Hidden }) {
@@ -265,16 +269,46 @@ fun McpSettingsScreen(onBack: () -> Unit) {
                     lineHeight = 20.sp,
                 )
                 Button(onClick = {
+                    refreshingTools = true
                     scope.launch {
-                        withContext(Dispatchers.IO) { store.remove() }
-                        installation = null
-                        details.targetDetent = BottomSheetDetent.Hidden
+                        try {
+                            val updated = withContext(Dispatchers.IO) {
+                                val current = store.refreshIfNeeded(allowDisabled = true) ?: return@withContext null
+                                val tools = GitHubMcpClient(current.credential.accessToken).listTools()
+                                store.updateTools(current.credential.accessToken, tools)
+                            }
+                            if (updated != null) installation = updated
+                            else sheets.detailsError = tr("操作失败，请重试")
+                        } catch (cancelled: CancellationException) { throw cancelled }
+                        catch (_: Exception) { sheets.detailsError = tr("操作失败，请重试") }
+                        finally { refreshingTools = false }
                     }
-                }, style = ButtonStyle.Destructive, shape = ContinuousCapsule, modifier = Modifier.fillMaxWidth()) {
+                }, enabled = !refreshingTools, modifier = Modifier.fillMaxWidth()) {
+                    Text(tr(if (refreshingTools) "刷新工具中" else "刷新工具"))
+                }
+                Button(onClick = { confirmRemoval = true }, enabled = !refreshingTools, style = ButtonStyle.Destructive,
+                    shape = ContinuousCapsule, modifier = Modifier.fillMaxWidth()) {
                     Text(tr("移除集成"))
                 }
             }
             sheets.detailsError?.let { Text(it, color = content) }
+        }
+    }
+    IrioAlertDialog(visible = confirmRemoval, onDismissRequest = { confirmRemoval = false }) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            DialogTitle(tr("移除集成"))
+            DialogButtonRow(
+                confirmLabel = tr("移除"),
+                confirmStyle = ButtonStyle.Destructive,
+                onConfirm = {
+                    confirmRemoval = false
+                    scope.launch {
+                        withContext(Dispatchers.IO) { store.remove() }
+                        installation = null
+                    }
+                },
+                onCancel = { confirmRemoval = false },
+            )
         }
     }
     if (login != null) {
@@ -363,7 +397,7 @@ fun McpSettingsScreen(onBack: () -> Unit) {
 }
 
 @Composable
-private fun McpSheetBody(content: @Composable ColumnScope.() -> Unit) {
+internal fun McpSheetBody(content: @Composable ColumnScope.() -> Unit) {
     val maxHeight = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height * 0.85f).toDp() }
     Column(
         Modifier.fillMaxWidth().heightIn(max = maxHeight).verticalScroll(rememberScrollState()).padding(24.dp),

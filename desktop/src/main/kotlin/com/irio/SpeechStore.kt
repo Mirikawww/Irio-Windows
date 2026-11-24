@@ -6,6 +6,12 @@ object SpeechStore {
     private const val AUTO_READ = "auto_read"
     private const val VOICE_ID = "voice_id"
 
+    fun loadSpeechRate(): Int = loadRoot().optInt("speech_rate", 100).coerceIn(50, 200)
+
+    fun saveSpeechRate(rate: Int) {
+        AppPaths.speechFile.writeText(loadRoot().put("speech_rate", rate.coerceIn(50, 200)).toString())
+    }
+
     fun loadAutoRead(): Boolean = loadRoot().optBoolean(AUTO_READ, false)
 
     fun saveAutoRead(enabled: Boolean) {

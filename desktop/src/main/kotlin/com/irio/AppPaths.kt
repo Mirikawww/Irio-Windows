@@ -45,6 +45,9 @@ object AppPaths {
     val linkFile: File
         get() = File(root, "link.json")
 
+    val chatIdleFile: File
+        get() = File(root, "chat_idle.json")
+
     private fun windowsAppData(): File {
         val roaming = System.getenv("APPDATA")?.trim()?.takeIf { it.isNotEmpty() }
         return if (roaming != null) File(roaming) else File(System.getProperty("user.home"), "AppData/Roaming")

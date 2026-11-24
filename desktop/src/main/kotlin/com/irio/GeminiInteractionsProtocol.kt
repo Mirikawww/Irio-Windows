@@ -41,8 +41,9 @@ internal object GeminiInteractionsProtocol {
     private fun messageContent(message: ChatRequestMessage, text: String): JSONArray = JSONArray().apply {
         if (text.isNotBlank()) put(JSONObject().put("type", "text").put("text", text))
         message.attachments.filter { it.isImage }.forEach { attachment ->
-            put(JSONObject().put("type", "image").put("mime_type", attachment.mimeType)
-                .put("data", java.util.Base64.getEncoder().encodeToString(attachment.bytes())))
+            val prepared = attachment.prepareImageUpload()
+            put(JSONObject().put("type", "image").put("mime_type", prepared.mime)
+                .put("data", java.util.Base64.getEncoder().encodeToString(prepared.bytes)))
         }
     }
 

@@ -77,7 +77,7 @@ class ToolProviderTest {
         val registry = ToolRegistry.default()
         val names = registry.definitions(ProviderProtocol.RESPONSES).map { it.optString("name") }
         assertEquals(
-            listOf("web_search", "web_fetch", "generate_image", "get_time", "react_to_message", "send_colored_bubbles"),
+            listOf("web_search", "web_fetch", "generate_image", "get_time", "react_to_message", "send_colored_bubbles", "query_history", "render_mermaid", "generate_video", "search_pronunciations"),
             names,
         )
 

@@ -1,10 +1,20 @@
 package com.irio
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TranscriptTest {
     @Test
+    fun retryAvailabilityTracksConversationBusyAndMessageState() {
+        val reply = ChatMessage(id = 2, text = "done", fromUser = false)
+        assertTrue(canRetryMessage(reply, conversationBusy = false))
+        assertFalse(canRetryMessage(reply, conversationBusy = true))
+        assertFalse(canRetryMessage(reply.copy(isPending = true), conversationBusy = false))
+        assertFalse(canRetryMessage(reply.copy(isStreaming = true), conversationBusy = false))
+        assertFalse(canRetryMessage(reply.copy(summaryState = SummaryState.SUCCESS), conversationBusy = false))
+    }    @Test
     fun hidesUnselectedRetrySiblings() {
         val user = ChatMessage(id = 1, text = "hi", fromUser = true)
         val first = ChatMessage(id = 2, text = "a", fromUser = false, retryGroup = 2, selected = false)

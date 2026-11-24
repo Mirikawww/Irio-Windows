@@ -6,6 +6,8 @@ enum class ProcessEventKind {
     TOOL,
     /** Visible assistant colored bubble, never a tool status label. */
     BUBBLE,
+    MERMAID,
+    SEARCH_IMAGES,
     /** 子智能体卡片。不是工具状态行。 */
     SUBAGENT,
 }
@@ -31,6 +33,8 @@ data class ProcessEvent(
     val webDomain: String = "",
     val displayText: String = "",
     val bubbleColor: String = "",
+    val toolOutcome: ToolOutcome? = null,
+    val toolArguments: String = "",
 )
 
 internal const val MERGED_TOOL_CALLS_NAME = "__merged_tool_calls__"
@@ -44,11 +48,13 @@ internal fun searchStatusLabel(query: String, language: AppLanguage = ThemeStore
 internal fun renderedProcessEvents(events: List<ProcessEvent>, mergeToolCalls: Boolean): List<ProcessEvent> {
     if (!mergeToolCalls) return events
     val mergeableEvents = events.filter {
-        it.kind == ProcessEventKind.SEARCH ||
-            (it.kind == ProcessEventKind.TOOL && it.toolName != ImageGenTool.NAME)
+        it.toolOutcome != ToolOutcome.FAILED && it.toolOutcome != ToolOutcome.STOPPED &&
+            (it.kind == ProcessEventKind.SEARCH ||
+                (it.kind == ProcessEventKind.TOOL && it.toolName != ImageGenTool.NAME))
     }
     if (mergeableEvents.isEmpty()) return events
     val first = mergeableEvents.first()
+    val mergeableIds = mergeableEvents.mapTo(hashSetOf()) { it.id }
     val summary = mergedToolSummary(mergeableEvents)
     val firstIndex = events.indexOfFirst { it.id == first.id }
     return buildList {
@@ -62,7 +68,7 @@ internal fun renderedProcessEvents(events: List<ProcessEvent>, mergeToolCalls: B
                     live = mergeableEvents.any { it.live },
                 ),
             )
-            if (event.kind != ProcessEventKind.SEARCH && event.kind != ProcessEventKind.TOOL) {
+            if (event.id !in mergeableIds) {
                 add(event)
             }
         }

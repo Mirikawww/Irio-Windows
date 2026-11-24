@@ -33,6 +33,7 @@ internal object ProviderEndpoints {
                 val action = if (streaming) "streamGenerateContent?alt=sse" else "generateContent"
                 "$base/models/$id:$action"
             }
+            ProviderProtocol.MINIMAX_VIDEO -> throw IllegalArgumentException("Video generation has no chat endpoint")
             ProviderProtocol.CHAT_COMPLETIONS -> "$base/chat/completions"
             ProviderProtocol.RESPONSES -> "$base/responses"
             ProviderProtocol.ANTHROPIC ->

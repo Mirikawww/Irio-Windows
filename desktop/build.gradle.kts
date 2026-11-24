@@ -4,25 +4,28 @@ plugins {
     alias(libs.plugins.composeMultiplatform)
 }
 
-val appBuildGeneratedDir = layout.buildDirectory.dir("generated/appbuild/kotlin")
+abstract class GenerateAppBuildTask : org.gradle.api.DefaultTask() {
+    @get:org.gradle.api.tasks.Input
+    abstract val versionName: org.gradle.api.provider.Property<String>
 
-val generateAppBuild = tasks.register("generateAppBuild") {
-    val versionName = providers.gradleProperty("irio.versionName").get()
-    val versionCode = providers.gradleProperty("irio.versionCode").get().toLong()
-    inputs.property("versionName", versionName)
-    inputs.property("versionCode", versionCode)
-    outputs.dir(appBuildGeneratedDir)
-    doLast {
-        val dir = appBuildGeneratedDir.get().asFile.resolve("com/irio")
-        dir.mkdirs()
-        val escapedName = versionName.replace("\\", "\\\\").replace("\"", "\\\"")
-        dir.resolve("DesktopAppBuild.kt").writeText(
+    @get:org.gradle.api.tasks.Input
+    abstract val versionCode: org.gradle.api.provider.Property<Long>
+
+    @get:org.gradle.api.tasks.OutputDirectory
+    abstract val outputDirectory: org.gradle.api.file.DirectoryProperty
+
+    @org.gradle.api.tasks.TaskAction
+    fun generate() {
+        val output = outputDirectory.get().asFile.resolve("com/irio/DesktopAppBuild.kt")
+        output.parentFile.mkdirs()
+        val escapedName = versionName.get().replace("\\", "\\\\").replace("\"", "\\\"")
+        output.writeText(
             """
             package com.irio
 
             internal object DesktopAppBuild {
                 const val versionName = "$escapedName"
-                const val versionCode = ${versionCode}L
+                const val versionCode = ${versionCode.get()}L
                 const val buildType = "debug"
             }
             """.trimIndent() + "\n",
@@ -30,6 +33,13 @@ val generateAppBuild = tasks.register("generateAppBuild") {
     }
 }
 
+val appBuildGeneratedDir = layout.buildDirectory.dir("generated/appbuild/kotlin")
+
+val generateAppBuild = tasks.register<GenerateAppBuildTask>("generateAppBuild") {
+    versionName.set(providers.gradleProperty("irio.versionName"))
+    versionCode.set(providers.gradleProperty("irio.versionCode").map(String::toLong))
+    outputDirectory.set(appBuildGeneratedDir)
+}
 kotlin {
     jvmToolchain(21)
     sourceSets.named("main") {
@@ -67,9 +77,12 @@ dependencies {
     // 图片预览：双击/双指缩放（PhotoViewer）
     implementation("me.saket.telephoto:zoomable:0.19.0")
 
+    implementation("io.github.swithun-liu:mermaid-compose:0.1.21")
+
     // LaTeX
     implementation("org.scilab.forge:jlatexmath:1.0.7")
     implementation("org.json:json:20260814")
+    implementation("com.ibm.icu:icu4j:78.3")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.10.2")
     testImplementation("junit:junit:4.13.2")
     testImplementation("com.squareup.okhttp3:mockwebserver:${libs.versions.okhttp.get()}")

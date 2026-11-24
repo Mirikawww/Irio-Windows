@@ -6,7 +6,7 @@ import androidx.compose.runtime.setValue
 import org.json.JSONObject
 
 object ToolStore {
-    const val MAX_ROUNDS_MIN = 1
+    const val MAX_ROUNDS_MIN = 0
     const val MAX_ROUNDS_MAX = 25
     const val MAX_ROUNDS_DEFAULT = 4
     const val COMPRESSION_PERCENT_MIN = 1
@@ -65,6 +65,12 @@ object ToolStore {
     /** 图片生成工具使用的默认模型 id；空串表示未配置。 */
     fun loadImageGenModel(): String =
         loadRoot().optString(IMAGE_GEN_MODEL)
+
+    fun loadVideoGenModel(): String = loadRoot().optString("video_gen_model")
+
+    fun saveVideoGenModel(model: String) {
+        AppPaths.toolsFile.writeText(loadRoot().put("video_gen_model", model).toString())
+    }
 
     /** 标题生成使用的模型 id；空串表示跟随当前对话模型。 */
     fun loadTitleModel(): String =

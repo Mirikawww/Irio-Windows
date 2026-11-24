@@ -58,6 +58,8 @@ import com.mikepenz.markdown.coil3.Coil3ImageTransformerImpl
 import com.mikepenz.markdown.compose.LocalMarkdownDimens
 import com.mikepenz.markdown.compose.components.markdownComponents
 import com.mikepenz.markdown.compose.elements.MarkdownBulletList
+import com.mikepenz.markdown.compose.elements.MarkdownCodeBlock
+import com.mikepenz.markdown.compose.elements.MarkdownCodeFence
 import com.mikepenz.markdown.compose.elements.MarkdownHighlightedCodeBlock
 import com.mikepenz.markdown.compose.elements.MarkdownHighlightedCodeFence
 import com.mikepenz.markdown.compose.elements.MarkdownOrderedList
@@ -143,7 +145,11 @@ internal fun IrioMarkdown(
         },
         table = { IrioMarkdownTable(it.content, it.node, it.typography.table) },
         codeFence = {
-            MarkdownHighlightedCodeFence(
+            if (ThemeStore.controls.codeWrap || ThemeStore.controls.codeLineNumbers) {
+                MarkdownCodeFence(it.content, it.node, it.typography.code) { code, language, style ->
+                    DesktopCodeBody(code, language, style)
+                }
+            } else MarkdownHighlightedCodeFence(
                 content = it.content,
                 node = it.node,
                 style = it.typography.code,
@@ -152,7 +158,11 @@ internal fun IrioMarkdown(
             )
         },
         codeBlock = {
-            MarkdownHighlightedCodeBlock(
+            if (ThemeStore.controls.codeWrap || ThemeStore.controls.codeLineNumbers) {
+                MarkdownCodeBlock(it.content, it.node, it.typography.code) { code, language, style ->
+                    DesktopCodeBody(code, language, style)
+                }
+            } else MarkdownHighlightedCodeBlock(
                 content = it.content,
                 node = it.node,
                 style = it.typography.code,

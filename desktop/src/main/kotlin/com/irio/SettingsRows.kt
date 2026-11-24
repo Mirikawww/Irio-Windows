@@ -1,10 +1,20 @@
 package com.irio
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.composables.ui.theme.colors
+import com.composables.ui.theme.largeShape
+import com.composables.ui.theme.secondaryColor
+import com.composables.ui.theme.shapes
+import com.composeunstyled.theme.Theme
 
 /**
  * 设置项的统一最小行高。与 ListRowButton（ButtonSize.Large）实测的 52dp 一致，
@@ -39,3 +49,17 @@ internal fun Modifier.settingsPromptInset(): Modifier = padding(vertical = 4.dp)
 
 /** 滑条：标签上方自带约 3.4dp，底部是滑轨本身，没有内部留白。 */
 internal fun Modifier.settingsSliderInset(): Modifier = padding(top = 4.5.dp, bottom = 8.dp)
+
+@Composable
+internal fun SettingsSectionCard(
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Theme[colors][secondaryColor], Theme[shapes][largeShape])
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        content = content,
+    )
+}

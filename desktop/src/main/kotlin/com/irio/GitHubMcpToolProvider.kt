@@ -12,7 +12,7 @@ internal class GitHubMcpToolProvider(
         val name = PREFIX + tool.name
         val parameters = JSONObject(tool.inputSchema.toString())
         when (protocol) {
-            ProviderProtocol.CHAT_COMPLETIONS -> JSONObject().put("type", "function").put("function",
+            ProviderProtocol.CHAT_COMPLETIONS, ProviderProtocol.MINIMAX_VIDEO -> JSONObject().put("type", "function").put("function",
                 JSONObject().put("name", name).put("description", tool.description).put("parameters", parameters))
             // Remote schemas may have optional fields; do not opt into Responses' strict defaults.
             ProviderProtocol.RESPONSES -> JSONObject().put("type", "function").put("name", name)
@@ -37,27 +37,40 @@ internal class GitHubMcpToolProvider(
     override fun handles(name: String): Boolean = tools.any { PREFIX + it.name == name }
 
     override suspend fun execute(call: ChatToolCall, context: ToolExecutionContext): ToolExecutionResult {
-        if (context.cancellation.isCancelled()) return ToolExecutionResult(tr("GitHub 工具已停止"))
+        if (context.cancellation.isCancelled()) return ToolExecutionResult(tr("GitHub 工具已停止"), outcome = ToolOutcome.STOPPED)
         require(handles(call.name)) { "Unknown GitHub MCP tool" }
         val arguments = runCatching { JSONObject(call.arguments) }.getOrNull()
-            ?: return ToolExecutionResult(tr("GitHub 工具参数无效"))
+            ?: return ToolExecutionResult(tr("GitHub 工具参数无效"), outcome = ToolOutcome.FAILED)
         context.onUpdate(ChatStreamUpdate(toolActive = true, toolName = call.name))
         var result = ""
+        var outcome = ToolOutcome.SUCCESS
         try {
             result = invoke(call.name.removePrefix(PREFIX), arguments)
-            return ToolExecutionResult(result)
+            return ToolExecutionResult(result, outcome = outcome)
+        } catch (failure: McpToolFailure) {
+            result = failure.content
+            outcome = ToolOutcome.FAILED
+            return ToolExecutionResult(result, outcome = outcome)
         } catch (cancelled: CancellationException) {
-            throw cancelled
+            if (!context.cancellation.isCancelled()) throw cancelled
+            result = tr("GitHub 工具已停止")
+            outcome = ToolOutcome.STOPPED
+            return ToolExecutionResult(result, outcome = outcome)
         } catch (_: Exception) {
             // Do not relay arbitrary transport/parser errors which might contain credentials.
-            result = if (context.cancellation.isCancelled()) tr("GitHub 工具已停止")
+            outcome = if (context.cancellation.isCancelled()) ToolOutcome.STOPPED else ToolOutcome.FAILED
+            result = if (outcome == ToolOutcome.STOPPED) tr("GitHub 工具已停止")
                 else tr("GitHub 工具执行失败，请检查登录和仓库权限")
-            return ToolExecutionResult(result)
+            return ToolExecutionResult(result, outcome = outcome)
         } finally {
-            context.onUpdate(ChatStreamUpdate(toolActive = false, toolName = call.name, toolContent = result))
+            context.onUpdate(ChatStreamUpdate(
+                toolActive = false,
+                toolName = call.name,
+                toolContent = result,
+                toolOutcome = outcome,
+            ))
         }
     }
-
     companion object {
         const val PREFIX = "github_mcp_"
 
@@ -66,6 +79,10 @@ internal class GitHubMcpToolProvider(
             val operation = operations[remoteName]
                 ?: return tr(if (completed) "已调用 GitHub 工具 %s" else "调用 GitHub 工具 %s").format(remoteName)
             return tr(if (completed) "已$operation" else operation)
+        }
+
+        fun catalogTools(): List<McpTool> = operations.keys.map { name ->
+            McpTool(name, tr("配置 GitHub MCP 后可用"), JSONObject().put("type", "object"))
         }
 
         private val operations = mapOf(

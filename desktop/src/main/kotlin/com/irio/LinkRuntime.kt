@@ -417,11 +417,14 @@ object LinkRuntime {
             .put("conversations", LinkCodec.conversationsJson(ConversationStore.loadAll()))
             .put("lastOpenedId", ConversationStore.loadLastOpenedId().orEmpty())
             .put("providers", ProviderStore.snapshot())
-            .put("search", SearchStore.snapshot())
+            .put("search", SearchStore.snapshot(includeImageKey = false))
+            .put("portableData", LinkPortableData.snapshot())
     }
 
     private fun applySnapshot(json: JSONObject) {
+        val portable = json.getOptionalObject("portableData")?.let { LinkPortableData.prepare(it) }
         val conversations = LinkCodec.conversationsFrom(json.optJSONArray("conversations") ?: org.json.JSONArray())
+        require(conversations.all { it.id.matches(Regex("[A-Za-z0-9_-]+")) }) { "Invalid Link conversation id" }
         val last = json.optString("lastOpenedId").takeIf { it.isNotBlank() }
         val overwrite = json.optBoolean("overwrite") || LinkStore.load().syncMode == LinkSyncMode.OVERWRITE
         if (overwrite) {
@@ -433,6 +436,7 @@ object LinkRuntime {
             json.optJSONObject("providers")?.let { ProviderStore.applySnapshot(it, false) }
             json.optJSONObject("search")?.let { SearchStore.applySnapshot(it, false) }
         }
+        portable?.apply(overwrite)
     }
 
     private fun mark(peerId: String, state: LinkConnectionState) {

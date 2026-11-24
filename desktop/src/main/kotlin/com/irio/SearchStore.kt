@@ -23,7 +23,8 @@ enum class SearchProvider(
     val maxResultsDefault: Int,
 ) {
     TAVILY("tavily", "Tavily", 1, 20, 5),
-    EXA("exa", "Exa", 1, 100, 5);
+    EXA("exa", "Exa", 1, 100, 5),
+    TINYFISH("tinyfish", "TinyFish", 1, 100, 5);
 
     fun clampMaxResults(value: Int): Int = value.coerceIn(maxResultsMin, maxResultsMax)
 
@@ -34,6 +35,22 @@ enum class SearchProvider(
 }
 
 object SearchStore {
+    const val IMAGE_RESULTS_MIN = 1
+    const val IMAGE_RESULTS_MAX = 10
+    const val IMAGE_RESULTS_DEFAULT = 5
+
+    fun loadImageApiKey(): String = decrypt(loadRoot().optString("serpapi_encrypted_key")).orEmpty()
+    fun saveImageApiKey(value: String) {
+        val root = loadRoot()
+        val key = value.trim()
+        if (key.isEmpty()) root.remove("serpapi_encrypted_key") else root.put("serpapi_encrypted_key", encrypt(key))
+        persistRoot(root)
+    }
+
+    fun loadImageMaxResults(): Int = loadRoot().optInt("image_max_results", IMAGE_RESULTS_DEFAULT).coerceIn(IMAGE_RESULTS_MIN, IMAGE_RESULTS_MAX)
+    fun saveImageMaxResults(value: Int) {
+        persistRoot(loadRoot().put("image_max_results", value.coerceIn(IMAGE_RESULTS_MIN, IMAGE_RESULTS_MAX)))
+    }
     private const val WEB_SEARCH = "web_search_enabled"
     private const val PROVIDER = "search_provider"
     private const val TAVILY_ENCRYPTED_KEY = "tavily_encrypted_key"
@@ -104,17 +121,21 @@ object SearchStore {
     }
 
     /** 互连同步快照：明文密钥 + 当前提供商 + 条数设置。 */
-    fun snapshot(): JSONObject = JSONObject().apply {
+    fun snapshot(includeImageKey: Boolean = true): JSONObject = JSONObject().apply {
         put("provider", loadProvider().id)
         SearchProvider.entries.forEach { provider ->
             put("${provider.id}ApiKey", loadApiKey(provider))
             put("${provider.id}MaxResults", loadMaxResults(provider))
         }
         put("webSearchEnabled", loadWebSearchEnabled())
+        if (includeImageKey) put("serpapiApiKey", loadImageApiKey())
+        put("imageMaxResults", loadImageMaxResults())
     }
 
     /** 应用对端搜索设置：覆盖=全量镜像；共存=本机没有可用密钥时才补密钥（提供商跟着密钥走）。 */
     fun applySnapshot(json: JSONObject, overwrite: Boolean) {
+        if (json.has("serpapiApiKey") && (overwrite || loadImageApiKey().isBlank())) saveImageApiKey(json.optString("serpapiApiKey"))
+        if (overwrite && json.has("imageMaxResults")) saveImageMaxResults(json.optInt("imageMaxResults", IMAGE_RESULTS_DEFAULT))
         val remoteKeys = SearchProvider.entries.associate { provider ->
             provider to json.optString("${provider.id}ApiKey")
         }
@@ -145,11 +166,13 @@ object SearchStore {
     private fun encryptedKeyName(provider: SearchProvider): String = when (provider) {
         SearchProvider.TAVILY -> TAVILY_ENCRYPTED_KEY
         SearchProvider.EXA -> EXA_ENCRYPTED_KEY
+        SearchProvider.TINYFISH -> "tinyfish_encrypted_key"
     }
 
     private fun maxResultsName(provider: SearchProvider): String = when (provider) {
         SearchProvider.TAVILY -> TAVILY_MAX_RESULTS
         SearchProvider.EXA -> EXA_MAX_RESULTS
+        SearchProvider.TINYFISH -> "tinyfish_max_results"
     }
 
     private fun loadRoot(): JSONObject {
@@ -205,6 +228,8 @@ object SearchStore {
 data class WebSearchResult(
     val text: String,
     val pageCount: Int = 0,
+    val displayContent: String = text,
+    val succeeded: Boolean = true,
 )
 
 object WebSearch {
@@ -217,11 +242,13 @@ object WebSearch {
     ): WebSearchResult = when (provider) {
         SearchProvider.TAVILY -> TavilySearch.search(apiKey, query, cancellation, maxResults)
         SearchProvider.EXA -> ExaSearch.search(apiKey, query, cancellation, maxResults)
+        SearchProvider.TINYFISH -> TinyFishSearch.search(apiKey, query, cancellation, maxResults)
     }
 }
 
 object WebFetch {
     fun fetch(provider: SearchProvider, apiKey: String, url: String, cancellation: ChatRequestCancellation? = null): WebSearchResult {
+        if (provider == SearchProvider.TINYFISH) return TinyFishFetch.fetch(apiKey, url, cancellation)
         val target = url.trim()
         if (!target.startsWith("http://") && !target.startsWith("https://")) return WebSearchResult(tr("网页地址必须以 http:// 或 https:// 开头"))
         val endpoint = if (provider == SearchProvider.TAVILY) "https://api.tavily.com/extract" else "https://api.exa.ai/contents"
@@ -321,6 +348,7 @@ object TavilySearch {
         return WebSearchResult(
             text = text.toString().trim().ifBlank { tr("没有搜索结果") },
             pageCount = results.length(),
+            displayContent = body,
         )
     }
 
@@ -397,6 +425,7 @@ object ExaSearch {
         return WebSearchResult(
             text = text.toString().trim().ifBlank { tr("没有搜索结果") },
             pageCount = results.length(),
+            displayContent = body,
         )
     }
 

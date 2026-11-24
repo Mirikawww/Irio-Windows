@@ -295,7 +295,8 @@ private object WindowsSpeech : SpeechEngine {
     override fun synthesize(spoken: File, textFile: File, voiceId: String, attach: (Process) -> Boolean): Boolean {
         val result = runScript(
             SYNTH_SCRIPT,
-            listOf("-voice", voiceId, "-textPath", textFile.absolutePath, "-wavPath", spoken.absolutePath),
+            listOf("-voice", voiceId, "-textPath", textFile.absolutePath, "-wavPath", spoken.absolutePath,
+                "-rate", ((SpeechStore.loadSpeechRate() - 100) / 10).coerceIn(-10, 10).toString()),
             180,
             attach,
         ) ?: return false
@@ -487,13 +488,15 @@ private val SYNTH_SCRIPT = PS_UTF8 + """
 param(
   [string]${'$'}voice = "",
   [Parameter(Mandatory=${'$'}true)][string]${'$'}textPath,
-  [Parameter(Mandatory=${'$'}true)][string]${'$'}wavPath
+  [Parameter(Mandatory=${'$'}true)][string]${'$'}wavPath,
+  [int]${'$'}rate = 0
 )
 ${'$'}ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.Speech
 ${'$'}synth = New-Object System.Speech.Synthesis.SpeechSynthesizer
 try {
   if (${'$'}voice -ne "") { ${'$'}synth.SelectVoice(${'$'}voice) }
+  ${'$'}synth.Rate = ${'$'}rate
   ${'$'}synth.SetOutputToWaveFile(${'$'}wavPath)
   ${'$'}encoding = New-Object System.Text.UTF8Encoding ${'$'}true
   ${'$'}synth.Speak([System.IO.File]::ReadAllText(${'$'}textPath, ${'$'}encoding))

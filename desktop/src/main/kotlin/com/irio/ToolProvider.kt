@@ -2,6 +2,7 @@ package com.irio
 
 import java.util.concurrent.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.json.JSONObject
@@ -20,6 +21,8 @@ data class ToolExecutionContext(
     val webSearch: Boolean = false,
     val searchProvider: SearchProvider = SearchProvider.TAVILY,
     val searchApiKey: String = "",
+    val imageSearchApiKey: String = "",
+    val imageSearchMaxResults: Int = SearchStore.IMAGE_RESULTS_DEFAULT,
     val searchMaxResults: Int = searchProvider.maxResultsDefault,
     val imageGenModel: String = "",
     val cancellation: ChatRequestCancellation = ChatRequestCancellation(),
@@ -30,7 +33,10 @@ data class ToolExecutionContext(
     val registry: ToolRegistry? = null,
     val reasoningEffort: ReasoningEffort = ReasoningEffort.MEDIUM,
     val fastMode: Boolean = false,
+    val onImagePreview: (androidx.compose.ui.graphics.ImageBitmap) -> Unit = {},
 )
+
+enum class ToolOutcome { SUCCESS, FAILED, STOPPED }
 
 /** Provider-neutral result that can be appended to the next model turn. */
 data class ToolExecutionResult(
@@ -38,6 +44,8 @@ data class ToolExecutionResult(
     val searchPages: Int = 0,
     /** 本轮工具执行完就结束请求，不再开下一轮模型思考。 */
     val endTurn: Boolean = false,
+    val modelAttachments: List<ChatAttachment> = emptyList(),
+    val outcome: ToolOutcome = ToolOutcome.SUCCESS,
 )
 
 /**
@@ -56,12 +64,18 @@ interface ToolProvider {
     /** Request-scoped instructions describing capabilities supplied by this provider. */
     fun systemInstructions(): String? = null
 
+    /** Names actually exposed in this request, for providers that enumerate their capabilities. */
+    fun systemInstructions(enabledTools: Set<String>): String? = systemInstructions()
+
     /** Stable names owned by this provider; derived from definitions by default. */
     fun toolNames(): Set<String> = ProviderProtocol.entries
         .asSequence()
         .flatMap { definitions(it).asSequence() }
         .mapNotNull { schemaToolName(it) }
         .toSet()
+
+    /** Tools returned here ignore per-tool disable preferences. */
+    fun alwaysEnabledToolNames(): Set<String> = emptySet()
 
     /** Whether this provider owns [name]. */
     fun handles(name: String): Boolean
@@ -80,9 +94,11 @@ interface ToolProvider {
 class ToolRegistry(
     providers: Iterable<ToolProvider> = emptyList(),
     val smartToolHints: Boolean = false,
+    val preferences: ToolPreferences = ToolPreferences(),
 ) {
     private val registered = LinkedHashMap<String, ToolProvider>()
     private val owners = LinkedHashMap<String, String>()
+    private val alwaysEnabled = linkedSetOf<String>()
 
     init {
         providers.forEach(::register)
@@ -100,6 +116,9 @@ class ToolRegistry(
         }
         registered[provider.id] = provider
         toolNames.forEach { owners[it] = provider.id }
+        val protected = provider.alwaysEnabledToolNames()
+        require(protected.all { it in toolNames }) { "Provider ${provider.id} protects an unregistered tool" }
+        alwaysEnabled += protected
         return this
     }
 
@@ -112,16 +131,24 @@ class ToolRegistry(
             val name = schemaToolName(schema)
                 ?: error("Tool definition from registry has no name")
             require(names.add(name)) { "Tool name is duplicated in ${protocol.name}: $name" }
-        }.map { schema ->
+        }.filter { schema -> isToolEnabled(schemaToolName(schema)!!) }.map { schema ->
             val name = schemaToolName(schema)
-            if (smartToolHints && name !in SubagentTools.QUIET) SmartToolHints.decorate(schema) else schema
+            // A provider may reuse schemas; neither user descriptions nor hints may mutate them.
+            val copy = JSONObject(schema.toString())
+            preferences.descriptions[name]?.let { description ->
+                (copy.optJSONObject("function") ?: copy).put("description", description)
+            }
+            if (smartToolHints && name !in SubagentTools.QUIET && name != MermaidTool.NAME && name != SearchImageTools.SHOW && name != LinguaLibreTool.NAME) SmartToolHints.decorate(copy) else copy
         }
     }
 
     /** Derive capability instructions from the same providers that supply wire definitions. */
     fun systemPrompt(base: String?): String? = buildList {
         base?.takeIf { it.isNotBlank() }?.let(::add)
-        registered.values.mapNotNull { it.systemInstructions()?.takeIf(String::isNotBlank) }.forEach(::add)
+        registered.values.mapNotNull { provider ->
+            val enabled = provider.toolNames().filterTo(linkedSetOf(), ::isToolEnabled)
+            if (enabled.isEmpty()) null else provider.systemInstructions(enabled)?.takeIf(String::isNotBlank)
+        }.forEach(::add)
         if (smartToolHints) add(SmartToolHints.INSTRUCTIONS)
     }.joinToString("\n\n").takeIf { it.isNotBlank() }
 
@@ -129,26 +156,81 @@ class ToolRegistry(
     fun schemas(protocol: ProviderProtocol): List<JSONObject> = definitions(protocol)
 
     fun providerFor(name: String): ToolProvider? =
-        registered.values.firstOrNull { it.handles(name) }
+        if (isToolEnabled(name)) registered.values.firstOrNull { it.handles(name) } else null
+
+    private fun isToolEnabled(name: String): Boolean = name in alwaysEnabled || preferences.isEnabled(name)
 
     fun handles(name: String): Boolean = providerFor(name) != null
 
     suspend fun execute(call: ChatToolCall, context: ToolExecutionContext): ToolExecutionResult {
-        val provider = providerFor(call.name)
-            ?: return ToolExecutionResult(tr("未知工具 %s").format(call.name))
         val displayText = if (smartToolHints) SmartToolHints.displayText(call.arguments) else ""
+        val search = call.name == WebSearchTool.NAME
+        val query = if (search) runCatching { JSONObject(call.arguments).opt("query") as? String }.getOrNull().orEmpty() else ""
+        var started = false
+        var terminal: ChatStreamUpdate? = null
+        var latestOutput = ""
+        suspend fun publish(update: ChatStreamUpdate) {
+            context.onUpdate(update.copy(displayText = displayText,
+                toolArguments = if (update.toolActive != null || update.searching != null) call.arguments else update.toolArguments))
+        }
+        suspend fun start() {
+            if (started) return
+            started = true
+            publish(if (search) ChatStreamUpdate(searching = true, searchQuery = query)
+            else ChatStreamUpdate(toolActive = true, toolName = call.name,
+                webDomain = if (call.name == WebFetchTool.NAME) webPageDomain(ToolArguments.value(call.arguments, "url")) else ""))
+        }
+        suspend fun finish(result: ToolExecutionResult) {
+            // Successful visual/metadata tools stay silent. Their failures are never silent.
+            if (!started && result.outcome == ToolOutcome.SUCCESS && terminal == null) return
+            start()
+            val update = terminal ?: if (search) ChatStreamUpdate(searching = false) else
+                ChatStreamUpdate(toolActive = false, toolName = call.name)
+            val providerContent = if (search) update.searchContent else update.toolContent.ifBlank { latestOutput }
+            val content = if (result.outcome == ToolOutcome.SUCCESS) {
+                providerContent.ifBlank { result.text }
+            } else if (call.name == ImageGenTool.NAME && providerContent == ImageGenTool.STATUS_FAILED) {
+                providerContent
+            } else if (call.name == DesktopLinuxShellTool.NAME && providerContent.isNotBlank() && providerContent != result.text) {
+                "$providerContent\n\n${result.text}"
+            } else result.text
+            publish(if (search) update.copy(searching = false, searchContent = content,
+                searchQuery = query, toolOutcome = result.outcome)
+            else update.copy(toolActive = false, toolName = call.name, toolContent = content, toolOutcome = result.outcome))
+        }
         val executionContext = context.copy(onUpdate = { update ->
-            context.onUpdate(update.copy(displayText = displayText))
+            update.toolOutput?.let { latestOutput = it }
+            when {
+                update.searching == false || update.toolActive == false -> terminal = update
+                update.searching == true || update.toolActive == true -> {
+                    // Repeated shell output snapshots update one event; ordinary starts occur once.
+                    if (!started || update.toolOutput != null) publish(update)
+                    started = true
+                }
+                else -> publish(update)
+            }
         })
-        return try {
-            provider.execute(SmartToolHints.executionCall(call), executionContext)
+        val result = try {
+            // Reject stale calls before invoking any provider or its side effects.
+            when {
+                !isToolEnabled(call.name) -> ToolExecutionResult(
+                    "Tool ${call.name} is disabled by user preferences.", outcome = ToolOutcome.FAILED)
+                context.cancellation.isCancelled() -> ToolExecutionResult(tr("工具已停止"), outcome = ToolOutcome.STOPPED)
+                else -> providerFor(call.name)?.execute(SmartToolHints.executionCall(call), executionContext)
+                    ?: ToolExecutionResult(tr("未知工具 %s").format(call.name), outcome = ToolOutcome.FAILED)
+            }
         } catch (cancelled: CancellationException) {
+            withContext(NonCancellable) { finish(ToolExecutionResult(tr("工具已停止"), outcome = ToolOutcome.STOPPED)) }
             throw cancelled
         } catch (error: Exception) {
             ToolExecutionResult(
                 text = tr("工具 %s 执行失败：%s").format(call.name, error.message ?: tr("未知错误")),
+                outcome = ToolOutcome.FAILED,
             )
         }
+        val settled = if (context.cancellation.isCancelled()) result.copy(outcome = ToolOutcome.STOPPED) else result
+        finish(settled)
+        return settled
     }
 
     companion object {
@@ -161,6 +243,10 @@ class ToolRegistry(
                 TimeToolProvider(),
                 ReactionToolProvider(),
                 ColoredBubbleToolProvider(),
+                HistoryToolProvider(),
+                MermaidToolProvider(),
+                VideoGenToolProvider(),
+                LinguaLibreToolProvider(),
             )
         )
     }
@@ -184,7 +270,7 @@ internal class WebSearchToolProvider : ToolProvider {
         context: ToolExecutionContext,
     ): ToolExecutionResult = withContext(Dispatchers.IO) {
         if (!context.webSearch || context.searchApiKey.isBlank()) {
-            return@withContext ToolExecutionResult(tr("搜索工具当前不可用：请先启用网页搜索并配置密钥。"))
+            return@withContext ToolExecutionResult(tr("搜索工具当前不可用：请先启用网页搜索并配置密钥。"), outcome = ToolOutcome.FAILED)
         }
         val query = ToolArguments.value(call.arguments, "query")
         context.onUpdate(ChatStreamUpdate(searching = true, searchQuery = query))
@@ -197,16 +283,17 @@ internal class WebSearchToolProvider : ToolProvider {
         )
         if (context.cancellation.isCancelled()) {
             context.onUpdate(ChatStreamUpdate(searching = false))
-            return@withContext ToolExecutionResult(tr("搜索已停止"))
+            return@withContext ToolExecutionResult(tr("搜索已停止"), outcome = ToolOutcome.STOPPED)
         }
         context.onUpdate(
             ChatStreamUpdate(
                 searching = false,
                 searchPagesDelta = result.pageCount,
-                searchContent = result.text,
+                searchContent = result.displayContent,
             )
         )
-        ToolExecutionResult(text = result.text, searchPages = result.pageCount)
+        ToolExecutionResult(text = result.text, searchPages = result.pageCount,
+            outcome = if (result.succeeded) ToolOutcome.SUCCESS else ToolOutcome.FAILED)
     }
 }
 
@@ -238,7 +325,11 @@ internal class WebFetchToolProvider : ToolProvider {
                 cancellation = context.cancellation,
             )
             resultText = result.text
-            ToolExecutionResult(result.text)
+            ToolExecutionResult(result.text, outcome = when {
+                context.cancellation.isCancelled() -> ToolOutcome.STOPPED
+                result.succeeded -> ToolOutcome.SUCCESS
+                else -> ToolOutcome.FAILED
+            })
         } finally {
             context.onUpdate(
                 ChatStreamUpdate(
@@ -272,21 +363,33 @@ internal class ImageGenToolProvider : ToolProvider {
                     toolContent = ImageGenTool.STATUS_FAILED,
                 ),
             )
-            return@withContext ToolExecutionResult(tr("图片生成工具当前不可用：请先配置图片生成模型。"))
+            return@withContext ToolExecutionResult(tr("图片生成工具当前不可用：请先配置图片生成模型。"), outcome = ToolOutcome.FAILED)
         }
-        if (context.cancellation.isCancelled()) return@withContext ToolExecutionResult(tr("图片生成已停止"))
+        if (context.cancellation.isCancelled()) return@withContext ToolExecutionResult(tr("图片生成已停止"), outcome = ToolOutcome.STOPPED)
         context.onUpdate(ChatStreamUpdate(toolActive = true, toolName = ImageGenTool.NAME))
         var status = ""
         return@withContext try {
             val prompt = ToolArguments.value(call.arguments, "prompt")
+            val options = runCatching { ImageGenerationOptions.fromToolArguments(call.arguments) }.getOrElse { error ->
+                status = ImageGenTool.STATUS_FAILED
+                return@withContext ToolExecutionResult(error.message ?: tr("图片生成参数无效"), outcome = ToolOutcome.FAILED)
+            }
             // Images API 无状态：把最近一轮生成图和 prompt 作为编辑参考传回端点。
-            val imageContext = imageContext(context.history)
+            val imageContext = imageGenerationContext(context.history)
+            val imageProvider = ProviderStore.loadProviders().firstOrNull { it.enabled && context.imageGenModel in it.enabledModels() }
+            if (imageProvider == null) {
+                status = ImageGenTool.STATUS_FAILED
+                return@withContext ToolExecutionResult(tr("找不到已启用的图片模型提供商，请检查模型设置"), outcome = ToolOutcome.FAILED)
+            }
             val result = ProviderApi.generateImage(
-                config = context.provider,
+                config = imageProvider,
                 model = context.imageGenModel,
                 prompt = prompt,
                 context = imageContext,
                 cancellation = context.cancellation,
+                options = options,
+                streaming = ThemeStore.imageGenerationStreaming,
+                onPreview = context.onImagePreview,
             )
             val stopped = context.cancellation.isCancelled() || result.error == tr("图片生成已停止")
             if (result.attachment != null) {
@@ -299,10 +402,10 @@ internal class ImageGenToolProvider : ToolProvider {
                 }
                 ToolExecutionResult(message)
             } else if (stopped) {
-                ToolExecutionResult(tr("图片生成已停止"))
+                ToolExecutionResult(tr("图片生成已停止"), outcome = ToolOutcome.STOPPED)
             } else {
                 status = ImageGenTool.STATUS_FAILED
-                ToolExecutionResult(tr("图片生成失败：%s").format(result.error ?: tr("未知错误")))
+                ToolExecutionResult(tr("图片生成失败：%s").format(result.error ?: tr("未知错误")), outcome = ToolOutcome.FAILED)
             }
         } finally {
             context.onUpdate(
@@ -315,19 +418,6 @@ internal class ImageGenToolProvider : ToolProvider {
         }
     }
 
-    private fun imageContext(history: List<ChatRequestMessage>): ProviderApi.ImageGenContext? {
-        val lastUserIndex = history.indexOfLast { it.role == "user" }
-        if (lastUserIndex <= 0) return null
-        val previousUser = history.subList(0, lastUserIndex)
-            .lastOrNull { it.role == "user" }
-            ?: return null
-        val previousImages = history.subList(0, lastUserIndex)
-            .filter { it.role == "assistant" }
-            .flatMap { message -> message.attachments.filter(ChatAttachment::isImage) }
-        return previousImages.takeIf { it.isNotEmpty() }?.let {
-            ProviderApi.ImageGenContext(previousUser.text, it.takeLast(3))
-        }
-    }
 }
 
 internal class TimeToolProvider : ToolProvider {

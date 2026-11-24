@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import org.json.JSONObject
 import kotlin.math.pow
 
@@ -54,6 +55,8 @@ enum class AccentColor(val label: String, val stored: String, val color: Color) 
     BLACK("黑色", "black", Color.Black),
     BLUE("蓝色", "blue", Color(0xFF3B82F6)),
     PINK("粉色", "pink", Color(0xFFEC4899)),
+    CYAN("青色", "cyan", Color(0xFF0E7490)),
+    PURPLE("紫色", "purple", Color(0xFF7C3AED)),
     MONET("莫奈", "monet", Color(0xFF6750A4));
 
     fun onContent(): Color {
@@ -88,28 +91,28 @@ internal fun Color.mixOver(base: Color, fraction: Float): Color {
 
 internal data class UserBubbleColors(val background: Color, val content: Color)
 
-/**
- * Light non-black bubbles are a pale mix of the accent into white.
- * Dark non-black bubbles mix that same accent into near-black — not a single navy/gray.
- * Black accent stays neutral. [accentColor] is the resolved accent (Monet's dynamic primary).
- */
 internal fun userBubbleColors(
-    dark: Boolean,
-    accent: AccentColor,
+    backgroundColor: Color,
     accentColor: Color,
-    panel: Color,
     onPanel: Color,
+    onAccent: Color,
     editing: Boolean,
+    opacityPercent: Int = 25,
 ): UserBubbleColors {
     if (editing) return UserBubbleColors(accentColor.copy(alpha = 0.16f), accentColor)
-    if (accent == AccentColor.BLACK) {
-        return if (dark) UserBubbleColors(Color(0xFF2A2A2A), onPanel) else UserBubbleColors(panel, onPanel)
+    val opacity = opacityPercent.coerceIn(0, 100)
+    val fill = accentColor.copy(alpha = opacity / 100f)
+    val content = when (opacity) {
+        0 -> onPanel
+        100 -> onAccent
+        else -> {
+            val visibleFill = fill.compositeOver(backgroundColor)
+            listOf(onPanel, onAccent, Color.Black, Color.White).maxBy {
+                wcagContrastRatio(it, visibleFill)
+            }
+        }
     }
-    return if (dark) {
-        UserBubbleColors(accentColor.mixOver(Color(0xFF141414), 0.28f), onPanel)
-    } else {
-        UserBubbleColors(accentColor.softened(), Color(0xFF1A1A1A))
-    }
+    return UserBubbleColors(fill, content)
 }
 
 /** Dark destructive buttons keep white text at WCAG AA contrast (4.5:1 or higher). */
@@ -129,6 +132,25 @@ internal fun wcagContrastRatio(first: Color, second: Color): Float {
         (minOf(firstLuminance, secondLuminance) + 0.05f)
 }
 
+internal const val DefaultInputCornerRadiusDp = 16
+internal val InputCornerRadiusRange = 0..32
+
+internal data class AppearanceControls(
+    val inputCornerRadius: Int = DefaultInputCornerRadiusDp,
+    val inputCornersMessageOnly: Boolean = false,
+    val glassEnabled: Boolean = true,
+    val textScaleMode: TextScaleMode = TextScaleMode.SYSTEM,
+    val textScalePercent: Int = DefaultTextScalePercent,
+    val enterToSend: Boolean = false,
+    val longTextPaste: Boolean = false,
+    val longTextPasteThreshold: Int = 10000,
+    val imageUpload: ImageUploadOptions = ImageUploadOptions(),
+    val showUserAvatar: Boolean = false,
+    val font: AppFont = AppFont.SANS,
+    val codeWrap: Boolean = false,
+    val codeLineNumbers: Boolean = false,
+)
+
 object ThemeStore {
     private const val KEY = "theme_preference"
     private const val AUTO_AMOLED_KEY = "auto_amoled"
@@ -143,7 +165,70 @@ object ThemeStore {
     private const val MERGE_TOOL_CALLS_KEY = "merge_tool_calls"
     private const val MODEL_PICKER_ON_LEFT_KEY = "model_picker_on_left"
 
+    private const val IMAGE_GENERATION_STREAMING_KEY = "image_generation_streaming"
+    private const val BUBBLE_OPACITY_KEY = "bubble_opacity"
+    private const val AUTO_RETRY_KEY = "auto_retry"
+    private const val RETRY_LIMIT_KEY = "retry_limit"
+    private const val RETRY_COOLDOWN_KEY = "retry_cooldown_seconds"
+
     private val initial = loadInitial()
+    internal var controls by mutableStateOf(initial.controls)
+        private set
+    val textScaleMode get() = controls.textScaleMode
+    val textScalePercent get() = controls.textScalePercent
+    internal val imageUploadOptions get() = controls.imageUpload
+
+    internal fun saveControls(transform: (AppearanceControls) -> AppearanceControls) {
+        val next = transform(controls)
+        if (next == controls) return
+        controls = next
+        updateAppearance {
+            it.put("input_corner_radius", next.inputCornerRadius)
+            it.put("input_corners_message_only", next.inputCornersMessageOnly)
+            it.put("glass_enabled", next.glassEnabled)
+            it.put("text_scale_mode", next.textScaleMode.stored)
+            it.put("text_scale_percent", next.textScalePercent)
+            it.put("enter_to_send", next.enterToSend)
+            it.put("long_text_paste", next.longTextPaste)
+            it.put("long_text_paste_threshold", next.longTextPasteThreshold)
+            it.put("image_upload_compression", next.imageUpload.enabled)
+            it.put("image_upload_quality", next.imageUpload.quality)
+            it.put("image_upload_format", next.imageUpload.format.stored)
+            it.put("show_user_avatar", next.showUserAvatar)
+            it.put("app_font", next.font.stored)
+            it.put("code_block_wrap", next.codeWrap)
+            it.put("code_block_line_numbers", next.codeLineNumbers)
+        }
+    }
+    var imageGenerationStreaming by mutableStateOf(initial.imageGenerationStreaming)
+        private set
+
+    fun saveImageGenerationStreaming(enabled: Boolean) {
+        imageGenerationStreaming = enabled
+        updateAppearance { it.put(IMAGE_GENERATION_STREAMING_KEY, enabled) }
+    }
+
+    var bubbleOpacity by mutableStateOf(initial.bubbleOpacity)
+        private set
+
+    fun saveBubbleOpacity(value: Int) {
+        val next = value.coerceIn(0, 100)
+        if (bubbleOpacity == next) return
+        bubbleOpacity = next
+        updateAppearance { it.put(BUBBLE_OPACITY_KEY, next) }
+    }
+
+    var retryOptions by mutableStateOf(initial.retryOptions)
+        private set
+
+    fun saveRetryOptions(options: ChatRetryOptions) {
+        retryOptions = ChatRetryOptions(options.enabled, options.limit, options.cooldown)
+        updateAppearance {
+            it.put(AUTO_RETRY_KEY, options.enabled)
+            it.put(RETRY_LIMIT_KEY, options.limit)
+            it.put(RETRY_COOLDOWN_KEY, options.cooldown)
+        }
+    }
     var preference by mutableStateOf(initial.preference)
         private set
     var autoAmoled by mutableStateOf(initial.autoAmoled)
@@ -253,8 +338,56 @@ object ThemeStore {
         AppPaths.appearanceFile.writeText(appearance.toString())
     }
 
+    internal fun reload() {
+        val loaded = loadInitial()
+        preference = loaded.preference
+        autoAmoled = loaded.autoAmoled
+        accent = loaded.accent
+        language = loaded.language
+        contextRing = loaded.contextRing
+        glyphFade = loaded.glyphFade
+        modelDiff = loaded.modelDiff
+        newMessageScroll = loaded.newMessageScroll
+        composerWrapAnimation = loaded.composerWrapAnimation
+        thinkingBlock = loaded.thinkingBlock
+        mergeToolCalls = loaded.mergeToolCalls
+        modelPickerOnLeft = loaded.modelPickerOnLeft
+        retryOptions = loaded.retryOptions
+        bubbleOpacity = loaded.bubbleOpacity
+        imageGenerationStreaming = loaded.imageGenerationStreaming
+        controls = loaded.controls
+    }
+
     private fun loadInitial(): LoadedAppearance {
         val appearance = runCatching { JSONObject(AppPaths.appearanceFile.readText()) }.getOrNull()
+        val controls = AppearanceControls(
+            inputCornerRadius = (appearance?.optInt("input_corner_radius", DefaultInputCornerRadiusDp)
+                ?: DefaultInputCornerRadiusDp).coerceIn(InputCornerRadiusRange),
+            inputCornersMessageOnly = appearance?.optBoolean("input_corners_message_only") ?: false,
+            glassEnabled = appearance?.optBoolean("glass_enabled", true) ?: true,
+            textScaleMode = TextScaleMode.fromStored(appearance?.optString("text_scale_mode")),
+            textScalePercent = (appearance?.optInt("text_scale_percent", DefaultTextScalePercent)
+                ?: DefaultTextScalePercent).coerceIn(TextScalePercentRange),
+            enterToSend = appearance?.optBoolean("enter_to_send") ?: false,
+            longTextPaste = appearance?.optBoolean("long_text_paste") ?: false,
+            imageUpload = ImageUploadOptions(
+                appearance?.optBoolean("image_upload_compression", true) ?: true,
+                (appearance?.optInt("image_upload_quality", 90) ?: 90).coerceIn(40, 100),
+                ImageUploadFormat.entries.firstOrNull { it.stored == appearance?.optString("image_upload_format") } ?: ImageUploadFormat.WEBP,
+            ),
+            showUserAvatar = appearance?.optBoolean("show_user_avatar") ?: false,
+            font = AppFont.entries.firstOrNull { it.stored == appearance?.optString("app_font") } ?: AppFont.SANS,
+            codeWrap = appearance?.optBoolean("code_block_wrap") ?: false,
+            codeLineNumbers = appearance?.optBoolean("code_block_line_numbers") ?: false,
+            longTextPasteThreshold = (appearance?.optInt("long_text_paste_threshold", 10000) ?: 10000).coerceIn(1000, 50000),
+        )
+        val imageStreaming = appearance?.optBoolean(IMAGE_GENERATION_STREAMING_KEY, false) ?: false
+        val bubbleOpacity = (appearance?.optInt(BUBBLE_OPACITY_KEY, 25) ?: 25).coerceIn(0, 100)
+        val retry = ChatRetryOptions(
+            enabled = appearance?.optBoolean(AUTO_RETRY_KEY, true) ?: true,
+            maxRetries = (appearance?.optInt(RETRY_LIMIT_KEY, 5) ?: 5).coerceIn(1, 20),
+            cooldownSeconds = (appearance?.optInt(RETRY_COOLDOWN_KEY, 10) ?: 10).coerceIn(0, 300),
+        )
         val fromAppearance = appearance?.optString(KEY)?.takeIf { it.isNotBlank() }
         val autoAmoled = appearance?.optBoolean(AUTO_AMOLED_KEY, false) ?: false
         val accent = AccentColor.fromStored(appearance?.optString(ACCENT_KEY)?.takeIf { it.isNotBlank() })
@@ -281,6 +414,10 @@ object ThemeStore {
                 composerWrapAnimation,
                 mergeToolCalls,
                 modelPickerOnLeft,
+                retry,
+                bubbleOpacity,
+                imageStreaming,
+                controls,
             )
         }
         val legacy = runCatching {
@@ -303,6 +440,10 @@ object ThemeStore {
             composerWrapAnimation,
             mergeToolCalls,
             modelPickerOnLeft,
+            retry,
+            bubbleOpacity,
+            imageStreaming,
+            controls,
             )
     }
 
@@ -319,5 +460,9 @@ object ThemeStore {
         val composerWrapAnimation: Boolean,
         val mergeToolCalls: Boolean,
         val modelPickerOnLeft: Boolean,
+        val retryOptions: ChatRetryOptions,
+        val bubbleOpacity: Int,
+        val imageGenerationStreaming: Boolean,
+        val controls: AppearanceControls,
     )
 }

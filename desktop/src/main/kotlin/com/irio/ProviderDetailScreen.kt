@@ -32,6 +32,7 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -96,6 +97,8 @@ fun ProviderDetailScreen(
     val content = Theme[colors][onBackgroundColor]
     var provider by remember { mutableStateOf(ProviderStore.loadProvider(providerId)) }
     var deleteDialogOpen by rememberSaveable { mutableStateOf(false) }
+    var addingCustomModel by rememberSaveable { mutableStateOf(false) }
+    var deletingCustomModel by rememberSaveable { mutableStateOf<String?>(null) }
     var protocolMenuOpen by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var refreshing by remember { mutableStateOf(false) }
@@ -177,8 +180,9 @@ fun ProviderDetailScreen(
                                         }
                                         saving = false
                                         if (result.error == null) {
-                                            refreshDiff = modelRefreshDiff(currentProvider.models, result.models)
-                                            ProviderStore.saveProvider(updated.copy(models = result.models))
+                                            val refreshed = updated.withRefreshedModels(result.models)
+                                            refreshDiff = modelRefreshDiff(currentProvider.models, refreshed.models)
+                                            ProviderStore.saveProvider(refreshed)
                                             provider = ProviderStore.loadProvider(currentProvider.id)
                                         } else {
                                             formError = result.error
@@ -207,14 +211,17 @@ fun ProviderDetailScreen(
                                         }
                                         refreshing = false
                                         if (result.error == null) {
-                                            refreshDiff = modelRefreshDiff(currentProvider.models, result.models)
-                                            ProviderStore.saveProvider(currentProvider.copy(models = result.models))
+                                            val refreshed = currentProvider.withRefreshedModels(result.models)
+                                            refreshDiff = modelRefreshDiff(currentProvider.models, refreshed.models)
+                                            ProviderStore.saveProvider(refreshed)
                                             provider = ProviderStore.loadProvider(currentProvider.id)
                                         } else {
                                             formError = result.error
                                         }
                                     }
                                 },
+                                onAddModel = { addingCustomModel = true },
+                                onDeleteModel = { deletingCustomModel = it },
                                 onModelCheckedChange = toggle@{ model, on ->
                                     val currentProvider = provider ?: return@toggle
                                     val disabled = if (on) {
@@ -271,6 +278,49 @@ fun ProviderDetailScreen(
         )
     }
 
+    if (addingCustomModel) {
+        val modelIds = rememberTextFieldState()
+        var error by remember { mutableStateOf<String?>(null) }
+        IrioAlertDialog(visible = true, onDismissRequest = { addingCustomModel = false }) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                DialogTitle(tr("添加模型"))
+                ProviderField(tr("每行填写一个模型 ID"), modelIds, KeyboardType.Text, trailingSpace = false, multiline = true)
+                error?.let { Text(tr(it), color = irioErrorTextColor()) }
+                DialogButtonRow(
+                    confirmLabel = tr("添加"),
+                    onConfirm = {
+                        error = ProviderStore.addCustomModel(providerId, modelIds.text.toString())
+                        if (error == null) {
+                            provider = ProviderStore.loadProvider(providerId)
+                            refreshDiff = ModelRefreshDiff()
+                            addingCustomModel = false
+                        }
+                    },
+                    onCancel = { addingCustomModel = false },
+                )
+            }
+        }
+    }
+    deletingCustomModel?.let { model ->
+        IrioAlertDialog(visible = true, onDismissRequest = { deletingCustomModel = null }) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                DialogTitle(tr("删除手动添加的模型"))
+                Text(model)
+                DialogButtonRow(
+                    confirmLabel = tr("删除"),
+                    onConfirm = {
+                        if (ProviderStore.deleteCustomModel(providerId, model)) {
+                            provider = ProviderStore.loadProvider(providerId)
+                            refreshDiff = ModelRefreshDiff()
+                        }
+                        deletingCustomModel = null
+                    },
+                    onCancel = { deletingCustomModel = null },
+                    confirmStyle = ButtonStyle.Destructive,
+                )
+            }
+        }
+    }
     IrioAlertDialog(
         visible = deleteDialogOpen,
         onDismissRequest = { deleteDialogOpen = false },
@@ -380,6 +430,8 @@ private fun ProviderModelsPage(
     refreshDiff: ModelRefreshDiff,
     onRefresh: () -> Unit,
     onModelCheckedChange: (String, Boolean) -> Unit,
+    onAddModel: () -> Unit,
+    onDeleteModel: (String) -> Unit,
     scroll: ScrollState,
     hazeState: HazeState,
     capsuleHeight: Dp,
@@ -415,22 +467,26 @@ private fun ProviderModelsPage(
                             onModelCheckedChange(entry.model, on)
                         },
                         diff = entry.kind,
+                        refreshing = refreshing,
+                        onDelete = if (!removed && entry.model in provider.customModels) {
+                            { onDeleteModel(entry.model) }
+                        } else null,
                     )
                 }
             }
         }
         ProviderTopHaze(hazeState, onHeightChanged = { hazePx = it }) {
             Spacer(Modifier.height(capsuleHeight))
-            Button(
-                onClick = onRefresh,
-                enabled = !refreshing,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .padding(top = RefreshModelGap),
-                style = ButtonStyle.Secondary,
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = RefreshModelGap),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(if (refreshing) tr("刷新中") else tr("刷新模型"))
+                Button(onClick = onAddModel, enabled = !refreshing, modifier = Modifier.weight(1f), style = ButtonStyle.Secondary) {
+                    Text(tr("添加模型"))
+                }
+                Button(onClick = onRefresh, enabled = !refreshing, modifier = Modifier.weight(1f), style = ButtonStyle.Secondary) {
+                    Text(if (refreshing) tr("刷新中") else tr("刷新模型"))
+                }
             }
         }
     }
@@ -543,6 +599,8 @@ private fun ModelEnabledRow(
     enabled: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     diff: ModelDiffKind = ModelDiffKind.Unchanged,
+    refreshing: Boolean,
+    onDelete: (() -> Unit)?,
 ) {
     val card = Theme[colors][secondaryColor]
     val ink = Theme[colors][onBackgroundColor]
@@ -568,8 +626,13 @@ private fun ModelEnabledRow(
         Switch(
             checked = if (interactive) enabled else false,
             onCheckedChange = onCheckedChange,
-            enabled = interactive,
+            enabled = interactive && !refreshing,
         )
+        if (onDelete != null) {
+            IconButton(onClick = onDelete, enabled = !refreshing, style = ButtonStyle.Ghost) {
+                Icon(Icons.Rounded.DeleteOutline, contentDescription = tr("删除手动添加的模型"), tint = ink)
+            }
+        }
     }
 }
 

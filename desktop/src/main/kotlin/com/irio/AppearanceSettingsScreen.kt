@@ -332,6 +332,24 @@ fun AppearanceSettingsScreen(onBack: () -> Unit) {
                     )
                 }
             }
+            SettingsSectionCard { DesktopAppearanceControls() }
+            SettingsSectionCard {
+                val bubble = currentUserBubbleColors(editing = false)
+                Text(
+                    tr("用户气泡预览"),
+                    modifier = Modifier.align(Alignment.End)
+                        .background(bubble.background, ToolbarCapsuleShape)
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    color = bubble.content,
+                )
+                SettingsSlider(
+                    label = tr("用户气泡不透明度"),
+                    value = ThemeStore.bubbleOpacity,
+                    valueRange = 0..100,
+                    onValueChange = ThemeStore::saveBubbleOpacity,
+                    valueLabel = { "${it}%" },
+                )
+            }
             Column(
                 modifier = Modifier
                     .fillMaxWidth()

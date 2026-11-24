@@ -43,7 +43,7 @@ internal class ProcessTracker {
         if (textLength >= 0) outputLength = textLength
     }
 
-    fun onSearchStarted(query: String = "", displayText: String = "") {
+    fun onSearchStarted(query: String = "", displayText: String = "", arguments: String = "") {
         finishThinking()
         finishLiveTool()
         if (liveSearchId != null) return
@@ -55,21 +55,22 @@ internal class ProcessTracker {
             live = true,
             searchQuery = query,
             displayText = displayText,
+            toolArguments = arguments,
             belowText = outputStarted,
             textOffset = eventAnchor(),
         )
     }
 
-    fun onSearchFinished(pages: Int, content: String = "") {
+    fun onSearchFinished(pages: Int, content: String = "", outcome: ToolOutcome? = null) {
         val id = liveSearchId ?: return
         events.replaceAll { event ->
-            if (event.id == id) event.copy(pages = event.pages + pages, content = content.ifBlank { event.content }, live = false) else event
+            if (event.id == id) event.copy(pages = event.pages + pages, content = content.ifBlank { event.content }, live = false, toolOutcome = outcome) else event
         }
         liveSearchId = null
     }
 
     /** 本地工具调用开始：锚在当前正文长度上，后续正文排在它后面，而不是整段的最下面。 */
-    fun onToolStarted(name: String = "", webDomain: String = "", displayText: String = "") {
+    fun onToolStarted(name: String = "", webDomain: String = "", displayText: String = "", arguments: String = "") {
         finishThinking()
         liveToolId?.let { id ->
             // toolOutput snapshots may carry toolActive=true as well. They update the
@@ -87,6 +88,7 @@ internal class ProcessTracker {
             toolName = name,
             webDomain = webDomain,
             displayText = displayText,
+            toolArguments = arguments,
             textOffset = eventAnchor(),
         )
     }
@@ -129,10 +131,53 @@ internal class ProcessTracker {
         }
     }
 
+    fun onSearchImages(content: String) {
+        finishThinking()
+        finishLiveTool()
+        events += ProcessEvent(id = nextId++, kind = ProcessEventKind.SEARCH_IMAGES, content = content,
+            toolName = SearchImageTools.SHOW, belowText = outputStarted, textOffset = eventAnchor())
+    }
+
+    fun onMermaid(source: String) {
+        finishThinking()
+        finishLiveTool()
+        events += ProcessEvent(
+            id = nextId++, kind = ProcessEventKind.MERMAID, content = source,
+            toolName = MermaidTool.NAME, toolOutcome = ToolOutcome.SUCCESS,
+            belowText = outputStarted, textOffset = eventAnchor(),
+        )
+    }
+
     private fun eventAnchor(): Int = if (outputStarted) outputLength else 0
 
-    fun onToolFinished(content: String = "") {
-        finishLiveTool(content)
+    fun onToolFinished(content: String = "", outcome: ToolOutcome? = null) {
+        finishLiveTool(content, outcome)
+    }
+
+    fun onToolOutcome(name: String, outcome: ToolOutcome, content: String = "") {
+        val target = events.lastOrNull {
+            it.kind == ProcessEventKind.TOOL && it.toolName == name
+        }
+        if (target != null) {
+            events.replaceAll { event ->
+                if (event.id == target.id) event.copy(
+                    content = content.ifBlank { event.content },
+                    live = false,
+                    toolOutcome = outcome,
+                ) else event
+            }
+            if (liveToolId == target.id) liveToolId = null
+        } else if (outcome != ToolOutcome.SUCCESS) {
+            events += ProcessEvent(
+                id = nextId++,
+                kind = ProcessEventKind.TOOL,
+                content = content,
+                toolName = name,
+                toolOutcome = outcome,
+                belowText = outputStarted,
+                textOffset = eventAnchor(),
+            )
+        }
     }
 
     /** 成功出图不留过程行，图片本身就是结果。 */
@@ -153,10 +198,10 @@ internal class ProcessTracker {
     /** 统计结束后仍在进行中的事件数量：调用方据此判断这批事件是否已经闭合。 */
     fun liveCount(): Int = listOfNotNull(liveThinkingId, liveSearchId, liveToolId).size
 
-    fun finishAll(now: Long = System.currentTimeMillis()) {
+    fun finishAll(now: Long = System.currentTimeMillis(), outcome: ToolOutcome? = null) {
         finishThinking(now)
         liveSearchId?.let { finishSearch(it) }
-        finishLiveTool()
+        finishLiveTool(outcome = outcome)
     }
 
     private fun finishThinking(now: Long = System.currentTimeMillis()) {
@@ -177,12 +222,13 @@ internal class ProcessTracker {
         liveSearchId = null
     }
 
-    private fun finishLiveTool(content: String = "") {
+    private fun finishLiveTool(content: String = "", outcome: ToolOutcome? = null) {
         val id = liveToolId ?: return
         events.replaceAll { event ->
             if (event.id == id) event.copy(
                 content = content.ifBlank { event.content },
                 live = false,
+                toolOutcome = outcome ?: event.toolOutcome,
             ) else event
         }
         liveToolId = null

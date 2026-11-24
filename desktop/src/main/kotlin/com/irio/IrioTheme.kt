@@ -78,7 +78,7 @@ fun AppTheme(content: @Composable () -> Unit) {
         LocalResolvedTheme provides resolvedTheme,
     ) {
         ComposablesTheme {
-            SurfaceOverride(content)
+            SurfaceOverride { ProvideAppTextScale(content) }
         }
     }
 }
@@ -101,14 +101,13 @@ internal fun observeIrioTheme() {
 
 @Composable
 internal fun currentUserBubbleColors(editing: Boolean): UserBubbleColors {
-    val resolved = LocalResolvedTheme.current
     return userBubbleColors(
-        dark = resolved.isDark,
-        accent = ThemeStore.accent,
+        backgroundColor = Theme[colors][backgroundColor],
         accentColor = Theme[colors][primaryColor],
-        panel = Theme[colors][panelColor],
         onPanel = Theme[colors][onPanelColor],
+        onAccent = Theme[colors][onPrimaryColor],
         editing = editing,
+        opacityPercent = ThemeStore.bubbleOpacity,
     )
 }
 
@@ -170,7 +169,8 @@ private val SurfaceOverride: ThemeComposable = buildTheme {
         dialogShape to RoundedRectangle(16.dp),
         sheetShape to UnevenRoundedRectangle(topStart = 24.dp, topEnd = 24.dp),
         menuShape to RoundedRectangle(16.dp),
-        fieldShape to RoundedRectangle(16.dp),
+        fieldShape to RoundedRectangle((if (ThemeStore.controls.inputCornersMessageOnly) DefaultInputCornerRadiusDp
+            else ThemeStore.controls.inputCornerRadius).dp),
     )
     properties[shadows] = mapOf(
         raisedShadow to Theme[shadows][raisedShadow],
@@ -187,6 +187,8 @@ private val SurfaceOverride: ThemeComposable = buildTheme {
         defaultTextSelectionColorsToken to Theme[textSelectionColors][defaultTextSelectionColorsToken],
     )
     defaultIndication = Theme[indications][defaultIndicationToken]
-    defaultTextStyle = LocalTextStyle.current
+    defaultTextStyle = LocalTextStyle.current.let { style ->
+        currentAppFont()?.let { style.copy(fontFamily = it) } ?: style
+    }
     defaultContentColor = LocalContentColor.current
 }

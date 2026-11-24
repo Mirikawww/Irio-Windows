@@ -1,5 +1,7 @@
 package com.irio
 
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -24,6 +26,7 @@ enum class ProviderProtocol(val label: String, val defaultEndpoint: String) {
     ANTHROPIC("Anthropic Messages", "https://api.anthropic.com"),
     GEMINI("Google Gemini generateContent API", "https://generativelanguage.googleapis.com/v1beta"),
     GEMINI_INTERACTIONS("Google Gemini Interactions API", "https://generativelanguage.googleapis.com/v1beta"),
+    MINIMAX_VIDEO("MiniMax Video Generation V2", "https://api.minimax.io"),
 }
 
 internal val ProviderProtocol.isGoogleGemini: Boolean
@@ -52,6 +55,7 @@ data class ProviderConfig(
     val enabled: Boolean = true,
     val selectedModel: String = "",
     val customHeaders: List<ProviderHeader> = emptyList(),
+    val customModels: List<String> = emptyList(),
 )
 
 data class ModelFetchResult(
@@ -61,6 +65,23 @@ data class ModelFetchResult(
 
 /** 提供商详情里关掉的模型不进任何模型菜单。缺省集合表示全部开启。 */
 fun ProviderConfig.enabledModels(): List<String> = models.filter { it !in disabledModels }
+
+internal fun ProviderConfig.withRefreshedModels(remote: List<String>): ProviderConfig =
+    copy(models = (remote + customModels).distinct())
+
+internal fun customModelIds(input: String): List<String> =
+    input.lineSequence().map(String::trim).filter(String::isNotEmpty).toList()
+
+internal fun customModelIdError(input: String, existing: List<String>): String? {
+    val ids = customModelIds(input)
+    if (ids.isEmpty()) return "模型 ID 不能为空"
+    val seen = existing.toMutableSet()
+    for (id in ids) {
+        if (id.any { it.isWhitespace() || it.isISOControl() }) return "模型 ID 不能包含空白字符"
+        if (!seen.add(id)) return "模型 ID 已存在"
+    }
+    return null
+}
 
 /** 更新列表不代表选择模型；仅唯一且开启的当前提供商允许补选被删除的模型。 */
 internal fun selectedModelAfterProviderSave(
@@ -156,7 +177,8 @@ object ProviderStore {
                 val protocol = runCatching {
                     ProviderProtocol.valueOf(item.optString("protocol"))
                 }.getOrDefault(ProviderProtocol.CHAT_COMPLETIONS)
-                val models = stringList(item.optJSONArray("models"))
+                val customModels = stringList(item.optJSONArray("custom_models")).distinct()
+                val models = (stringList(item.optJSONArray("models")) + customModels).distinct()
                 val disabled = stringList(item.optJSONArray("disabled_models")).filter { it in models }.toSet()
                 val selected = item.optString("selected_model").takeIf { it in models }.orEmpty()
                 val headers = runCatching {
@@ -174,6 +196,7 @@ object ProviderStore {
                         customHeaders = headers,
                         protocol = protocol,
                         models = models,
+                        customModels = customModels,
                         disabledModels = disabled,
                         enabled = item.optBoolean("enabled", true),
                         selectedModel = selected,
@@ -219,6 +242,29 @@ object ProviderStore {
         val stored = config.copy(selectedModel = selected, disabledModels = disabled)
         if (index >= 0) providers[index] = stored else providers.add(stored)
         persist(providers, activeId)
+    }
+
+    /** Validate the whole newline-separated batch before saving; no discovery or selection change. */
+    fun addCustomModel(providerId: String, input: String): String? {
+        val current = loadProviders().firstOrNull { it.id == providerId }
+            ?: return "找不到这个提供商"
+        customModelIdError(input, current.models)?.let { return it }
+        val ids = customModelIds(input)
+        saveProvider(current.copy(models = current.models + ids, customModels = current.customModels + ids,
+            disabledModels = current.disabledModels - ids.toSet()))
+        return null
+    }
+
+    /** Refuse to remove discovered-only models through the manual model action. */
+    fun deleteCustomModel(providerId: String, model: String): Boolean {
+        val current = loadProviders().firstOrNull { it.id == providerId } ?: return false
+        if (model !in current.customModels) return false
+        saveProvider(current.copy(
+            models = current.models - model,
+            customModels = current.customModels - model,
+            disabledModels = current.disabledModels - model,
+        ))
+        return true
     }
 
     fun saveDisabledModels(providerId: String, disabled: Set<String>) {
@@ -334,6 +380,7 @@ object ProviderStore {
                         put("encrypted_headers", encrypt(providerHeadersJson(provider.customHeaders).toString()))
                         put("protocol", provider.protocol.name)
                         put("models", JSONArray().apply { provider.models.forEach(::put) })
+                        put("custom_models", JSONArray().apply { provider.customModels.forEach(::put) })
                         put("disabled_models", JSONArray().apply { provider.disabledModels.forEach(::put) })
                         put("enabled", provider.enabled)
                         put("selected_model", provider.selectedModel)
@@ -373,6 +420,7 @@ object ProviderStore {
                                 put("customHeaders", providerHeadersJson(provider.customHeaders))
                                 put("protocol", provider.protocol.name)
                                 put("models", JSONArray().apply { provider.models.forEach(::put) })
+                                put("custom_models", JSONArray().apply { provider.customModels.forEach(::put) })
                                 put("disabled_models", JSONArray().apply { provider.disabledModels.forEach(::put) })
                                 put("enabled", provider.enabled)
                                 put("selected_model", provider.selectedModel)
@@ -414,7 +462,8 @@ object ProviderStore {
                 val protocol = runCatching {
                     ProviderProtocol.valueOf(item.optString("protocol"))
                 }.getOrDefault(ProviderProtocol.CHAT_COMPLETIONS)
-                val models = stringList(item.optJSONArray("models"))
+                val customModels = stringList(item.optJSONArray("custom_models")).distinct()
+                val models = (stringList(item.optJSONArray("models")) + customModels).distinct()
                 val disabled = stringList(item.optJSONArray("disabled_models")).filter { it in models }.toSet()
                 val selected = item.optString("selected_model").takeIf { it in models }.orEmpty()
                 val headers = runCatching {
@@ -429,6 +478,7 @@ object ProviderStore {
                         customHeaders = headers,
                         protocol = protocol,
                         models = models,
+                        customModels = customModels,
                         disabledModels = disabled,
                         enabled = item.optBoolean("enabled", true),
                         selectedModel = selected,
@@ -494,6 +544,7 @@ data class ImageGenResult(
 
 object ProviderApi {
     fun fetchModels(config: ProviderConfig): ModelFetchResult {
+        if (config.protocol == ProviderProtocol.MINIMAX_VIDEO) return ModelFetchResult(VideoGenerationOptions.models)
         if (config.protocol.isGoogleGemini) return fetchGeminiModels(config)
         val connection = runCatching {
             URL(modelsUrl(config.endpointUrl, config.protocol)).openConnection() as HttpURLConnection
@@ -615,6 +666,7 @@ object ProviderApi {
     data class ImageGenContext(
         val previousPrompt: String,
         val previousImages: List<ChatAttachment>,
+        val referenceImages: List<ChatAttachment> = emptyList(),
     )
 
     /** OpenAI Images API 生成图片；成功返回落盘后的附件。
@@ -626,21 +678,65 @@ object ProviderApi {
         prompt: String,
         context: ImageGenContext? = null,
         cancellation: ChatRequestCancellation? = null,
+        options: ImageGenerationOptions = ImageGenerationOptions(),
+        streaming: Boolean = false,
+        onPreview: (ImageBitmap) -> Unit = {},
     ): ImageGenResult {
         if (cancellation?.isCancelled() == true) return ImageGenResult(error = tr("图片生成已停止"))
-        if (context != null && context.previousImages.isNotEmpty()) {
-            val edited = runCatching { generateImageWithEdits(config, model, prompt, context, cancellation) }.getOrNull()
+        if (config.protocol.isGoogleGemini) {
+            return generateImagePlain(config, model, prompt, cancellation, options, false, onPreview, context)
+        }
+        if (context != null && (context.referenceImages.isNotEmpty() || context.previousImages.isNotEmpty())) {
+            val edited = runCatching { generateImageWithEdits(config, model, prompt, context, cancellation, options, streaming, onPreview) }.getOrNull()
             if (edited != null) return edited
-            // edits 不可用（端点 404/405/415 或网络层拒绝）→ 回落 generations，把上轮 prompt 织进文本
+            if (context.referenceImages.isNotEmpty()) {
+                return ImageGenResult(error = tr("图片端点不支持上传参考图"))
+            }
+            // edits 不可用时回落到上轮提示词，显式上传的参考图不能静默丢弃。
             val combined = buildString {
                 append(tr("上一次生成请求："))
                 append(context.previousPrompt.trim())
                 append(tr("。参考图即上一轮的生成结果。本次要求："))
                 append(prompt.trim())
             }
-            return generateImagePlain(config, model, combined, cancellation)
+            return generateImagePlain(config, model, combined, cancellation, options, streaming, onPreview)
         }
-        return generateImagePlain(config, model, prompt, cancellation)
+        return generateImagePlain(config, model, prompt, cancellation, options, streaming, onPreview)
+    }
+
+    internal fun imageRequestBody(
+        config: ProviderConfig,
+        model: String,
+        prompt: String,
+        context: ImageGenContext? = null,
+        options: ImageGenerationOptions? = null,
+        streaming: Boolean = false,
+    ): JSONObject {
+        val messages = buildList {
+            if (context != null && context.previousImages.isNotEmpty()) {
+                add(ChatRequestMessage("user", context.previousPrompt))
+                add(ChatRequestMessage("assistant", attachments = context.previousImages))
+            }
+            add(ChatRequestMessage("user", prompt, attachments = context?.referenceImages.orEmpty()))
+        }
+        return when (config.protocol) {
+            ProviderProtocol.GEMINI_INTERACTIONS -> GeminiInteractionsProtocol.requestBody(model, messages, null).apply {
+                if (options == null) put("response_modalities", JSONArray().put("IMAGE"))
+                else put("response_format", JSONObject().put("type", "image").put("image_size", options.resolution.label).apply {
+                    options.aspectRatio?.let { put("aspect_ratio", it.label) }
+                })
+            }
+            ProviderProtocol.GEMINI -> GeminiProtocol.requestBody(messages, null).put("generationConfig", JSONObject()
+                .put("responseModalities", JSONArray().put("TEXT").put("IMAGE")).apply {
+                    if (options != null) put("imageConfig", JSONObject().put("imageSize", options.resolution.label).apply {
+                        options.aspectRatio?.let { put("aspectRatio", it.label) }
+                    })
+                })
+            else -> JSONObject().put("model", model).put("prompt", prompt).put("n", 1).put("stream", streaming).apply {
+                if (streaming) put("partial_images", 3)
+                (options?.openAiFields() ?: mapOf("size" to "1024x1024")).forEach { (name, value) -> put(name, value) }
+            }
+        }
     }
 
     private fun generateImagePlain(
@@ -648,9 +744,15 @@ object ProviderApi {
         model: String,
         prompt: String,
         cancellation: ChatRequestCancellation?,
+        options: ImageGenerationOptions,
+        streaming: Boolean,
+        onPreview: (ImageBitmap) -> Unit,
+        context: ImageGenContext? = null,
     ): ImageGenResult {
         val connection = runCatching {
-            URL(imagesUrl(config.endpointUrl)).openConnection() as HttpURLConnection
+            val endpoint = if (config.protocol.isGoogleGemini) ProviderEndpoints.chatUrl(config, model, streaming = false)
+                else imagesUrl(config.endpointUrl)
+            URL(endpoint).openConnection() as HttpURLConnection
         }.getOrElse { return ImageGenResult(error = tr("端点 URL 无效")) }
         cancellation?.attach(connection)
 
@@ -661,29 +763,32 @@ object ProviderApi {
             connection.readTimeout = 300_000
             connection.doOutput = true
             connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
-            connection.setRequestProperty("Accept", "application/json")
+            connection.setRequestProperty("Accept", if (streaming) "text/event-stream, application/json" else "application/json")
             applyAuth(connection, config)
             connection.outputStream.use { output ->
                 if (cancellation?.isCancelled() == true) return ImageGenResult(error = tr("图片生成已停止"))
                 output.write(
-                    JSONObject()
-                        .put("model", model)
-                        .put("prompt", prompt)
-                        .put("n", 1)
-                        .put("size", "1024x1024")
-                        .toString()
-                        .toByteArray(Charsets.UTF_8)
+                    imageRequestBody(config, model, prompt, context, options, streaming).toString().toByteArray(Charsets.UTF_8),
                 )
             }
             val status = connection.responseCode
             if (cancellation?.isCancelled() == true) return ImageGenResult(error = tr("图片生成已停止"))
+            if (status in 200..299 && connection.contentType.orEmpty().contains("text/event-stream", ignoreCase = true)) {
+                return readImageStream(connection, config, cancellation, onPreview)
+            }
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
             val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
             if (cancellation?.isCancelled() == true) return ImageGenResult(error = tr("图片生成已停止"))
             if (status !in 200..299) {
                 ImageGenResult(error = apiError(body).ifBlank { tr("图片生成失败（HTTP %s）").format(status) })
             } else {
-                parseImageResponse(body, config, cancellation)
+                if (config.protocol.isGoogleGemini) {
+                    val parsed = if (config.protocol == ProviderProtocol.GEMINI_INTERACTIONS) GeminiInteractionsProtocol.parseResponse(body)
+                        else GeminiProtocol.parse(body)
+                    val image = parsed?.attachments?.firstOrNull { it.isImage }
+                    if (image != null) ImageGenResult(attachment = image)
+                    else ImageGenResult(error = parsed?.error ?: tr("图片端点没有返回图片"))
+                } else parseImageResponse(body, config, cancellation)
                     ?: ImageGenResult(error = tr("图片端点没有返回图片"))
             }
         } catch (error: Exception) {
@@ -702,6 +807,9 @@ object ProviderApi {
         prompt: String,
         context: ImageGenContext,
         cancellation: ChatRequestCancellation?,
+        options: ImageGenerationOptions,
+        streaming: Boolean,
+        onPreview: (ImageBitmap) -> Unit,
     ): ImageGenResult? {
         val connection = runCatching {
             URL(imagesEditsUrl(config.endpointUrl)).openConnection() as HttpURLConnection
@@ -715,7 +823,7 @@ object ProviderApi {
             connection.readTimeout = 300_000
             connection.doOutput = true
             connection.setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
-            connection.setRequestProperty("Accept", "application/json")
+            connection.setRequestProperty("Accept", if (streaming) "text/event-stream, application/json" else "application/json")
             applyAuth(connection, config)
             DataOutputStream(connection.outputStream).use { output ->
                 if (cancellation?.isCancelled() == true) return ImageGenResult(error = tr("图片生成已停止"))
@@ -728,8 +836,10 @@ object ProviderApi {
                 field("model", model)
                 field("prompt", prompt)
                 field("n", "1")
-                field("size", "1024x1024")
-                context.previousImages.forEach { image ->
+                field("stream", streaming.toString())
+                if (streaming) field("partial_images", "3")
+                options.openAiFields().forEach { (key, value) -> field(key, value) }
+                (context.referenceImages + context.previousImages).distinctBy { it.filePath }.forEach { image ->
                     val file = File(image.filePath)
                     if (!file.exists()) return@forEach
                     output.writeBytes("--$boundary\r\n")
@@ -737,13 +847,16 @@ object ProviderApi {
                         "Content-Disposition: form-data; name=\"image[]\"; filename=\"${image.name.ifBlank { "previous.png" }}\"\r\n",
                     )
                     output.writeBytes("Content-Type: ${image.mimeType.ifBlank { "image/png" }}\r\n\r\n")
-                    output.write(file.readBytes())
+                    file.inputStream().use { it.copyTo(output) }
                     output.writeBytes("\r\n")
                 }
                 output.writeBytes("--$boundary--\r\n")
             }
             val status = connection.responseCode
             if (cancellation?.isCancelled() == true) return ImageGenResult(error = tr("图片生成已停止"))
+            if (status in 200..299 && connection.contentType.orEmpty().contains("text/event-stream", ignoreCase = true)) {
+                return readImageStream(connection, config, cancellation, onPreview)
+            }
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
             val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
             if (cancellation?.isCancelled() == true) return ImageGenResult(error = tr("图片生成已停止"))
@@ -777,6 +890,38 @@ object ProviderApi {
             else -> clean
         }.trimEnd('/')
         return "$base/images/generations"
+    }
+
+    private fun readImageStream(
+        connection: HttpURLConnection,
+        config: ProviderConfig,
+        cancellation: ChatRequestCancellation?,
+        onPreview: (ImageBitmap) -> Unit,
+    ): ImageGenResult {
+        var finished: ImageGenResult? = null
+        connection.inputStream.bufferedReader().use { reader ->
+            readImageSse(reader, { cancellation?.isCancelled() == true }) { payload, event ->
+                if (payload == "[DONE]") return@readImageSse true
+                val item = runCatching { JSONObject(payload) }.getOrNull() ?: return@readImageSse false
+                val type = item.optString("type").ifBlank { event }
+                when {
+                    item.has("error") -> finished = ImageGenResult(error = apiError(payload).ifBlank { tr("图片生成失败") })
+                    type.endsWith(".partial_image") -> {
+                        runCatching {
+                            val bytes = Base64.getDecoder().decode(item.optString("b64_json"))
+                            org.jetbrains.skia.Image.makeFromEncoded(bytes).use { it.toComposeImageBitmap() }
+                        }.getOrNull()?.let(onPreview)
+                    }
+                    type.endsWith(".completed") -> {
+                        finished = parseImageResponse(JSONObject().put("data", JSONArray().put(item)).toString(), config, cancellation)
+                            ?: ImageGenResult(error = tr("图片端点没有返回图片"))
+                    }
+                }
+                finished != null
+            }
+        }
+        return if (cancellation?.isCancelled() == true) ImageGenResult(error = tr("图片生成已停止"))
+            else finished ?: ImageGenResult(error = tr("图片端点没有返回图片"))
     }
 
     private fun parseImageResponse(

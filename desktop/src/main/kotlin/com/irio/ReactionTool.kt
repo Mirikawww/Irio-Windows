@@ -25,7 +25,7 @@ internal object ReactionTool {
             .put("required", JSONArray().put("message_id").put("emoji"))
             .put("additionalProperties", false)
         return when (protocol) {
-            ProviderProtocol.CHAT_COMPLETIONS -> JSONObject().put("type", "function").put(
+            ProviderProtocol.CHAT_COMPLETIONS, ProviderProtocol.MINIMAX_VIDEO -> JSONObject().put("type", "function").put(
                 "function", JSONObject().put("name", NAME).put("description", DESCRIPTION).put("parameters", parameters),
             )
             ProviderProtocol.RESPONSES -> JSONObject().put("type", "function").put("name", NAME)
@@ -44,22 +44,22 @@ internal class ReactionToolProvider : ToolProvider {
     override fun handles(name: String): Boolean = name == ReactionTool.NAME
 
     override suspend fun execute(call: ChatToolCall, context: ToolExecutionContext): ToolExecutionResult {
-        if (context.cancellation.isCancelled()) return ToolExecutionResult("Reaction cancelled")
+        if (context.cancellation.isCancelled()) return ToolExecutionResult("Reaction cancelled", outcome = ToolOutcome.STOPPED)
         val args = runCatching { JSONObject(call.arguments) }.getOrNull()
-            ?: return ToolExecutionResult("Invalid reaction arguments")
+            ?: return ToolExecutionResult("Invalid reaction arguments", outcome = ToolOutcome.FAILED)
         val rawId = args.opt("message_id") as? String
-            ?: return ToolExecutionResult("message_id must be the exact user message id string")
+            ?: return ToolExecutionResult("message_id must be the exact user message id string", outcome = ToolOutcome.FAILED)
         val messageId = rawId.takeIf { it.matches(Regex("[1-9][0-9]*")) }?.toLongOrNull()
-            ?: return ToolExecutionResult("Invalid message_id")
+            ?: return ToolExecutionResult("Invalid message_id", outcome = ToolOutcome.FAILED)
         if (context.history.none { it.role == "user" && it.reactionTargetId == messageId }) {
-            return ToolExecutionResult("Reaction target is not a user message in this conversation")
+            return ToolExecutionResult("Reaction target is not a user message in this conversation", outcome = ToolOutcome.FAILED)
         }
         val rawEmoji = args.opt("emoji") as? String
-            ?: return ToolExecutionResult("emoji must be one emoji string, or empty to remove")
+            ?: return ToolExecutionResult("emoji must be one emoji string, or empty to remove", outcome = ToolOutcome.FAILED)
         val emoji = if (rawEmoji.isEmpty()) "" else ReactionEmojiCatalog.normalize(rawEmoji)
-            ?: return ToolExecutionResult("Only one standard emoji is allowed")
+            ?: return ToolExecutionResult("Only one standard emoji is allowed", outcome = ToolOutcome.FAILED)
         if (context.cancellation.isCancelled() || !context.onReaction(messageId, emoji)) {
-            return ToolExecutionResult("Reaction target is no longer available")
+            return ToolExecutionResult("Reaction target is no longer available", outcome = if (context.cancellation.isCancelled()) ToolOutcome.STOPPED else ToolOutcome.FAILED)
         }
         // Deliberately no toolActive/searching/ProcessEvent updates: reactions are silent UI metadata.
         return ToolExecutionResult(JSONObject().put("message_id", rawId).put("emoji", emoji).toString())

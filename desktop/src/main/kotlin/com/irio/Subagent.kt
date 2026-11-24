@@ -102,6 +102,8 @@ internal fun subagentProcessJson(events: List<ProcessEvent>): JSONArray = JSONAr
                 if (event.webDomain.isNotBlank()) put("webDomain", event.webDomain)
                 if (event.displayText.isNotEmpty()) put("displayText", event.displayText)
                 if (event.bubbleColor.isNotEmpty()) put("bubbleColor", event.bubbleColor)
+                event.toolOutcome?.let { put("toolOutcome", it.name) }
+                if (event.toolArguments.isNotBlank()) put("toolArguments", event.toolArguments)
             },
         )
     }
@@ -144,7 +146,7 @@ internal class SubagentTurn {
             changed = true
         }
         if (update.searching == false) {
-            tracker.onSearchFinished(update.searchPagesDelta, update.searchContent)
+            tracker.onSearchFinished(update.searchPagesDelta, update.searchContent, update.toolOutcome)
             changed = true
         }
         if (update.toolActive == true) {
@@ -159,12 +161,20 @@ internal class SubagentTurn {
             if (update.toolName == ImageGenTool.NAME && update.toolContent == ImageGenTool.STATUS_OK) {
                 tracker.dropLiveTool()
             } else {
-                tracker.onToolFinished(update.toolContent)
+                tracker.onToolFinished(update.toolContent, update.toolOutcome)
             }
             changed = true
         }
         if (update.coloredBubbles.isNotEmpty()) {
             tracker.onColoredBubbles(update.coloredBubbles)
+            changed = true
+        }
+        if (update.displayedImages.isNotBlank()) {
+            tracker.onSearchImages(update.displayedImages)
+            changed = true
+        }
+        update.displayedMermaid?.let {
+            tracker.onMermaid(it)
             changed = true
         }
         if (update.done) {
@@ -230,7 +240,7 @@ internal object SubagentTools {
 
     fun schema(protocol: ProviderProtocol, name: String, description: String, parameters: JSONObject): JSONObject =
         when (protocol) {
-            ProviderProtocol.CHAT_COMPLETIONS -> JSONObject()
+            ProviderProtocol.CHAT_COMPLETIONS, ProviderProtocol.MINIMAX_VIDEO -> JSONObject()
                 .put("type", "function")
                 .put("function", JSONObject().put("name", name).put("description", description).put("parameters", parameters))
             ProviderProtocol.RESPONSES -> JSONObject()
@@ -268,7 +278,7 @@ internal object SubagentTools {
 }
 
 internal fun ToolRegistry.withoutSubagents(): ToolRegistry =
-    ToolRegistry(providers().filter { it.id != SubagentToolProvider.ID }, smartToolHints = smartToolHints)
+    ToolRegistry(providers().filter { it.id != SubagentToolProvider.ID }, smartToolHints = smartToolHints, preferences = preferences)
 
 internal class SubagentToolProvider : ToolProvider {
     override val id: String = ID

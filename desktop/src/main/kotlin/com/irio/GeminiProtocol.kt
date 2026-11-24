@@ -32,8 +32,9 @@ internal object GeminiProtocol {
                 else -> {
                     if (message.text.isNotBlank()) parts.put(JSONObject().put("text", ChatApi.stampMessageText(message.text, message.createdAt, message.role == "user")))
                     message.attachments.forEach { attachment ->
-                        parts.put(JSONObject().put("inlineData", JSONObject().put("mimeType", attachment.mimeType)
-                            .put("data", java.util.Base64.getEncoder().encodeToString(attachment.bytes()))))
+                        val prepared = attachment.prepareImageUpload()
+                        parts.put(JSONObject().put("inlineData", JSONObject().put("mimeType", prepared.mime)
+                            .put("data", java.util.Base64.getEncoder().encodeToString(prepared.bytes))))
                     }
                     if (parts.length() == 0) parts.put(JSONObject().put("text", ""))
                 }

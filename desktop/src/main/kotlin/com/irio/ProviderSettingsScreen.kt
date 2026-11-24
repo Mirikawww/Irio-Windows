@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldBuffer
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -244,6 +245,7 @@ internal fun ProviderField(
     mask: Boolean = false,
     readOnly: Boolean = false,
     trailingSpace: Boolean = true,
+    multiline: Boolean = false,
 ) {
     TextField(
         state = state,
@@ -265,6 +267,7 @@ internal fun ProviderField(
             keyboardType = keyboardType,
             imeAction = ImeAction.Next
         ),
+        lineLimits = if (multiline) TextFieldLineLimits.MultiLine(3, 8) else TextFieldLineLimits.SingleLine,
         outputTransformation = if (mask) PasswordMask else null,
     )
     if (trailingSpace) Spacer(Modifier.height(12.dp))
