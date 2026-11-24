@@ -16,4 +16,5 @@ body {
 
 main {
   min-height: 100dvh;
+  background: Canvas;
 }
