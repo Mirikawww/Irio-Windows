@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "Irio Windows · Tauri",
+        "title": "Irio Windows",
         "width": 800,
         "height": 600
       }
