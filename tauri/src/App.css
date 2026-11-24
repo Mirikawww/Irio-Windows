@@ -1,3 +1,8 @@
+/* Suppress boundary effects and scroll chaining across the app. */
+* {
+  overscroll-behavior: none;
+}
+
 :root {
   color-scheme: light dark;
   font-family: system-ui, sans-serif;
