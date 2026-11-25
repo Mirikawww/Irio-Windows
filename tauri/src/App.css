@@ -32,10 +32,17 @@ body {
   background: transparent;
 }
 
-.sidebar-avatar {
+.sidebar-profile {
   position: absolute;
-  inset-inline-start: 12px;
+  inset-inline: 12px;
   inset-block-end: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sidebar-avatar {
+  flex: none;
   display: grid;
   place-items: center;
   inline-size: 28px;
@@ -43,6 +50,14 @@ body {
   overflow: hidden;
   border-radius: 50%;
   background: Canvas;
+}
+
+.sidebar-profile-name {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
 }
 
 .sidebar-avatar img {

@@ -1,10 +1,7 @@
-#[tauri::command]
-fn profile_avatar() -> Option<String> {
-    use base64::{Engine as _, engine::general_purpose::STANDARD};
-    use std::{fs::File, io::Read, path::PathBuf};
+use std::path::PathBuf;
 
-    const MAX_BYTES: usize = 2 * 1024 * 1024;
-    let root = std::env::var("IRIO_HOME")
+fn profile_dir() -> Option<PathBuf> {
+    std::env::var("IRIO_HOME")
         .ok()
         .map(|value| value.trim().to_owned())
         .filter(|value| !value.is_empty())
@@ -17,8 +14,25 @@ fn profile_avatar() -> Option<String> {
                 .map(PathBuf::from)
                 .or_else(|| std::env::home_dir().map(|home| home.join("AppData/Roaming")))?;
             Some(roaming.join("Irio"))
-        })?;
-    let file = File::open(root.join("profile/avatar.png")).ok()?;
+        })
+        .map(|root| root.join("profile"))
+}
+
+#[tauri::command]
+fn profile_name() -> Option<String> {
+    let file = std::fs::File::open(profile_dir()?.join("settings.json")).ok()?;
+    let settings: serde_json::Value = serde_json::from_reader(file).ok()?;
+    let name = settings.get("display_name")?.as_str()?.trim();
+    (!name.is_empty()).then(|| name.to_owned())
+}
+
+#[tauri::command]
+fn profile_avatar() -> Option<String> {
+    use base64::{Engine as _, engine::general_purpose::STANDARD};
+    use std::{fs::File, io::Read};
+
+    const MAX_BYTES: usize = 2 * 1024 * 1024;
+    let file = File::open(profile_dir()?.join("avatar.png")).ok()?;
     let mut bytes = Vec::new();
     file.take((MAX_BYTES + 1) as u64)
         .read_to_end(&mut bytes)
@@ -66,7 +80,11 @@ pub fn run() {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![desktop_version, profile_avatar])
+        .invoke_handler(tauri::generate_handler![
+            desktop_version,
+            profile_avatar,
+            profile_name
+        ])
         .run(tauri::generate_context!())
         .expect("failed to start Irio Windows");
 }

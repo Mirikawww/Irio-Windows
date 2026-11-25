@@ -7,6 +7,7 @@ import "./App.css";
 function App() {
   const [collapsed, setCollapsed] = useState(false);
   const [avatar, setAvatar] = useState<string | null>(null);
+  const [profileName, setProfileName] = useState("用户");
   const [resizing, setResizing] = useState(false);
   const [toggleVisible, setToggleVisible] = useState(false);
   const hideTimer = useRef<number | undefined>(undefined);
@@ -32,17 +33,21 @@ function App() {
     if (!isTauri()) return;
 
     let active = true;
-    const refreshAvatar = () => {
+    const refreshProfile = () => {
       void invoke<string | null>("profile_avatar").then(
         (source) => { if (active) setAvatar(source); },
         () => { if (active) setAvatar(null); },
       );
+      void invoke<string | null>("profile_name").then(
+        (name) => { if (active) setProfileName(name ?? "用户"); },
+        () => { if (active) setProfileName("用户"); },
+      );
     };
-    refreshAvatar();
-    window.addEventListener("focus", refreshAvatar);
+    refreshProfile();
+    window.addEventListener("focus", refreshProfile);
     return () => {
       active = false;
-      window.removeEventListener("focus", refreshAvatar);
+      window.removeEventListener("focus", refreshProfile);
     };
   }, []);
 
@@ -137,14 +142,17 @@ function App() {
       onPointerLeave={resetToggleOffset}
     >
       <div className="sidebar-background" id="sidebar-background" aria-hidden={collapsed}>
-        <div className="sidebar-avatar">
-          {avatar ? (
-            <img src={avatar} alt="用户头像" onError={() => setAvatar(null)} />
-          ) : (
-            <span role="img" aria-label="默认用户头像">
-              <UserRound size={16} aria-hidden="true" />
-            </span>
-          )}
+        <div className="sidebar-profile">
+          <div className="sidebar-avatar">
+            {avatar ? (
+              <img src={avatar} alt="用户头像" onError={() => setAvatar(null)} />
+            ) : (
+              <span role="img" aria-label="默认用户头像">
+                <UserRound size={16} aria-hidden="true" />
+              </span>
+            )}
+          </div>
+          <span className="sidebar-profile-name" title={profileName}>{profileName}</span>
         </div>
       </div>
       <main />
