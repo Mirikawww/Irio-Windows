@@ -46,6 +46,10 @@ body {
   padding-block: 4px;
 }
 
+.sidebar-profile[hidden] {
+  display: none;
+}
+
 .sidebar-avatar {
   flex: none;
   display: grid;

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
+import { flushSync } from "react-dom";
 import { ArrowLeft, ChevronLeft, ChevronRight, Settings, UserRound } from "lucide-react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import "./App.css";
@@ -148,8 +149,9 @@ function App() {
         <button
           className="icon-button sidebar-back"
           type="button"
+          autoFocus
           onClick={() => {
-            setSettingsOpen(false);
+            flushSync(() => setSettingsOpen(false));
             const focusTarget = collapsed ? toggleRef : settingsButton;
             focusTarget.current?.focus();
           }}
@@ -159,7 +161,7 @@ function App() {
         </button>
       )}
       <div className="sidebar-background" id="sidebar-background" inert={collapsed}>
-        <div className="sidebar-profile">
+        <div className="sidebar-profile" hidden={settingsOpen}>
           <div className="sidebar-avatar">
             {avatar ? (
               <img src={avatar} alt="用户头像" onError={() => setAvatar(null)} />
@@ -176,9 +178,8 @@ function App() {
             type="button"
             aria-label="设置"
             aria-controls="main-content"
-            aria-pressed={settingsOpen}
             title="设置"
-            onClick={() => setSettingsOpen((open) => !open)}
+            onClick={() => setSettingsOpen(true)}
           >
             <Settings size={18} aria-hidden="true" />
           </button>
