@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { KeyboardEvent, PointerEvent } from "react";
+import type { FormEvent, KeyboardEvent, PointerEvent } from "react";
 import { flushSync } from "react-dom";
 import { ArrowLeft, ArrowUp, ChevronLeft, ChevronRight, Settings, UserRound } from "lucide-react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
@@ -9,6 +9,9 @@ function App() {
   const [collapsed, setCollapsed] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [draft, setDraft] = useState("");
+  const [messages, setMessages] = useState<string[]>([]);
+  const messageList = useRef<HTMLDivElement>(null);
+  const draftInput = useRef<HTMLInputElement>(null);
   const settingsButton = useRef<HTMLButtonElement>(null);
   const [avatar, setAvatar] = useState<string | null>(null);
   const [profileName, setProfileName] = useState("用户");
@@ -23,6 +26,20 @@ function App() {
   const minWidth = Math.min(144, maxWidth);
   const clampWidth = (width: number) => Math.max(minWidth, Math.min(maxWidth, Math.round(width)));
   const sidebarWidth = collapsed ? 0 : clampWidth(preferredWidth);
+
+  useEffect(() => {
+    const list = messageList.current;
+    if (list) list.scrollTop = list.scrollHeight;
+  }, [messages, settingsOpen]);
+
+  function sendMessage(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const text = draft.trim();
+    if (!text) return;
+    setMessages((previous) => [...previous, text]);
+    setDraft("");
+    draftInput.current?.focus();
+  }
 
   useEffect(() => {
     const updateWidth = () => setWindowWidth(window.innerWidth);
@@ -210,18 +227,29 @@ function App() {
             </header>
           </section>
         ) : (
-          <div className="home-composer">
-            <input
-              type="text"
-              aria-label="消息内容"
-              placeholder="输入消息…"
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-            />
-            <button className="icon-button composer-send" type="button" aria-label="发送" title="发送" disabled={!draft.trim()}>
-              <ArrowUp size={18} aria-hidden="true" />
-            </button>
-          </div>
+          <>
+            <div className="home-messages" ref={messageList} role="log" aria-label="消息">
+              {messages.map((text, index) => (
+                <p className="user-bubble" key={index}>{text}</p>
+              ))}
+            </div>
+            <form className="home-composer" onSubmit={sendMessage}>
+              <input
+                ref={draftInput}
+                type="text"
+                aria-label="消息内容"
+                placeholder="输入消息…"
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && event.nativeEvent.isComposing) event.preventDefault();
+                }}
+              />
+              <button className="icon-button composer-send" type="submit" aria-label="发送" title="发送" disabled={!draft.trim()}>
+                <ArrowUp size={18} aria-hidden="true" />
+              </button>
+            </form>
+          </>
         )}
       </main>
       <div
