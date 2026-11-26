@@ -208,6 +208,7 @@ main {
 }
 
 .icon-button.composer-send {
+  align-self: flex-end;
   inline-size: var(--composer-button-size);
   block-size: var(--composer-button-size);
   border-radius: 50%;
