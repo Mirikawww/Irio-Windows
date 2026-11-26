@@ -251,7 +251,7 @@ function App() {
               <textarea
                 ref={draftInput}
                 rows={Math.min(10, draft.split("\n").length)}
-                wrap="off"
+                wrap="soft"
                 aria-label="消息内容"
                 placeholder="输入消息…"
                 value={draft}
