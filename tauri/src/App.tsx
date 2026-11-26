@@ -11,7 +11,7 @@ function App() {
   const [draft, setDraft] = useState("");
   const [messages, setMessages] = useState<string[]>([]);
   const messageList = useRef<HTMLDivElement>(null);
-  const draftInput = useRef<HTMLInputElement>(null);
+  const draftInput = useRef<HTMLTextAreaElement>(null);
   const settingsButton = useRef<HTMLButtonElement>(null);
   const [avatar, setAvatar] = useState<string | null>(null);
   const [profileName, setProfileName] = useState("用户");
@@ -31,6 +31,20 @@ function App() {
     const list = messageList.current;
     if (list) list.scrollTop = list.scrollHeight;
   }, [messages, settingsOpen]);
+
+  useEffect(() => {
+    const composer = draftInput.current?.form;
+    const list = messageList.current;
+    if (!composer || !list) return;
+
+    const observer = new ResizeObserver(() => {
+      const atBottom = list.scrollHeight - list.clientHeight - list.scrollTop <= 1;
+      list.style.setProperty("--composer-height", `${composer.offsetHeight}px`);
+      if (atBottom) list.scrollTop = list.scrollHeight;
+    });
+    observer.observe(composer);
+    return () => observer.disconnect();
+  }, [settingsOpen]);
 
   function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -234,15 +248,18 @@ function App() {
               ))}
             </div>
             <form className="home-composer" onSubmit={sendMessage}>
-              <input
+              <textarea
                 ref={draftInput}
-                type="text"
+                rows={Math.min(10, draft.split("\n").length)}
+                wrap="off"
                 aria-label="消息内容"
                 placeholder="输入消息…"
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
                 onKeyDown={(event) => {
-                  if (event.key === "Enter" && event.nativeEvent.isComposing) event.preventDefault();
+                  if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+                  event.preventDefault();
+                  event.currentTarget.form?.requestSubmit();
                 }}
               />
               <button className="icon-button composer-send" type="submit" aria-label="发送" title="发送" disabled={!draft.trim()}>
