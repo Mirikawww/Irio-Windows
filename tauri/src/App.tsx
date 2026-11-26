@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 import { flushSync } from "react-dom";
 import { ArrowLeft, ChevronLeft, ChevronRight, Settings, UserRound } from "lucide-react";
@@ -54,11 +54,32 @@ function App() {
     };
   }, []);
 
-  function resetToggleOffset() {
+  const resetToggleOffset = useCallback(() => {
     const toggle = toggleRef.current;
     toggle?.style.removeProperty("--pointer-x");
     toggle?.style.removeProperty("--pointer-y");
-  }
+  }, []);
+
+  const toggleSidebar = useCallback(() => {
+    resetToggleOffset();
+    setCollapsed((value) => !value);
+  }, [resetToggleOffset]);
+
+  useEffect(() => {
+    function handleSidebarShortcut(event: globalThis.KeyboardEvent) {
+      if (
+        event.defaultPrevented || event.isComposing || !event.ctrlKey ||
+        event.altKey || event.metaKey || event.shiftKey || event.key.toLowerCase() !== "b"
+      ) return;
+
+      event.preventDefault();
+      if (event.repeat) return;
+      toggleSidebar();
+    }
+
+    window.addEventListener("keydown", handleSidebarShortcut);
+    return () => window.removeEventListener("keydown", handleSidebarShortcut);
+  }, [toggleSidebar]);
 
   function followPointer(event: PointerEvent<HTMLDivElement>) {
     const toggle = toggleRef.current;
@@ -127,11 +148,6 @@ function App() {
   function delayToggleHide() {
     window.clearTimeout(hideTimer.current);
     hideTimer.current = window.setTimeout(() => setToggleVisible(false), 250);
-  }
-
-  function toggleSidebar() {
-    resetToggleOffset();
-    setCollapsed((value) => !value);
   }
 
   const ToggleIcon = collapsed ? ChevronRight : ChevronLeft;
@@ -222,6 +238,7 @@ function App() {
           type="button"
           className="sidebar-toggle"
           aria-label={collapsed ? "展开侧边栏" : "收起侧边栏"}
+          aria-keyshortcuts="Control+B"
           aria-expanded={!collapsed}
           aria-controls="sidebar-background"
           onClick={toggleSidebar}
