@@ -4,6 +4,8 @@ import { flushSync } from "react-dom";
 import { ArrowLeft, ArrowUp, ChevronLeft, ChevronRight, Settings, UserRound } from "lucide-react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import Markdown from "react-markdown";
+import type { MDXEditorMethods } from "@mdxeditor/editor";
+import { ComposerEditor } from "./ComposerEditor";
 import "./App.css";
 
 function App() {
@@ -12,7 +14,8 @@ function App() {
   const [draft, setDraft] = useState("");
   const [messages, setMessages] = useState<string[]>([]);
   const messageList = useRef<HTMLDivElement>(null);
-  const draftInput = useRef<HTMLTextAreaElement>(null);
+  const draftEditor = useRef<MDXEditorMethods>(null);
+  const composerForm = useRef<HTMLFormElement>(null);
   const settingsButton = useRef<HTMLButtonElement>(null);
   const [avatar, setAvatar] = useState<string | null>(null);
   const [profileName, setProfileName] = useState("用户");
@@ -34,7 +37,7 @@ function App() {
   }, [messages, settingsOpen]);
 
   useEffect(() => {
-    const composer = draftInput.current?.form;
+    const composer = composerForm.current;
     const list = messageList.current;
     if (!composer || !list) return;
 
@@ -49,11 +52,12 @@ function App() {
 
   function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const text = draft.trim();
+    const text = draftEditor.current?.getMarkdown().trim() ?? "";
     if (!text) return;
     setMessages((previous) => [...previous, text]);
     setDraft("");
-    draftInput.current?.focus();
+    draftEditor.current?.setMarkdown("");
+    draftEditor.current?.focus();
   }
 
   useEffect(() => {
@@ -106,12 +110,13 @@ function App() {
       ) return;
 
       event.preventDefault();
+      event.stopPropagation();
       if (event.repeat) return;
       toggleSidebar();
     }
 
-    window.addEventListener("keydown", handleSidebarShortcut);
-    return () => window.removeEventListener("keydown", handleSidebarShortcut);
+    window.addEventListener("keydown", handleSidebarShortcut, true);
+    return () => window.removeEventListener("keydown", handleSidebarShortcut, true);
   }, [toggleSidebar]);
 
   function followPointer(event: PointerEvent<HTMLDivElement>) {
@@ -250,21 +255,19 @@ function App() {
                 </div>
               ))}
             </div>
-            <form className="home-composer" onSubmit={sendMessage}>
-              <textarea
-                ref={draftInput}
-                rows={Math.min(10, draft.split("\n").length)}
-                wrap="soft"
-                aria-label="消息内容"
-                placeholder="输入消息…"
-                value={draft}
-                onChange={(event) => setDraft(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
-                  event.preventDefault();
-                  event.currentTarget.form?.requestSubmit();
-                }}
-              />
+            <form
+              ref={composerForm}
+              className="home-composer"
+              onSubmit={sendMessage}
+              onKeyDownCapture={(event) => {
+                if (!(event.target instanceof HTMLElement) || !event.target.matches(".composer-editable[contenteditable]")) return;
+                if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+                event.preventDefault();
+                event.stopPropagation();
+                if (!event.repeat) event.currentTarget.requestSubmit();
+              }}
+            >
+              <ComposerEditor editorRef={draftEditor} markdown={draft} onChange={setDraft} />
               <button className="icon-button composer-send" type="submit" aria-label="发送" title="发送" disabled={!draft.trim()}>
                 <ArrowUp size={18} aria-hidden="true" />
               </button>
