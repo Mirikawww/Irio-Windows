@@ -29,7 +29,13 @@
     "active": true,
     "publisher": "Mirikawww",
     "copyright": "© 2026 Mirikawww",
-    "targets": "all",
+    "targets": ["msi"],
+    "windows": {
+      "wix": {
+        "fragmentPaths": ["windows/minimum-os.wxs"],
+        "featureRefs": ["MinimumWindowsVersion"]
+      }
+    },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

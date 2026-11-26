@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Fragment>
+    <!-- MSI can report VersionNT=603 on Windows 10. Read the actual OS build. -->
+    <Property Id="IRIO_WINDOWS_BUILD" Secure="yes">
+      <RegistrySearch Id="WindowsBuildNumber" Root="HKLM"
+                      Key="SOFTWARE\Microsoft\Windows NT\CurrentVersion"
+                      Name="CurrentBuildNumber" Type="raw" Win64="yes" />
+    </Property>
+    <Condition Message="Irio Windows requires Windows 10 or later.">
+      Installed OR IRIO_WINDOWS_BUILD &gt;= 10240
+    </Condition>
+    <!-- Reference this fragment from Tauri without adding an installable feature. -->
+    <Feature Id="MinimumWindowsVersion" Level="0" Display="hidden" />
+  </Fragment>
+</Wix>
