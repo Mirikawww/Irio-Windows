@@ -147,6 +147,16 @@ main {
   color: inherit;
 }
 
+.window-layout[data-sidebar-collapsed="true"] > .sidebar-back {
+  border: 1px solid color-mix(in srgb, CanvasText 25%, transparent);
+  border-radius: 999px;
+  background: Canvas;
+}
+
+.window-layout[data-sidebar-collapsed="true"] > .sidebar-back:hover {
+  background: color-mix(in srgb, CanvasText 10%, Canvas);
+}
+
 .sidebar-back > svg {
   justify-self: start;
   /* Align the stroke center with the visible text. */
