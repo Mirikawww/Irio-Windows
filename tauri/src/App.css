@@ -90,6 +90,12 @@ body {
 
 .sidebar-settings {
   margin-inline-start: auto;
+  border-radius: 50%;
+}
+
+.sidebar-settings:hover {
+  background: color-mix(in srgb, CanvasText 10%, transparent);
+  color: inherit;
 }
 
 .sidebar-avatar img {
