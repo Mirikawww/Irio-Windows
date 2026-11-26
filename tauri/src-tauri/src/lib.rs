@@ -58,6 +58,26 @@ pub fn run() {
                 let window = _app
                     .get_webview_window("main")
                     .ok_or("main webview window is missing")?;
+
+                use windows::Win32::Graphics::Dwm::{
+                    DWMWA_BORDER_COLOR, DWMWA_COLOR_NONE, DwmSetWindowAttribute,
+                };
+
+                // Suppress the native outline around the transparent Mica surface.
+                let hwnd = window.hwnd()?;
+                let border_color = DWMWA_COLOR_NONE;
+                // SAFETY: hwnd belongs to the live main window and the attribute takes a COLORREF.
+                if let Err(error) = unsafe {
+                    DwmSetWindowAttribute(
+                        hwnd,
+                        DWMWA_BORDER_COLOR,
+                        std::ptr::from_ref(&border_color).cast(),
+                        size_of::<u32>() as u32,
+                    )
+                } {
+                    eprintln!("failed to hide the native window border: {error}");
+                }
+
                 window.with_webview(|webview| {
                     // Tauri provides the controller on the WebView2 UI thread.
                     let result = unsafe {

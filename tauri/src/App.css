@@ -33,7 +33,7 @@ body {
 .sidebar-background {
   position: relative;
   overflow: clip;
-  background: transparent;
+  background: color-mix(in srgb, Canvas 1%, transparent);
 }
 
 .sidebar-profile {
