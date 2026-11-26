@@ -16,6 +16,9 @@ body {
 
 .window-layout {
   --content-corner-radius: 12px;
+  --settings-top-inset: 12px;
+  --sidebar-inset: 12px;
+  --sidebar-avatar-size: 28px;
   display: grid;
   position: relative;
   min-height: 100dvh;
@@ -34,7 +37,7 @@ body {
 
 .sidebar-profile {
   position: absolute;
-  inset-inline: 12px;
+  inset-inline: var(--sidebar-inset);
   inset-block-end: 12px;
   display: flex;
   align-items: center;
@@ -45,8 +48,8 @@ body {
   flex: none;
   display: grid;
   place-items: center;
-  inline-size: 28px;
-  block-size: 28px;
+  inline-size: var(--sidebar-avatar-size);
+  block-size: var(--sidebar-avatar-size);
   overflow: hidden;
   border-radius: 50%;
   background: Canvas;
@@ -58,6 +61,33 @@ body {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 13px;
+}
+
+.icon-button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 32px;
+  block-size: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.icon-button:hover {
+  color: color-mix(in srgb, CanvasText 72%, transparent);
+}
+
+.icon-button:focus-visible {
+  outline: 2px solid Highlight;
+  outline-offset: -2px;
+}
+
+.sidebar-settings {
+  margin-inline-start: auto;
 }
 
 .sidebar-avatar img {
@@ -76,6 +106,56 @@ main {
   background: Canvas;
   border-top-left-radius: var(--content-corner-radius);
   overflow: clip;
+}
+
+.sidebar-back {
+  position: absolute;
+  inset-block-start: var(--settings-top-inset);
+  inset-inline-start: var(--sidebar-inset);
+  z-index: 1;
+  grid-template-columns: var(--sidebar-avatar-size) auto;
+  gap: 8px;
+  inline-size: max-content;
+  padding-inline-start: var(--sidebar-inset);
+  padding-inline-end: 7px;
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.window-layout[data-sidebar-collapsed="false"] > .sidebar-back {
+  grid-column: 1 / 2;
+  inset-inline: var(--sidebar-inset);
+  inline-size: auto;
+  justify-content: start;
+}
+
+.sidebar-back:hover {
+  background: color-mix(in srgb, CanvasText 10%, transparent);
+  color: inherit;
+}
+
+.sidebar-back > svg {
+  justify-self: start;
+  /* Align the stroke center with the visible text. */
+  translate: 0 0.5px;
+}
+
+.settings-page {
+  inline-size: min(66%, 540px);
+  margin-inline: auto;
+  padding-block: var(--settings-top-inset) 24px;
+}
+
+.settings-page[data-sidebar-collapsed="true"] {
+  /* Keep the content clear of the back button at the window edge. */
+  inline-size: min(66%, 540px, 100% - 184px);
+}
+
+.settings-page h1 {
+  margin: 18px 0 0;
+  font-size: 28px;
+  font-weight: 500;
 }
 
 .sidebar-handle {

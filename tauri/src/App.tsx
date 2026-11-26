@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
-import { ChevronLeft, ChevronRight, UserRound } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Settings, UserRound } from "lucide-react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import "./App.css";
 
 function App() {
   const [collapsed, setCollapsed] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const settingsButton = useRef<HTMLButtonElement>(null);
   const [avatar, setAvatar] = useState<string | null>(null);
   const [profileName, setProfileName] = useState("用户");
   const [resizing, setResizing] = useState(false);
@@ -137,11 +139,26 @@ function App() {
     <div
       className="window-layout"
       data-resizing={resizing}
+      data-sidebar-collapsed={collapsed}
       style={{ gridTemplateColumns: `${sidebarWidth}px minmax(0, 1fr)` }}
       onPointerMove={followPointer}
       onPointerLeave={resetToggleOffset}
     >
-      <div className="sidebar-background" id="sidebar-background" aria-hidden={collapsed}>
+      {settingsOpen && (
+        <button
+          className="icon-button sidebar-back"
+          type="button"
+          onClick={() => {
+            setSettingsOpen(false);
+            const focusTarget = collapsed ? toggleRef : settingsButton;
+            focusTarget.current?.focus();
+          }}
+        >
+          <ArrowLeft size={18} aria-hidden="true" />
+          <span>返回</span>
+        </button>
+      )}
+      <div className="sidebar-background" id="sidebar-background" inert={collapsed}>
         <div className="sidebar-profile">
           <div className="sidebar-avatar">
             {avatar ? (
@@ -153,9 +170,29 @@ function App() {
             )}
           </div>
           <span className="sidebar-profile-name" title={profileName}>{profileName}</span>
+          <button
+            ref={settingsButton}
+            className="icon-button sidebar-settings"
+            type="button"
+            aria-label="设置"
+            aria-controls="main-content"
+            aria-pressed={settingsOpen}
+            title="设置"
+            onClick={() => setSettingsOpen((open) => !open)}
+          >
+            <Settings size={18} aria-hidden="true" />
+          </button>
         </div>
       </div>
-      <main />
+      <main id="main-content">
+        {settingsOpen && (
+          <section className="settings-page" data-sidebar-collapsed={collapsed} aria-labelledby="settings-title">
+            <header>
+              <h1 id="settings-title">设置</h1>
+            </header>
+          </section>
+        )}
+      </main>
       <div
         className="sidebar-handle"
         data-toggle-visible={toggleVisible}
