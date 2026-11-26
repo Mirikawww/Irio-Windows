@@ -128,6 +128,7 @@ main {
   grid-template-columns: var(--sidebar-avatar-size) auto;
   gap: 8px;
   inline-size: max-content;
+  min-inline-size: max-content;
   padding-inline: var(--sidebar-content-padding);
   font: inherit;
   font-size: 14px;
