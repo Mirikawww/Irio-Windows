@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 import { flushSync } from "react-dom";
-import { ArrowLeft, ChevronLeft, ChevronRight, Settings, UserRound } from "lucide-react";
+import { ArrowLeft, ArrowUp, ChevronLeft, ChevronRight, Settings, UserRound } from "lucide-react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import "./App.css";
 
 function App() {
   const [collapsed, setCollapsed] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [draft, setDraft] = useState("");
   const settingsButton = useRef<HTMLButtonElement>(null);
   const [avatar, setAvatar] = useState<string | null>(null);
   const [profileName, setProfileName] = useState("用户");
@@ -201,13 +202,26 @@ function App() {
           </button>
         </div>
       </div>
-      <main id="main-content">
-        {settingsOpen && (
+      <main id="main-content" className={settingsOpen ? undefined : "home-page"}>
+        {settingsOpen ? (
           <section className="settings-page" data-sidebar-collapsed={collapsed} aria-labelledby="settings-title">
             <header>
               <h1 id="settings-title">设置</h1>
             </header>
           </section>
+        ) : (
+          <div className="home-composer">
+            <input
+              type="text"
+              aria-label="消息内容"
+              placeholder="输入消息…"
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+            />
+            <button className="icon-button composer-send" type="button" aria-label="发送" title="发送" disabled={!draft.trim()}>
+              <ArrowUp size={18} aria-hidden="true" />
+            </button>
+          </div>
         )}
       </main>
       <div

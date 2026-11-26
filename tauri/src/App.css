@@ -120,6 +120,61 @@ main {
   overflow: clip;
 }
 
+.home-page {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 12px clamp(12px, 4vw, 28px) 20px;
+}
+
+.home-composer {
+  box-sizing: border-box;
+  inline-size: min(100%, 760px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 14px;
+  border: 1px solid color-mix(in srgb, CanvasText 18%, Canvas);
+  border-radius: 999px;
+  background: color-mix(in srgb, CanvasText 5%, Canvas);
+}
+
+.home-composer:focus-within {
+  border-color: color-mix(in srgb, CanvasText 45%, Canvas);
+}
+
+.home-composer input {
+  flex: 1;
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+}
+
+.home-composer input::placeholder {
+  color: color-mix(in srgb, CanvasText 64%, Canvas);
+}
+
+.icon-button.composer-send {
+  border-radius: 50%;
+  background: CanvasText;
+  color: Canvas;
+}
+
+.icon-button.composer-send:hover:not(:disabled) {
+  background: color-mix(in srgb, CanvasText 85%, Canvas);
+}
+
+.icon-button.composer-send:disabled {
+  cursor: default;
+  background: color-mix(in srgb, CanvasText 10%, Canvas);
+  color: color-mix(in srgb, CanvasText 48%, Canvas);
+}
+
 .sidebar-back {
   position: absolute;
   inset-block-start: var(--settings-top-inset);
