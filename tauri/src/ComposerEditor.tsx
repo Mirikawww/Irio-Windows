@@ -5,6 +5,7 @@ import {
 import type { MDXEditorMethods } from "@mdxeditor/editor";
 import type { Ref } from "react";
 import "@mdxeditor/editor/style.css";
+import { hardBreakRulePlugin } from "./hardBreakRulePlugin";
 
 const plugins = [
   headingsPlugin(),
@@ -15,6 +16,7 @@ const plugins = [
   codeBlockPlugin(),
   codeMirrorPlugin({ codeBlockLanguages: { "": "纯文本", js: "JavaScript", ts: "TypeScript", python: "Python" } }),
   markdownShortcutPlugin(),
+  hardBreakRulePlugin(),
 ];
 
 type ComposerEditorProps = {
