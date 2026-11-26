@@ -3,6 +3,7 @@ import type { FormEvent, KeyboardEvent, PointerEvent } from "react";
 import { flushSync } from "react-dom";
 import { ArrowLeft, ArrowUp, ChevronLeft, ChevronRight, Settings, UserRound } from "lucide-react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
+import Markdown from "react-markdown";
 import "./App.css";
 
 function App() {
@@ -244,7 +245,9 @@ function App() {
           <>
             <div className="home-messages" ref={messageList} role="log" aria-label="消息">
               {messages.map((text, index) => (
-                <p className="user-bubble" key={index}>{text}</p>
+                <div className="user-bubble" key={index}>
+                  <Markdown>{text}</Markdown>
+                </div>
               ))}
             </div>
             <form className="home-composer" onSubmit={sendMessage}>

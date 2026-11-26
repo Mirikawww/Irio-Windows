@@ -162,8 +162,74 @@ main {
   background: color-mix(in srgb, CanvasText 9%, Canvas);
   font-size: 14px;
   line-height: 20px;
-  white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.user-bubble p {
+  white-space: pre-wrap;
+}
+
+.user-bubble :where(p, ul, ol, blockquote, pre, h1, h2, h3, h4, h5, h6, hr) {
+  margin: 0;
+}
+
+.user-bubble > * + * {
+  margin-block-start: 8px;
+}
+
+.user-bubble :where(ul, ol) {
+  padding-inline-start: 20px;
+}
+
+.user-bubble blockquote {
+  padding-inline-start: 8px;
+  border-inline-start: 2px solid color-mix(in srgb, CanvasText 30%, transparent);
+}
+
+.user-bubble :where(h1, h2, h3, h4, h5, h6) {
+  line-height: 1.3;
+  font-weight: 650;
+}
+
+.user-bubble h1 {
+  font-size: 2.25em;
+}
+
+.user-bubble h2 {
+  font-size: 1.9em;
+}
+
+.user-bubble h3 {
+  font-size: 1.6em;
+}
+
+.user-bubble h4 {
+  font-size: 1.35em;
+}
+
+.user-bubble h5 {
+  font-size: 1.15em;
+}
+
+.user-bubble h6 {
+  font-size: 1em;
+}
+
+.user-bubble :where(pre, code) {
+  font-family: "Cascadia Code", Consolas, monospace;
+}
+
+.user-bubble pre {
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: color-mix(in srgb, CanvasText 8%, transparent);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.user-bubble img {
+  max-inline-size: 100%;
+  block-size: auto;
 }
 
 .home-composer {
