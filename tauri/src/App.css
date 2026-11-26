@@ -17,7 +17,8 @@ body {
 .window-layout {
   --content-corner-radius: 12px;
   --settings-top-inset: 12px;
-  --sidebar-inset: 12px;
+  --sidebar-inline-inset: 12px;
+  --sidebar-content-padding: 12px;
   --sidebar-avatar-size: 28px;
   display: grid;
   position: relative;
@@ -37,11 +38,12 @@ body {
 
 .sidebar-profile {
   position: absolute;
-  inset-inline: var(--sidebar-inset);
-  inset-block-end: 12px;
+  inset-inline: var(--sidebar-inline-inset);
+  inset-block-end: 8px;
   display: flex;
   align-items: center;
   gap: 8px;
+  padding-block: 4px;
 }
 
 .sidebar-avatar {
@@ -111,13 +113,12 @@ main {
 .sidebar-back {
   position: absolute;
   inset-block-start: var(--settings-top-inset);
-  inset-inline-start: var(--sidebar-inset);
+  inset-inline-start: var(--sidebar-inline-inset);
   z-index: 1;
   grid-template-columns: var(--sidebar-avatar-size) auto;
   gap: 8px;
   inline-size: max-content;
-  padding-inline-start: var(--sidebar-inset);
-  padding-inline-end: 7px;
+  padding-inline: var(--sidebar-content-padding);
   font: inherit;
   font-size: 14px;
   line-height: 20px;
@@ -125,7 +126,7 @@ main {
 
 .window-layout[data-sidebar-collapsed="false"] > .sidebar-back {
   grid-column: 1 / 2;
-  inset-inline: var(--sidebar-inset);
+  inset-inline: var(--sidebar-inline-inset);
   inline-size: auto;
   justify-content: start;
 }

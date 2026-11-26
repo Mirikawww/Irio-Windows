@@ -13,7 +13,7 @@ function App() {
   const [resizing, setResizing] = useState(false);
   const [toggleVisible, setToggleVisible] = useState(false);
   const hideTimer = useRef<number | undefined>(undefined);
-  const [preferredWidth, setPreferredWidth] = useState(240);
+  const [preferredWidth, setPreferredWidth] = useState(260);
   const [windowWidth, setWindowWidth] = useState(window.innerWidth);
   const drag = useRef<{ pointerId: number; startX: number; startWidth: number } | null>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
