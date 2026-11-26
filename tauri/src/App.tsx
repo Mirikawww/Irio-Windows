@@ -3,7 +3,8 @@ import type { FormEvent, KeyboardEvent, PointerEvent } from "react";
 import { flushSync } from "react-dom";
 import { ArrowLeft, ArrowUp, ChevronLeft, ChevronRight, Settings, UserRound } from "lucide-react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import Markdown from "react-markdown";
+import { ChatMessage } from "./ChatMessage";
+import type { Message } from "./ChatMessage";
 import type { MDXEditorMethods } from "@mdxeditor/editor";
 import { ComposerEditor } from "./ComposerEditor";
 import "./App.css";
@@ -12,7 +13,7 @@ function App() {
   const [collapsed, setCollapsed] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [draft, setDraft] = useState("");
-  const [messages, setMessages] = useState<string[]>([]);
+  const [messages, setMessages] = useState<Message[]>([]);
   const messageList = useRef<HTMLDivElement>(null);
   const draftEditor = useRef<MDXEditorMethods>(null);
   const composerForm = useRef<HTMLFormElement>(null);
@@ -54,7 +55,7 @@ function App() {
     event.preventDefault();
     const text = draftEditor.current?.getMarkdown().trim() ?? "";
     if (!text) return;
-    setMessages((previous) => [...previous, text]);
+    setMessages((previous) => [...previous, { role: "user", text }]);
     setDraft("");
     draftEditor.current?.setMarkdown("");
     draftEditor.current?.focus();
@@ -249,10 +250,8 @@ function App() {
         ) : (
           <>
             <div className="home-messages" ref={messageList} role="log" aria-label="消息">
-              {messages.map((text, index) => (
-                <div className="user-bubble" key={index}>
-                  <Markdown>{text}</Markdown>
-                </div>
+              {messages.map((message, index) => (
+                <ChatMessage key={index} {...message} />
               ))}
             </div>
             <form

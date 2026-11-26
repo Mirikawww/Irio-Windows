@@ -146,80 +146,90 @@ main {
   flex-direction: column;
   align-items: flex-end;
   min-block-size: 0;
-  gap: 8px;
+  gap: 16px;
   padding-block: 12px calc(var(--composer-bottom-inset) + var(--composer-height) + 12px);
   overflow-y: auto;
   scrollbar-width: none;
 }
 
-.user-bubble {
+.message-markdown {
   box-sizing: border-box;
   flex: none;
-  max-inline-size: 50%;
-  margin: 0;
-  padding: 8px 14px;
-  border-radius: 20px;
-  background: color-mix(in srgb, CanvasText 9%, Canvas);
   font-size: 14px;
   line-height: 20px;
   overflow-wrap: anywhere;
 }
 
-:is(.user-bubble, .composer-editor .composer-editable) p {
-  white-space: pre-wrap;
+.user-bubble {
+  max-inline-size: 50%;
+  padding: 8px 14px;
+  border-radius: 20px;
+  background: color-mix(in srgb, CanvasText 9%, Canvas);
 }
 
-:is(.user-bubble, .composer-editor .composer-editable) :where(p, ul, ol, blockquote, pre, h1, h2, h3, h4, h5, h6, hr) {
-  margin: 0;
-}
-
-:is(.user-bubble, .composer-editor .composer-editable) > * + * {
+.home-messages > .user-bubble:not(:first-child) {
   margin-block-start: 8px;
 }
 
-:is(.user-bubble, .composer-editor .composer-editable) :where(ul, ol) {
+.assistant-reply {
+  align-self: stretch;
+}
+
+:is(.message-markdown, .composer-editor .composer-editable) p {
+  white-space: pre-wrap;
+}
+
+:is(.message-markdown, .composer-editor .composer-editable) :where(p, ul, ol, blockquote, pre, h1, h2, h3, h4, h5, h6, hr) {
+  margin: 0;
+}
+
+:is(.message-markdown, .composer-editor .composer-editable) > * + * {
+  margin-block-start: 8px;
+}
+
+:is(.message-markdown, .composer-editor .composer-editable) :where(ul, ol) {
   padding-inline-start: 20px;
 }
 
-:is(.user-bubble, .composer-editor .composer-editable) blockquote {
+:is(.message-markdown, .composer-editor .composer-editable) blockquote {
   padding-inline-start: 8px;
   border-inline-start: 2px solid color-mix(in srgb, CanvasText 30%, transparent);
 }
 
-:is(.user-bubble, .composer-editor .composer-editable) :where(h1, h2, h3, h4, h5, h6) {
+:is(.message-markdown, .composer-editor .composer-editable) :where(h1, h2, h3, h4, h5, h6) {
   line-height: 1.3;
   font-weight: 650;
 }
 
-:is(.user-bubble, .composer-editor .composer-editable) h1 {
+:is(.message-markdown, .composer-editor .composer-editable) h1 {
   font-size: 2.25em;
 }
 
-:is(.user-bubble, .composer-editor .composer-editable) h2 {
+:is(.message-markdown, .composer-editor .composer-editable) h2 {
   font-size: 1.9em;
 }
 
-:is(.user-bubble, .composer-editor .composer-editable) h3 {
+:is(.message-markdown, .composer-editor .composer-editable) h3 {
   font-size: 1.6em;
 }
 
-:is(.user-bubble, .composer-editor .composer-editable) h4 {
+:is(.message-markdown, .composer-editor .composer-editable) h4 {
   font-size: 1.35em;
 }
 
-:is(.user-bubble, .composer-editor .composer-editable) h5 {
+:is(.message-markdown, .composer-editor .composer-editable) h5 {
   font-size: 1.15em;
 }
 
-:is(.user-bubble, .composer-editor .composer-editable) h6 {
+:is(.message-markdown, .composer-editor .composer-editable) h6 {
   font-size: 1em;
 }
 
-:is(.user-bubble, .composer-editor .composer-editable) :where(pre, code) {
+:is(.message-markdown, .composer-editor .composer-editable) :where(pre, code) {
   font-family: "Cascadia Code", Consolas, monospace;
 }
 
-:is(.user-bubble, .composer-editor .composer-editable) pre {
+:is(.message-markdown, .composer-editor .composer-editable) pre {
   padding: 6px 8px;
   border-radius: 8px;
   background: color-mix(in srgb, CanvasText 8%, transparent);
@@ -227,7 +237,7 @@ main {
   scrollbar-width: none;
 }
 
-:is(.user-bubble, .composer-editor .composer-editable) img {
+:is(.message-markdown, .composer-editor .composer-editable) img {
   max-inline-size: 100%;
   block-size: auto;
 }
