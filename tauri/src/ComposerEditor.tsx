@@ -6,6 +6,8 @@ import type { MDXEditorMethods } from "@mdxeditor/editor";
 import type { Ref } from "react";
 import "@mdxeditor/editor/style.css";
 import { hardBreakRulePlugin } from "./hardBreakRulePlugin";
+import { interfaceCopy } from "./appearance";
+import type { Language } from "./appearance";
 
 const plugins = [
   headingsPlugin(),
@@ -23,9 +25,11 @@ type ComposerEditorProps = {
   editorRef: Ref<MDXEditorMethods>;
   markdown: string;
   onChange: (markdown: string) => void;
+  language: Language;
 };
 
-export function ComposerEditor({ editorRef, markdown, onChange }: ComposerEditorProps) {
+export function ComposerEditor({ editorRef, markdown, onChange, language }: ComposerEditorProps) {
+  const copy = interfaceCopy[language];
   return (
     <MDXEditor
       ref={editorRef}
@@ -33,8 +37,8 @@ export function ComposerEditor({ editorRef, markdown, onChange }: ComposerEditor
       contentEditableClassName="composer-editable"
       markdown={markdown}
       onChange={onChange}
-      placeholder="输入消息…"
-      translation={(key, fallback) => key === "contentArea.editableMarkdown" ? "消息内容" : fallback}
+      placeholder={copy.placeholder}
+      translation={(key, fallback) => key === "contentArea.editableMarkdown" ? copy.input : fallback}
       plugins={plugins}
       suppressHtmlProcessing
     />

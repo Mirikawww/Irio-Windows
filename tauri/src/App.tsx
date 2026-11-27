@@ -7,6 +7,8 @@ import { ChatMessage } from "./ChatMessage";
 import type { Message } from "./ChatMessage";
 import type { MDXEditorMethods } from "@mdxeditor/editor";
 import { ComposerEditor } from "./ComposerEditor";
+import { interfaceCopy } from "./appearance";
+import type { Language } from "./appearance";
 import "./App.css";
 
 function App() {
@@ -19,7 +21,9 @@ function App() {
   const composerForm = useRef<HTMLFormElement>(null);
   const settingsButton = useRef<HTMLButtonElement>(null);
   const [avatar, setAvatar] = useState<string | null>(null);
-  const [profileName, setProfileName] = useState("用户");
+  const [profileName, setProfileName] = useState<string | null>(null);
+  const [language] = useState<Language>(() => localStorage.getItem("irio.language") === "en" ? "en" : "zh");
+  const copy = interfaceCopy[language];
   const [resizing, setResizing] = useState(false);
   const [toggleVisible, setToggleVisible] = useState(false);
   const hideTimer = useRef<number | undefined>(undefined);
@@ -31,6 +35,10 @@ function App() {
   const minWidth = Math.min(144, maxWidth);
   const clampWidth = (width: number) => Math.max(minWidth, Math.min(maxWidth, Math.round(width)));
   const sidebarWidth = collapsed ? 0 : clampWidth(preferredWidth);
+
+  useEffect(() => {
+    document.documentElement.lang = language === "zh" ? "zh-CN" : "en";
+  }, [language]);
 
   useEffect(() => {
     const list = messageList.current;
@@ -80,8 +88,8 @@ function App() {
         () => { if (active) setAvatar(null); },
       );
       void invoke<string | null>("profile_name").then(
-        (name) => { if (active) setProfileName(name ?? "用户"); },
-        () => { if (active) setProfileName("用户"); },
+        (name) => { if (active) setProfileName(name); },
+        () => { if (active) setProfileName(null); },
       );
     };
     refreshProfile();
@@ -212,28 +220,28 @@ function App() {
           }}
         >
           <ArrowLeft size={18} aria-hidden="true" />
-          <span>返回</span>
+          <span>{copy.back}</span>
         </button>
       )}
       <div className="sidebar-background" id="sidebar-background" inert={collapsed}>
         <div className="sidebar-profile" hidden={settingsOpen}>
           <div className="sidebar-avatar">
             {avatar ? (
-              <img src={avatar} alt="用户头像" onError={() => setAvatar(null)} />
+              <img src={avatar} alt={copy.avatar} onError={() => setAvatar(null)} />
             ) : (
-              <span role="img" aria-label="默认用户头像">
+              <span role="img" aria-label={copy.defaultAvatar}>
                 <UserRound size={16} aria-hidden="true" />
               </span>
             )}
           </div>
-          <span className="sidebar-profile-name" title={profileName}>{profileName}</span>
+          <span className="sidebar-profile-name" title={profileName ?? copy.user}>{profileName ?? copy.user}</span>
           <button
             ref={settingsButton}
             className="icon-button sidebar-settings"
             type="button"
-            aria-label="设置"
+            aria-label={copy.settings}
             aria-controls="main-content"
-            title="设置"
+            title={copy.settings}
             onClick={() => setSettingsOpen(true)}
           >
             <Settings size={18} aria-hidden="true" />
@@ -244,12 +252,12 @@ function App() {
         {settingsOpen ? (
           <section className="settings-page" data-sidebar-collapsed={collapsed} aria-labelledby="settings-title">
             <header>
-              <h1 id="settings-title">设置</h1>
+              <h1 id="settings-title">{copy.settings}</h1>
             </header>
           </section>
         ) : (
           <>
-            <div className="home-messages" ref={messageList} role="log" aria-label="消息">
+            <div className="home-messages" ref={messageList} role="log" aria-label={copy.messages}>
               {messages.map((message, index) => (
                 <ChatMessage key={index} {...message} />
               ))}
@@ -266,8 +274,8 @@ function App() {
                 if (!event.repeat) event.currentTarget.requestSubmit();
               }}
             >
-              <ComposerEditor editorRef={draftEditor} markdown={draft} onChange={setDraft} />
-              <button className="icon-button composer-send" type="submit" aria-label="发送" title="发送" disabled={!draft.trim()}>
+              <ComposerEditor editorRef={draftEditor} markdown={draft} onChange={setDraft} language={language} />
+              <button className="icon-button composer-send" type="submit" aria-label={copy.send} title={copy.send} disabled={!draft.trim()}>
                 <ArrowUp size={18} aria-hidden="true" />
               </button>
             </form>
@@ -285,7 +293,7 @@ function App() {
             className="sidebar-resizer"
             role="separator"
             tabIndex={0}
-            aria-label="调整侧边栏宽度"
+            aria-label={copy.resize}
             aria-controls="sidebar-background"
             aria-orientation="vertical"
             aria-valuemin={minWidth}
@@ -301,7 +309,7 @@ function App() {
           ref={toggleRef}
           type="button"
           className="sidebar-toggle"
-          aria-label={collapsed ? "展开侧边栏" : "收起侧边栏"}
+          aria-label={collapsed ? copy.expand : copy.collapse}
           aria-keyshortcuts="Control+B"
           aria-expanded={!collapsed}
           aria-controls="sidebar-background"
