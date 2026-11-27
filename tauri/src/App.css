@@ -8,6 +8,16 @@
   font-family: system-ui, sans-serif;
   background: transparent;
   color: CanvasText;
+  user-select: none;
+}
+
+/* Keep selection in editable fields and conversation text, not app chrome. */
+input,
+textarea,
+.composer-editable[contenteditable="true"],
+.user-bubble,
+.assistant-reply {
+  user-select: text;
 }
 
 body {
