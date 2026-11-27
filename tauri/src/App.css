@@ -40,14 +40,152 @@ body {
   position: absolute;
   inset-inline: var(--sidebar-inline-inset);
   inset-block-end: 8px;
+}
+
+.profile-trigger,
+.profile-menu-heading,
+.profile-menu-row {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding-block: 4px;
+  min-inline-size: 0;
 }
 
-.sidebar-profile[hidden] {
-  display: none;
+.profile-trigger,
+.profile-menu-row {
+  inline-size: 100%;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.profile-trigger {
+  min-block-size: 40px;
+  padding-block: 4px;
+  padding-inline: var(--sidebar-content-padding);
+}
+
+.profile-trigger:hover,
+.profile-trigger:has(+ :popover-open),
+.profile-menu-row:hover {
+  background: color-mix(in srgb, CanvasText 9%, transparent);
+}
+
+.profile-trigger:focus-visible,
+.profile-menu-row:focus-visible {
+  outline: 2px solid Highlight;
+  outline-offset: -2px;
+}
+
+.profile-chevron {
+  flex: none;
+  margin-inline-start: auto;
+  opacity: 0.65;
+}
+
+.profile-trigger > .profile-chevron {
+  transform: rotate(0deg);
+  transition: transform 160ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.profile-trigger:has(+ :popover-open) > .profile-chevron {
+  transform: rotate(180deg);
+}
+
+.profile-menu {
+  --profile-menu-duration: 120ms;
+  --profile-menu-offset: 6px;
+  box-sizing: border-box;
+  inset: auto auto 55px var(--sidebar-inline-inset);
+  inline-size: clamp(196px, var(--sidebar-width) - 2 * var(--sidebar-inline-inset), 280px);
+  max-inline-size: calc(100% - 2 * var(--sidebar-inline-inset));
+  max-block-size: calc(100dvh - 63px);
+  margin: 0;
+  padding: 5px;
+  overflow: auto;
+  border: 1px solid color-mix(in srgb, CanvasText 16%, Canvas);
+  border-radius: 8px;
+  background: color-mix(in srgb, CanvasText 4%, Canvas);
+  color: CanvasText;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 18%);
+  font-size: 13px;
+  opacity: 0;
+  translate: 0 var(--profile-menu-offset);
+  pointer-events: none;
+  transition:
+    opacity var(--profile-menu-duration) ease-out,
+    translate var(--profile-menu-duration) cubic-bezier(0.2, 0, 0, 1),
+    display var(--profile-menu-duration) allow-discrete,
+    overlay var(--profile-menu-duration) allow-discrete;
+}
+
+.profile-menu:popover-open {
+  --profile-menu-duration: 160ms;
+  opacity: 1;
+  translate: 0 0;
+  pointer-events: auto;
+}
+
+@starting-style {
+  .profile-menu:popover-open {
+    opacity: 0;
+    translate: 0 var(--profile-menu-offset);
+  }
+}
+
+.profile-menu-heading {
+  padding: 6px 8px 9px;
+  margin-block-end: 4px;
+  border-block-end: 1px solid color-mix(in srgb, CanvasText 13%, transparent);
+  font-weight: 600;
+}
+
+.profile-menu-row {
+  min-block-size: 34px;
+  padding: 5px 8px;
+  overflow-wrap: anywhere;
+}
+
+.profile-menu-row > svg {
+  flex: none;
+}
+
+.profile-switch {
+  display: flex;
+  align-items: center;
+  flex: none;
+  inline-size: 26px;
+  block-size: 15px;
+  margin-inline-start: auto;
+  padding-inline: 2px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: color-mix(in srgb, CanvasText 28%, Canvas);
+}
+
+.profile-switch::before {
+  content: "";
+  inline-size: 11px;
+  block-size: 11px;
+  border-radius: 50%;
+  background: Canvas;
+}
+
+[aria-checked="true"] > .profile-switch {
+  justify-content: flex-end;
+  background: CanvasText;
+}
+
+.profile-version {
+  margin-block-start: 4px;
+  padding: 8px 8px 4px;
+  border-block-start: 1px solid color-mix(in srgb, CanvasText 13%, transparent);
+  color: color-mix(in srgb, CanvasText 60%, Canvas);
+  font-size: 12px;
 }
 
 .sidebar-avatar {
@@ -90,16 +228,6 @@ body {
 .icon-button:focus-visible {
   outline: 2px solid Highlight;
   outline-offset: -2px;
-}
-
-.sidebar-settings {
-  margin-inline-start: auto;
-  border-radius: 50%;
-}
-
-.sidebar-settings:hover {
-  background: color-mix(in srgb, CanvasText 10%, transparent);
-  color: inherit;
 }
 
 .sidebar-avatar img {
@@ -452,6 +580,16 @@ main {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .profile-trigger > .profile-chevron {
+    transition: none;
+  }
+
+  .profile-menu,
+  .profile-menu:popover-open {
+    --profile-menu-duration: 80ms;
+    --profile-menu-offset: 0px;
+  }
+
   .window-layout {
     transition: none;
   }

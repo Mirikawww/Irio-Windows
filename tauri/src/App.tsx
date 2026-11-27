@@ -1,15 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { FormEvent, KeyboardEvent, PointerEvent } from "react";
+import type { CSSProperties, FormEvent, KeyboardEvent, PointerEvent } from "react";
 import { flushSync } from "react-dom";
-import { ArrowLeft, ArrowUp, ChevronLeft, ChevronRight, Settings, UserRound } from "lucide-react";
+import { ArrowLeft, ArrowUp, ChevronLeft, ChevronRight } from "lucide-react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
+import { getVersion } from "@tauri-apps/api/app";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { version as packageVersion } from "../package.json";
 import { ChatMessage } from "./ChatMessage";
 import type { Message } from "./ChatMessage";
 import type { MDXEditorMethods } from "@mdxeditor/editor";
 import { ComposerEditor } from "./ComposerEditor";
+import { ProfileMenu } from "./ProfileMenu";
 import { interfaceCopy } from "./appearance";
 import type { Language } from "./appearance";
 import "./App.css";
+
+type ThemePreference = "light" | "dark";
 
 function App() {
   const [collapsed, setCollapsed] = useState(false);
@@ -19,10 +25,17 @@ function App() {
   const messageList = useRef<HTMLDivElement>(null);
   const draftEditor = useRef<MDXEditorMethods>(null);
   const composerForm = useRef<HTMLFormElement>(null);
-  const settingsButton = useRef<HTMLButtonElement>(null);
+  const profileTrigger = useRef<HTMLButtonElement>(null);
   const [avatar, setAvatar] = useState<string | null>(null);
   const [profileName, setProfileName] = useState<string | null>(null);
+  const [version, setVersion] = useState(packageVersion);
   const [language] = useState<Language>(() => localStorage.getItem("irio.language") === "en" ? "en" : "zh");
+  const [theme, setTheme] = useState<ThemePreference | null>(() => {
+    const saved = localStorage.getItem("irio.theme");
+    return saved === "dark" || saved === "light" ? saved : null;
+  });
+  const [systemDark, setSystemDark] = useState(() => matchMedia("(prefers-color-scheme: dark)").matches);
+  const dark = theme === null ? systemDark : theme === "dark";
   const copy = interfaceCopy[language];
   const [resizing, setResizing] = useState(false);
   const [toggleVisible, setToggleVisible] = useState(false);
@@ -37,8 +50,30 @@ function App() {
   const sidebarWidth = collapsed ? 0 : clampWidth(preferredWidth);
 
   useEffect(() => {
+    const query = matchMedia("(prefers-color-scheme: dark)");
+    const update = () => setSystemDark(query.matches);
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.style.colorScheme = dark ? "dark" : "light";
+    document.documentElement.classList.toggle("dark-theme", dark);
+  }, [dark]);
+
+  useEffect(() => {
+    if (theme === null) return;
+    localStorage.setItem("irio.theme", theme);
+    if (isTauri()) void getCurrentWindow().setTheme(theme).catch(console.error);
+  }, [theme]);
+
+  useEffect(() => {
     document.documentElement.lang = language === "zh" ? "zh-CN" : "en";
   }, [language]);
+
+  useEffect(() => {
+    if (isTauri()) void getVersion().then(setVersion).catch(console.error);
+  }, []);
 
   useEffect(() => {
     const list = messageList.current;
@@ -204,7 +239,7 @@ function App() {
       className="window-layout"
       data-resizing={resizing}
       data-sidebar-collapsed={collapsed}
-      style={{ gridTemplateColumns: `${sidebarWidth}px minmax(0, 1fr)` }}
+      style={{ gridTemplateColumns: `${sidebarWidth}px minmax(0, 1fr)`, "--sidebar-width": `${sidebarWidth}px` } as CSSProperties}
       onPointerMove={followPointer}
       onPointerLeave={resetToggleOffset}
     >
@@ -215,7 +250,7 @@ function App() {
           autoFocus
           onClick={() => {
             flushSync(() => setSettingsOpen(false));
-            const focusTarget = collapsed ? toggleRef : settingsButton;
+            const focusTarget = collapsed ? toggleRef : profileTrigger;
             focusTarget.current?.focus();
           }}
         >
@@ -224,29 +259,19 @@ function App() {
         </button>
       )}
       <div className="sidebar-background" id="sidebar-background" inert={collapsed}>
-        <div className="sidebar-profile" hidden={settingsOpen}>
-          <div className="sidebar-avatar">
-            {avatar ? (
-              <img src={avatar} alt={copy.avatar} onError={() => setAvatar(null)} />
-            ) : (
-              <span role="img" aria-label={copy.defaultAvatar}>
-                <UserRound size={16} aria-hidden="true" />
-              </span>
-            )}
-          </div>
-          <span className="sidebar-profile-name" title={profileName ?? copy.user}>{profileName ?? copy.user}</span>
-          <button
-            ref={settingsButton}
-            className="icon-button sidebar-settings"
-            type="button"
-            aria-label={copy.settings}
-            aria-controls="main-content"
-            title={copy.settings}
-            onClick={() => setSettingsOpen(true)}
-          >
-            <Settings size={18} aria-hidden="true" />
-          </button>
-        </div>
+        {!settingsOpen && !collapsed && (
+          <ProfileMenu
+            triggerRef={profileTrigger}
+            avatar={avatar}
+            name={profileName ?? copy.user}
+            version={version}
+            language={language}
+            dark={dark}
+            onAvatarError={() => setAvatar(null)}
+            onToggleDark={() => setTheme(dark ? "light" : "dark")}
+            onSettings={() => setSettingsOpen(true)}
+          />
+        )}
       </div>
       <main id="main-content" className={settingsOpen ? undefined : "home-page"}>
         {settingsOpen ? (
