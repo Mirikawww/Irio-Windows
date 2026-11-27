@@ -98,7 +98,8 @@ function App() {
     event.preventDefault();
     const text = draftEditor.current?.getMarkdown().trim() ?? "";
     if (!text) return;
-    setMessages((previous) => [...previous, { role: "user", text }]);
+    const message: Message = { role: "user", text, sentAt: Date.now() };
+    setMessages((previous) => [...previous, message]);
     setDraft("");
     draftEditor.current?.setMarkdown("");
     draftEditor.current?.focus();
