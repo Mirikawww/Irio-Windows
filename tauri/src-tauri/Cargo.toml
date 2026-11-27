@@ -21,6 +21,7 @@ tauri-build = { version = "2", features = [] }
 base64 = "0.23"
 serde_json = "1"
 tauri = { version = "2", features = [] }
+tauri-plugin-clipboard-manager = "2"
 
 [target.'cfg(windows)'.dependencies]
 webview2-com = "0.39.1"

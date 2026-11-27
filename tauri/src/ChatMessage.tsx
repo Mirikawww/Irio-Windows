@@ -1,4 +1,9 @@
+import { useEffect, useRef, useState } from "react";
+import { Check, Copy } from "lucide-react";
+import { isTauri } from "@tauri-apps/api/core";
+import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import Markdown from "react-markdown";
+import type { Language } from "./appearance";
 
 export type Message = { text: string } & (
   | { role: "user"; sentAt: number }
@@ -9,7 +14,12 @@ const sendTimeFormat = new Intl.DateTimeFormat("en-GB", {
   hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
 });
 
-export function ChatMessage(message: Message) {
+const copyLabels = {
+  zh: { idle: "复制消息", copied: "已复制", failed: "复制失败" },
+  en: { idle: "Copy message", copied: "Copied", failed: "Couldn't copy message" },
+};
+
+export function ChatMessage(message: Message & { language: Language }) {
   if (message.role === "user") return <UserBubble {...message} />;
   return (
     <div className="message-markdown assistant-reply">
@@ -18,7 +28,25 @@ export function ChatMessage(message: Message) {
   );
 }
 
-function UserBubble({ text, sentAt }: { text: string; sentAt: number }) {
+function UserBubble({ text, sentAt, language }: { text: string; sentAt: number; language: Language }) {
+  const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
+  const resetTimer = useRef<number>(undefined);
+  const labels = copyLabels[language];
+
+  useEffect(() => () => window.clearTimeout(resetTimer.current), []);
+
+  async function copyMessage() {
+    try {
+      if (isTauri()) await writeText(text);
+      else await navigator.clipboard.writeText(text);
+      setStatus("copied");
+    } catch {
+      setStatus("failed");
+    }
+    window.clearTimeout(resetTimer.current);
+    resetTimer.current = window.setTimeout(() => setStatus("idle"), 1800);
+  }
+
   return (
     <div className="user-message">
       <div className="message-markdown user-bubble">
@@ -26,6 +54,18 @@ function UserBubble({ text, sentAt }: { text: string; sentAt: number }) {
       </div>
       <div className="user-message-meta">
         <time dateTime={new Date(sentAt).toISOString()}>{sendTimeFormat.format(sentAt)}</time>
+        <button
+          className="icon-button message-copy"
+          type="button"
+          onClick={copyMessage}
+          aria-label={labels.idle}
+          title={labels[status]}
+        >
+          {status === "copied" ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />}
+        </button>
+        <span className="message-copy-status" role="status">
+          {status === "idle" ? "" : labels[status]}
+        </span>
       </div>
     </div>
   );

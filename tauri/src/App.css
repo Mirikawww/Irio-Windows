@@ -343,6 +343,19 @@ main {
   }
 }
 
+.icon-button.message-copy {
+  inline-size: 24px;
+  block-size: 24px;
+}
+
+.message-copy-status {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 .assistant-reply {
   align-self: stretch;
 }

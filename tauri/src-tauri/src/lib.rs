@@ -85,6 +85,7 @@ fn block_webview_reload(
 
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_clipboard_manager::init())
         .setup(|_app| {
             #[cfg(windows)]
             {

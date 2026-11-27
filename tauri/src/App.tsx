@@ -285,7 +285,7 @@ function App() {
           <>
             <div className="home-messages" ref={messageList} role="log" aria-label={copy.messages}>
               {messages.map((message, index) => (
-                <ChatMessage key={index} {...message} />
+                <ChatMessage key={index} {...message} language={language} />
               ))}
             </div>
             <form
