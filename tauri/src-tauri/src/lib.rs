@@ -1,5 +1,8 @@
 use std::path::PathBuf;
 
+const MAX_AVATAR_BYTES: usize = 2 * 1024 * 1024;
+const PNG_HEADER: &[u8] = b"\x89PNG\r\n\x1a\n";
+
 fn profile_dir() -> Option<PathBuf> {
     std::env::var("IRIO_HOME")
         .ok()
@@ -27,17 +30,226 @@ fn profile_name() -> Option<String> {
 }
 
 #[tauri::command]
+fn profile_email() -> Option<String> {
+    read_optional_profile_text("email.txt")
+}
+
+#[tauri::command]
+fn profile_occupation() -> Option<String> {
+    read_optional_profile_text("occupation.txt")
+}
+
+#[tauri::command]
+fn save_profile_occupation(occupation: String) -> Result<Option<String>, String> {
+    let occupation: String = occupation.trim().chars().take(64).collect();
+    write_profile_file(
+        &profile_save_dir()?.join("occupation.txt"),
+        occupation.as_bytes(),
+    )?;
+    Ok((!occupation.is_empty()).then_some(occupation))
+}
+
+#[tauri::command]
+fn profile_gender() -> Option<String> {
+    read_optional_profile_text("gender.txt")
+}
+
+fn read_optional_profile_text(file: &str) -> Option<String> {
+    let value = std::fs::read_to_string(profile_dir()?.join(file)).ok()?;
+    let value = value.trim();
+    (!value.is_empty()).then(|| value.to_owned())
+}
+
+#[tauri::command]
+fn save_profile_gender(gender: String) -> Result<Option<String>, String> {
+    if !matches!(gender.as_str(), "male" | "female" | "") {
+        return Err("Invalid gender option".into());
+    }
+    let path = profile_save_dir()?.join("gender.txt");
+    write_profile_file(&path, gender.as_bytes())?;
+    Ok((!gender.is_empty()).then_some(gender))
+}
+
+#[tauri::command]
+fn save_profile_email(email: String) -> Result<Option<String>, String> {
+    update_profile_email(&profile_save_dir()?.join("email.txt"), &email)
+}
+
+fn update_profile_email(path: &std::path::Path, email: &str) -> Result<Option<String>, String> {
+    let email = email.trim();
+    if email.is_empty() {
+        write_profile_file(path, b"")?;
+        return Ok(None);
+    }
+    let valid = email.split_once('@').is_some_and(|(local, domain)| {
+        !local.is_empty()
+            && local.bytes().all(|byte| {
+                byte.is_ascii_alphanumeric() || b".!#$%&'*+/=?^_`{|}~-".contains(&byte)
+            })
+            && domain.split('.').all(|label| {
+                !label.is_empty()
+                    && label.len() <= 63
+                    && !label.starts_with('-')
+                    && !label.ends_with('-')
+                    && label.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
+            })
+    });
+    if email.len() > 254 || !valid {
+        return Err("Invalid email address".into());
+    }
+    write_profile_file(path, email.as_bytes())?;
+    Ok(Some(email.to_owned()))
+}
+
+fn profile_save_dir() -> Result<PathBuf, String> {
+    let dir = profile_dir().ok_or("Profile directory unavailable")?;
+    std::fs::create_dir_all(&dir).map_err(|error| error.to_string())?;
+    Ok(dir)
+}
+
+fn write_profile_file(path: &std::path::Path, bytes: &[u8]) -> Result<(), String> {
+    // Serialize writes from this process and replace only after the new file is complete.
+    static WRITING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _guard = WRITING.lock().map_err(|error| error.to_string())?;
+    let pending = path.with_extension(format!("{}.tmp", std::process::id()));
+    let result = std::fs::write(&pending, bytes).and_then(|()| std::fs::rename(&pending, path));
+    if result.is_err() {
+        let _ = std::fs::remove_file(&pending);
+    }
+    result.map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn save_profile_name(name: String) -> Result<Option<String>, String> {
+    update_profile_name(&profile_save_dir()?.join("settings.json"), &name)
+}
+
+fn update_profile_name(path: &std::path::Path, name: &str) -> Result<Option<String>, String> {
+    let mut settings = match std::fs::read(path) {
+        Ok(bytes) => serde_json::from_slice::<serde_json::Map<String, serde_json::Value>>(&bytes)
+            .map_err(|error| error.to_string())?,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => serde_json::Map::new(),
+        Err(error) => return Err(error.to_string()),
+    };
+    let name: String = name
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .chars()
+        .take(32)
+        .collect();
+    settings.insert("display_name".into(), serde_json::json!(name));
+    settings.insert(
+        "display_name_explicit".into(),
+        serde_json::json!(!name.is_empty()),
+    );
+    let bytes = serde_json::to_vec(&settings).map_err(|error| error.to_string())?;
+    write_profile_file(path, &bytes)?;
+    Ok((!name.is_empty()).then_some(name))
+}
+
+#[tauri::command]
+fn save_profile_avatar(image: String) -> Result<(), String> {
+    let bytes = decode_profile_avatar(&image)?;
+    write_profile_file(&profile_save_dir()?.join("avatar.png"), &bytes)
+}
+
+fn decode_profile_avatar(image: &str) -> Result<Vec<u8>, String> {
+    use base64::{Engine as _, engine::general_purpose::STANDARD};
+
+    let encoded = image
+        .strip_prefix("data:image/png;base64,")
+        .ok_or("Expected a PNG image")?;
+    if encoded.len() > MAX_AVATAR_BYTES.div_ceil(3) * 4 {
+        return Err("Avatar too large".into());
+    }
+    let bytes = STANDARD
+        .decode(encoded)
+        .map_err(|error| error.to_string())?;
+    if bytes.len() > MAX_AVATAR_BYTES || !bytes.starts_with(PNG_HEADER) {
+        return Err("Invalid avatar".into());
+    }
+    Ok(bytes)
+}
+
+#[cfg(test)]
+mod profile_tests {
+    use super::*;
+
+    #[test]
+    fn saves_and_clears_display_name_without_overwriting_other_settings() {
+        let nonce = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let path =
+            std::env::temp_dir().join(format!("irio-profile-{}-{nonce}.json", std::process::id()));
+        std::fs::write(&path, br#"{"other":true}"#).unwrap();
+        let saved = update_profile_name(&path, "  Irio   User  ").unwrap();
+        let cleared = update_profile_name(&path, "  ").unwrap();
+        let json: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        std::fs::remove_file(&path).unwrap();
+        assert_eq!(saved.as_deref(), Some("Irio User"));
+        assert_eq!(cleared, None);
+        assert_eq!(
+            json,
+            serde_json::json!({"other": true, "display_name": "", "display_name_explicit": false})
+        );
+    }
+
+    #[test]
+    fn saves_and_clears_optional_email_and_preserves_it_after_invalid_input() {
+        let nonce = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let path =
+            std::env::temp_dir().join(format!("irio-email-{}-{nonce}.txt", std::process::id()));
+        let email = "person+test@example.com";
+        assert_eq!(
+            update_profile_email(&path, &format!("  {email}  ")).unwrap().as_deref(),
+            Some(email)
+        );
+        for invalid in ["person", "person@@example.com", "person@-example.com", "person @example.com"] {
+            assert!(update_profile_email(&path, invalid).is_err());
+        }
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), email);
+        assert_eq!(update_profile_email(&path, "  ").unwrap(), None);
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "");
+        std::fs::remove_file(&path).unwrap();
+    }
+
+    #[test]
+    fn rejects_invalid_or_oversized_avatar_payloads() {
+        assert!(decode_profile_avatar("data:image/jpeg;base64,AAAA").is_err());
+        assert!(decode_profile_avatar("data:image/png;base64,AAAA").is_err());
+        let oversized = "A".repeat(MAX_AVATAR_BYTES.div_ceil(3) * 4 + 4);
+        assert!(decode_profile_avatar(&format!("data:image/png;base64,{oversized}")).is_err());
+    }
+}
+
+#[tauri::command]
+fn remove_profile_avatar() -> Result<(), String> {
+    let dir = profile_dir().ok_or("Profile directory unavailable")?;
+    match std::fs::remove_file(dir.join("avatar.png")) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(error.to_string()),
+    }
+}
+
+#[tauri::command]
 fn profile_avatar() -> Option<String> {
     use base64::{Engine as _, engine::general_purpose::STANDARD};
     use std::{fs::File, io::Read};
 
-    const MAX_BYTES: usize = 2 * 1024 * 1024;
     let file = File::open(profile_dir()?.join("avatar.png")).ok()?;
     let mut bytes = Vec::new();
-    file.take((MAX_BYTES + 1) as u64)
+    file.take((MAX_AVATAR_BYTES + 1) as u64)
         .read_to_end(&mut bytes)
         .ok()?;
-    if bytes.len() > MAX_BYTES || !bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
+    if bytes.len() > MAX_AVATAR_BYTES || !bytes.starts_with(PNG_HEADER) {
         return None;
     }
     Some(format!("data:image/png;base64,{}", STANDARD.encode(bytes)))
@@ -142,7 +354,16 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             desktop_version,
             profile_avatar,
-            profile_name
+            profile_name,
+            profile_email,
+            profile_occupation,
+            profile_gender,
+            save_profile_name,
+            save_profile_email,
+            save_profile_occupation,
+            save_profile_gender,
+            save_profile_avatar,
+            remove_profile_avatar
         ])
         .run(tauri::generate_context!())
         .expect("failed to start Irio Windows");

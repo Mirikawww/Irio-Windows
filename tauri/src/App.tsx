@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties, FormEvent, KeyboardEvent, PointerEvent } from "react";
 import { flushSync } from "react-dom";
-import { ArrowLeft, ArrowUp, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowLeft, ArrowUp, ChevronLeft, ChevronRight, UserRound } from "lucide-react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -11,6 +11,7 @@ import type { Message } from "./ChatMessage";
 import type { MDXEditorMethods } from "@mdxeditor/editor";
 import { ComposerEditor } from "./ComposerEditor";
 import { ProfileMenu } from "./ProfileMenu";
+import { PersonalSettings, personalSettingsTitle } from "./PersonalSettings";
 import { interfaceCopy } from "./appearance";
 import type { Language } from "./appearance";
 import "./App.css";
@@ -20,6 +21,9 @@ type ThemePreference = "light" | "dark";
 function App() {
   const [collapsed, setCollapsed] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const settingsTitle = useRef<HTMLHeadingElement>(null);
+  const profileWriting = useRef(false);
+  const profileRevision = useRef(0);
   const [draft, setDraft] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const messageList = useRef<HTMLDivElement>(null);
@@ -28,6 +32,9 @@ function App() {
   const profileTrigger = useRef<HTMLButtonElement>(null);
   const [avatar, setAvatar] = useState<string | null>(null);
   const [profileName, setProfileName] = useState<string | null>(null);
+  const [profileEmail, setProfileEmail] = useState<string | null>(null);
+  const [profileOccupation, setProfileOccupation] = useState<string | null>(null);
+  const [profileGender, setProfileGender] = useState<string | null>(null);
   const [version, setVersion] = useState(packageVersion);
   const [language] = useState<Language>(() => localStorage.getItem("irio.language") === "en" ? "en" : "zh");
   const [theme, setTheme] = useState<ThemePreference | null>(() => {
@@ -119,13 +126,28 @@ function App() {
 
     let active = true;
     const refreshProfile = () => {
+      if (profileWriting.current) return;
+      const revision = ++profileRevision.current;
+      const current = () => active && revision === profileRevision.current;
       void invoke<string | null>("profile_avatar").then(
-        (source) => { if (active) setAvatar(source); },
-        () => { if (active) setAvatar(null); },
+        (source) => { if (current()) setAvatar(source); },
+        () => { if (current()) setAvatar(null); },
       );
       void invoke<string | null>("profile_name").then(
-        (name) => { if (active) setProfileName(name); },
-        () => { if (active) setProfileName(null); },
+        (name) => { if (current()) setProfileName(name); },
+        () => { if (current()) setProfileName(null); },
+      );
+      void invoke<string | null>("profile_email").then(
+        (email) => { if (current()) setProfileEmail(email); },
+        () => { if (current()) setProfileEmail(null); },
+      );
+      void invoke<string | null>("profile_occupation").then(
+        (occupation) => { if (current()) setProfileOccupation(occupation); },
+        () => { if (current()) setProfileOccupation(null); },
+      );
+      void invoke<string | null>("profile_gender").then(
+        (gender) => { if (current()) setProfileGender(gender); },
+        () => { if (current()) setProfileGender(null); },
       );
     };
     refreshProfile();
@@ -260,6 +282,20 @@ function App() {
         </button>
       )}
       <div className="sidebar-background" id="sidebar-background" inert={collapsed}>
+        {settingsOpen && !collapsed && (
+          <nav className="settings-navigation" aria-label={copy.settings}>
+            <button
+              type="button"
+              className="settings-entry"
+              aria-current="page"
+              aria-controls="personal-settings-page"
+              onClick={() => settingsTitle.current?.focus()}
+            >
+              <UserRound size={16} aria-hidden="true" />
+              <span>{personalSettingsTitle[language]}</span>
+            </button>
+          </nav>
+        )}
         {!settingsOpen && !collapsed && (
           <ProfileMenu
             triggerRef={profileTrigger}
@@ -274,12 +310,30 @@ function App() {
           />
         )}
       </div>
-      <main id="main-content" className={settingsOpen ? undefined : "home-page"}>
+      <main id="main-content" className={settingsOpen ? "settings-content" : "home-page"}>
         {settingsOpen ? (
-          <section className="settings-page" data-sidebar-collapsed={collapsed} aria-labelledby="settings-title">
+          <section id="personal-settings-page" className="settings-page" data-sidebar-collapsed={collapsed} aria-labelledby="settings-title">
             <header>
-              <h1 id="settings-title">{copy.settings}</h1>
+              <h1 ref={settingsTitle} id="settings-title" tabIndex={-1}>{personalSettingsTitle[language]}</h1>
             </header>
+            <PersonalSettings
+              language={language}
+              name={profileName}
+              email={profileEmail}
+              occupation={profileOccupation}
+              gender={profileGender}
+              defaultName={copy.user}
+              avatar={avatar}
+              onNameChange={setProfileName}
+              onEmailChange={setProfileEmail}
+              onOccupationChange={setProfileOccupation}
+              onGenderChange={setProfileGender}
+              onAvatarChange={setAvatar}
+              onWriteStateChange={(writing) => {
+                profileWriting.current = writing;
+                if (writing) profileRevision.current++;
+              }}
+            />
           </section>
         ) : (
           <>
