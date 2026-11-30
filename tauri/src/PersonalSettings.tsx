@@ -130,7 +130,7 @@ export function PersonalSettings({ language, name, email, occupation, gender, de
     }
 
     return (
-      <form className="personal-row personal-text-form" onSubmit={submit}>
+      <form className="personal-row personal-text-form" autoComplete="off" onSubmit={submit}>
         <div>
           <label className="personal-field-label" htmlFor={inputId}>{copy[field]}</label>
           {isName && <p id="personal-name-hint" className="personal-hint">{copy.hint}</p>}
@@ -139,7 +139,7 @@ export function PersonalSettings({ language, name, email, occupation, gender, de
           <input
             id={inputId}
             type={isEmail ? "email" : "text"}
-            autoComplete={isName ? "nickname" : isEmail ? "email" : "organization-title"}
+            autoComplete="off"
             maxLength={isEmail ? 254 : isName ? 32 : 64}
             value={value}
             placeholder={isName ? defaultName : undefined}

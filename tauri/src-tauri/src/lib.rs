@@ -302,6 +302,8 @@ pub fn run() {
             #[cfg(windows)]
             {
                 use tauri::Manager;
+                use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Settings4;
+                use windows::core::Interface;
 
                 let window = _app
                     .get_webview_window("main")
@@ -346,6 +348,24 @@ pub fn run() {
                     };
                     if let Err(error) = result {
                         eprintln!("failed to disable WebView2 context menus: {error}");
+                    }
+
+                    // Suppress WebView2's saved form suggestions in the app's own inputs.
+                    let result = unsafe {
+                        webview.controller().CoreWebView2().and_then(|view| {
+                            let settings: ICoreWebView2Settings4 = view.Settings()?.cast()?;
+                            settings.SetIsGeneralAutofillEnabled(false)?;
+                            #[cfg(debug_assertions)]
+                            {
+                                let mut enabled = Default::default();
+                                settings.IsGeneralAutofillEnabled(&mut enabled)?;
+                                debug_assert!(!enabled.as_bool());
+                            }
+                            Ok(())
+                        })
+                    };
+                    if let Err(error) = result {
+                        eprintln!("failed to disable WebView2 form autofill: {error}");
                     }
                 })?;
             }
