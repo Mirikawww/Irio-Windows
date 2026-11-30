@@ -268,7 +268,7 @@ fn block_webview_shortcuts(
         AcceleratorKeyPressedEventHandler,
         Microsoft::Web::WebView2::Win32::COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN,
     };
-    use windows::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VK_CONTROL, VK_MENU, VK_P, VK_R};
+    use windows::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VK_CONTROL, VK_F, VK_MENU, VK_P, VK_R};
 
     let handler = AcceleratorKeyPressedEventHandler::create(Box::new(|_, args| {
         let Some(args) = args else { return Ok(()) };
@@ -281,7 +281,7 @@ fn block_webview_shortcuts(
             }
             let mut key = 0;
             args.VirtualKey(&mut key)?;
-            if [VK_R, VK_P]
+            if [VK_R, VK_P, VK_F]
                 .iter()
                 .any(|shortcut| key == u32::from(shortcut.0))
                 && GetKeyState(i32::from(VK_CONTROL.0)) < 0
