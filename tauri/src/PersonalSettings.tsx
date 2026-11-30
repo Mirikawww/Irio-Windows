@@ -109,6 +109,7 @@ export function PersonalSettings({ language, name, email, occupation, gender, de
     const isName = field === "name";
     const isEmail = field === "email";
     const inputId = `personal-${field}`;
+    const labelId = `${inputId}-label`;
     const statusId = `${inputId}-save-hint`;
     const value = drafts[field] ?? savedValue ?? "";
     const changed = value !== (savedValue ?? "");
@@ -132,12 +133,13 @@ export function PersonalSettings({ language, name, email, occupation, gender, de
     return (
       <form className="personal-row personal-text-form" autoComplete="off" onSubmit={submit}>
         <div>
-          <label className="personal-field-label" htmlFor={inputId}>{copy[field]}</label>
+          <span id={labelId} className="personal-field-label">{copy[field]}</span>
           {isName && <p id="personal-name-hint" className="personal-hint">{copy.hint}</p>}
         </div>
         <div className="personal-text-actions">
           <input
             id={inputId}
+            aria-labelledby={labelId}
             type={isEmail ? "email" : "text"}
             autoComplete="off"
             maxLength={isEmail ? 254 : isName ? 32 : 64}
@@ -213,7 +215,7 @@ export function PersonalSettings({ language, name, email, occupation, gender, de
         {renderTextField("email", email, onEmailChange)}
         {renderTextField("occupation", occupation, onOccupationChange)}
         <div className="personal-row personal-text-form">
-          <label id="personal-gender-label" className="personal-field-label" htmlFor="personal-gender">{copy.gender}</label>
+          <span id="personal-gender-label" className="personal-field-label">{copy.gender}</span>
           <button
             ref={genderTrigger}
             id="personal-gender"
