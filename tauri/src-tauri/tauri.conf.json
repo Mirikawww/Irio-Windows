@@ -15,6 +15,7 @@
         "title": "Irio Windows",
         "width": 800,
         "height": 600,
+        "decorations": false,
         "transparent": true,
         "windowEffects": {
           "effects": ["mica"]

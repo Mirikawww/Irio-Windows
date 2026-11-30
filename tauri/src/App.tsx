@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties, FormEvent, KeyboardEvent, PointerEvent } from "react";
 import { flushSync } from "react-dom";
-import { ArrowLeft, ArrowUp, ChevronLeft, ChevronRight, UserRound } from "lucide-react";
+import { ArrowLeft, ArrowUp, ChevronLeft, ChevronRight, Copy, Square, UserRound, X } from "lucide-react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -21,6 +21,7 @@ type ThemePreference = "light" | "dark";
 function App() {
   const [collapsed, setCollapsed] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [maximized, setMaximized] = useState(false);
   const settingsTitle = useRef<HTMLHeadingElement>(null);
   const profileWriting = useRef(false);
   const profileRevision = useRef(0);
@@ -255,6 +256,31 @@ function App() {
     hideTimer.current = window.setTimeout(() => setToggleVisible(false), 250);
   }
 
+  useEffect(() => {
+    if (!isTauri()) return;
+    const appWindow = getCurrentWindow();
+    let active = true;
+    function updateMaximized() {
+      void appWindow.isMaximized().then((value) => {
+        if (active) setMaximized(value);
+      }).catch(console.error);
+    }
+    updateMaximized();
+    window.addEventListener("resize", updateMaximized);
+    return () => {
+      active = false;
+      window.removeEventListener("resize", updateMaximized);
+    };
+  }, []);
+
+  function returnFromSettings() {
+    flushSync(() => setSettingsOpen(false));
+    (collapsed ? toggleRef : profileTrigger).current?.focus();
+  }
+
+  const desktop = isTauri();
+  const MaximizeIcon = maximized ? Copy : Square;
+  const maximizeLabel = maximized ? copy.restoreWindow : copy.maximizeWindow;
   const ToggleIcon = collapsed ? ChevronRight : ChevronLeft;
 
   return (
@@ -266,21 +292,34 @@ function App() {
       onPointerMove={followPointer}
       onPointerLeave={resetToggleOffset}
     >
-      {settingsOpen && (
-        <button
-          className="icon-button sidebar-back"
-          type="button"
-          autoFocus
-          onClick={() => {
-            flushSync(() => setSettingsOpen(false));
-            const focusTarget = collapsed ? toggleRef : profileTrigger;
-            focusTarget.current?.focus();
-          }}
-        >
-          <ArrowLeft size={18} aria-hidden="true" />
-          <span>{copy.back}</span>
-        </button>
-      )}
+      <header className="window-titlebar">
+        {settingsOpen && (
+          <button
+            className="icon-button titlebar-back"
+            type="button"
+            aria-label={copy.back}
+            title={copy.back}
+            autoFocus
+            onClick={returnFromSettings}
+          >
+            <ArrowLeft size={16} aria-hidden="true" />
+          </button>
+        )}
+        <span className="window-caption" data-tauri-drag-region>{document.title}</span>
+        {desktop && (
+          <div className="window-controls">
+            <button type="button" aria-label={copy.minimizeWindow} title={copy.minimizeWindow} onClick={() => void getCurrentWindow().minimize().catch(console.error)}>
+              <span className="window-minimize-mark" aria-hidden="true" />
+            </button>
+            <button type="button" aria-label={maximizeLabel} title={maximizeLabel} onClick={() => void getCurrentWindow().toggleMaximize().catch(console.error)}>
+              <MaximizeIcon size={12} aria-hidden="true" />
+            </button>
+            <button type="button" className="window-close" aria-label={copy.closeWindow} title={copy.closeWindow} onClick={() => void getCurrentWindow().close().catch(console.error)}>
+              <X size={15} aria-hidden="true" />
+            </button>
+          </div>
+        )}
+      </header>
       <div className="sidebar-background" id="sidebar-background" inert={collapsed}>
         {settingsOpen && !collapsed && (
           <nav className="settings-navigation" aria-label={copy.settings}>
@@ -312,7 +351,7 @@ function App() {
       </div>
       <main id="main-content" className={settingsOpen ? "settings-content" : "home-page"}>
         {settingsOpen ? (
-          <section id="personal-settings-page" className="settings-page" data-sidebar-collapsed={collapsed} aria-labelledby="settings-title">
+          <section id="personal-settings-page" className="settings-page" aria-labelledby="settings-title">
             <header>
               <h1 ref={settingsTitle} id="settings-title" tabIndex={-1}>{personalSettingsTitle[language]}</h1>
             </header>
