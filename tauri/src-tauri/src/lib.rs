@@ -261,14 +261,14 @@ fn desktop_version() -> &'static str {
 }
 
 #[cfg(windows)]
-fn block_webview_reload(
+fn block_webview_shortcuts(
     controller: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Controller,
 ) -> windows::core::Result<()> {
     use webview2_com::{
         AcceleratorKeyPressedEventHandler,
         Microsoft::Web::WebView2::Win32::COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN,
     };
-    use windows::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VK_CONTROL, VK_MENU, VK_R};
+    use windows::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VK_CONTROL, VK_MENU, VK_P, VK_R};
 
     let handler = AcceleratorKeyPressedEventHandler::create(Box::new(|_, args| {
         let Some(args) = args else { return Ok(()) };
@@ -281,7 +281,9 @@ fn block_webview_reload(
             }
             let mut key = 0;
             args.VirtualKey(&mut key)?;
-            if key == u32::from(VK_R.0)
+            if [VK_R, VK_P]
+                .iter()
+                .any(|shortcut| key == u32::from(shortcut.0))
                 && GetKeyState(i32::from(VK_CONTROL.0)) < 0
                 && GetKeyState(i32::from(VK_MENU.0)) >= 0
             {
@@ -330,8 +332,8 @@ pub fn run() {
 
                 window.with_webview(|webview| {
                     // Tauri provides the controller on the WebView2 UI thread.
-                    if let Err(error) = block_webview_reload(&webview.controller()) {
-                        eprintln!("failed to block WebView2 reload shortcut: {error}");
+                    if let Err(error) = block_webview_shortcuts(&webview.controller()) {
+                        eprintln!("failed to block WebView2 shortcuts: {error}");
                     }
                     let result = unsafe {
                         webview.controller().CoreWebView2().and_then(|view| {
