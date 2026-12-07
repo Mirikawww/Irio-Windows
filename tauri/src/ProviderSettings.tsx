@@ -5,7 +5,7 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { Braces, Check, Copy, EllipsisVertical, Eye, EyeOff, List, Plus, Trash2, X } from "lucide-react";
-import { SettingsDropdown } from "./SettingsDropdown";
+import { Button, SettingsCard, SettingsDropdown, SettingsEntry, SettingsRow, Switch } from "./components";
 import type { Language } from "./appearance";
 import "./ProviderSettings.css";
 
@@ -246,22 +246,20 @@ export function ProviderSettings({ language, editor, onEditorChange, headingRef 
     <div className="provider-layout">
       <nav className="provider-sidebar" aria-label={providerSettingsTitle[language]}>
         <div className="provider-sidebar-top">
-          <button type="button" className="settings-entry provider-sidebar-entry" aria-haspopup="dialog"
+          <SettingsEntry className="provider-sidebar-entry" aria-haspopup="dialog" leading={<Plus size={16} aria-hidden="true" />}
             disabled={!providers || saving} onClick={() => setAdding(true)}>
-            <Plus size={16} aria-hidden="true" />
-            <span>{copy.add}</span>
-          </button>
+            {copy.add}
+          </SettingsEntry>
         </div>
         <div className="provider-sidebar-list">
           {providers?.map((provider) => {
             const selected = editing && draft?.id === provider.id;
             return (
               <div className="provider-sidebar-item" key={provider.id}>
-                <button type="button" className="settings-entry provider-sidebar-entry"
+                <SettingsEntry className="provider-sidebar-entry" leading={<ProviderAvatar provider={provider} />} labelTitle={provider.name}
                   aria-current={selected ? "page" : undefined} disabled={saving} onClick={() => { if (!selected) openEditor(provider); }}>
-                  <ProviderAvatar provider={provider} />
-                  <span title={provider.name}>{provider.name}</span>
-                </button>
+                  {provider.name}
+                </SettingsEntry>
                 <ProviderMoreMenu label={provider.name + (language === "zh" ? "：更多操作" : ": More actions")}
                   removeLabel={copy.remove} disabled={saving}
                   onDelete={() => { setError(null); setDeleteTarget(provider); }} />
@@ -296,41 +294,31 @@ export function ProviderSettings({ language, editor, onEditorChange, headingRef 
                   <ProviderAvatar provider={draft} name={titleName} />
                   <span>{titleName}</span>
                 </h1>
-                <button key={draft.id} type="button" role="switch" className="icon-button provider-edit-action provider-enabled-switch"
-                  aria-label={copy.enabled} aria-checked={draft.enabled} disabled={saving}
-                  onClick={() => editProvider({ ...draft, enabled: !draft.enabled })}>
-                  <span className="profile-switch" aria-hidden="true" />
-                </button>
+                <Switch key={draft.id} className="provider-edit-action" label={copy.enabled} checked={draft.enabled} disabled={saving}
+                  onToggle={() => editProvider({ ...draft, enabled: !draft.enabled })} />
               </header>
-              <fieldset disabled={saving} className="personal-card provider-fields">
-                <div className="personal-row">
-                  <label htmlFor="provider-name">{copy.name}</label>
-                  <div className="personal-actions"><input className="provider-input" id="provider-name" value={draft.name} onChange={(event) => editProvider({ ...draft, name: event.target.value })} /></div>
-                </div>
-                <div className="personal-row">
-                  <span id="provider-protocol-label">{copy.protocol}</span>
-                  <div className="personal-actions">
-                    <SettingsDropdown id="provider-protocol" labelId="provider-protocol-label" className="provider-protocol-trigger"
-                      value={draft.protocol} options={protocolOptions} labelFor={protocolLabel} disabled={saving}
-                      onChange={(protocol) => editProvider({ ...draft, protocol })} />
-                  </div>
-                </div>
-                <div className="personal-row">
-                  <label htmlFor="provider-endpoint">{copy.endpoint}</label>
-                  <div className="personal-actions"><input className="provider-input" id="provider-endpoint" dir="ltr" placeholder={protocols[draft.protocol][1]} value={draft.endpoint} onChange={(event) => editProvider({ ...draft, endpoint: event.target.value })} /></div>
-                </div>
-                <div className="personal-row">
-                  <span>{copy.apiKey}</span>
-                  <div className="personal-actions">
-                    <button type="button" className="personal-button" aria-haspopup="dialog"
-                      onClick={() => setManagingKeys(true)}>{copy.manageKeys}</button>
-                  </div>
-                </div>
+              <SettingsCard as="fieldset" disabled={saving} className="provider-fields">
+                <SettingsRow label={<label htmlFor="provider-name">{copy.name}</label>}>
+                  <input className="provider-input" id="provider-name" value={draft.name}
+                    onChange={(event) => editProvider({ ...draft, name: event.target.value })} />
+                </SettingsRow>
+                <SettingsRow label={<span id="provider-protocol-label">{copy.protocol}</span>}>
+                  <SettingsDropdown id="provider-protocol" labelId="provider-protocol-label" className="provider-protocol-trigger"
+                    value={draft.protocol} options={protocolOptions} labelFor={protocolLabel} disabled={saving}
+                    onChange={(protocol) => editProvider({ ...draft, protocol })} />
+                </SettingsRow>
+                <SettingsRow label={<label htmlFor="provider-endpoint">{copy.endpoint}</label>}>
+                  <input className="provider-input" id="provider-endpoint" dir="ltr" placeholder={protocols[draft.protocol][1]}
+                    value={draft.endpoint} onChange={(event) => editProvider({ ...draft, endpoint: event.target.value })} />
+                </SettingsRow>
+                <SettingsRow label={<span>{copy.apiKey}</span>}>
+                  <Button aria-haspopup="dialog" onClick={() => setManagingKeys(true)}>{copy.manageKeys}</Button>
+                </SettingsRow>
                 <div className="personal-row provider-headers-section">
                   <ProviderHeadersEditor copy={copy} draft={draft.headers}
                     onChange={(headers) => editProvider({ ...draft, headers })} />
                 </div>
-              </fieldset>
+              </SettingsCard>
               {errorText && !deleteTarget && <p className="personal-hint" role="alert">{errorText}</p>}
             </form>
           ) : (
@@ -339,14 +327,11 @@ export function ProviderSettings({ language, editor, onEditorChange, headingRef 
               <div className="personal-settings">
                 {!providers && !loadFailed && <p className="personal-hint" role="status">{copy.loading}</p>}
                 {loadFailed && (
-                  <div className="personal-card">
-                    <div className="personal-row">
-                      <span role="alert">{copy.loadError}</span>
-                      <div className="personal-actions">
-                        <button type="button" className="personal-button" onClick={() => { setLoadFailed(false); setAttempt((previous) => previous + 1); }}>{copy.retry}</button>
-                      </div>
-                    </div>
-                  </div>
+                  <SettingsCard>
+                    <SettingsRow label={<span role="alert">{copy.loadError}</span>}>
+                      <Button onClick={() => { setLoadFailed(false); setAttempt((previous) => previous + 1); }}>{copy.retry}</Button>
+                    </SettingsRow>
+                  </SettingsCard>
                 )}
               </div>
             </>
@@ -369,10 +354,10 @@ function ProviderMoreMenu({ label, removeLabel, disabled, onDelete }: {
 
   return (
     <>
-      <button ref={trigger} type="button" className="icon-button provider-more-button" popoverTarget={id}
+      <Button ref={trigger} variant="icon" className="provider-more-button" popoverTarget={id}
         aria-label={label} title={label} disabled={disabled}>
         <EllipsisVertical size={16} aria-hidden="true" />
-      </button>
+      </Button>
       <div ref={menu} className="provider-more-menu" id={id} popover="auto" aria-label={label}>
         <button type="button" className="provider-delete-item" autoFocus disabled={disabled}
           onClick={() => { menu.current?.hidePopover(); trigger.current?.focus(); onDelete(); }}>
@@ -423,11 +408,11 @@ function DeleteProviderDialog({ copy, name, saving, error, onDismiss, onConfirm 
       <p id="provider-delete-message">{copy.deleteMessage(name)}</p>
       {error && <p className="personal-hint" role="alert">{error}</p>}
       <div className="personal-actions provider-form-actions">
-        <button type="button" className="personal-button" autoFocus disabled={saving} onClick={() => void closeProviderDialog(dialog.current)}>{copy.cancel}</button>
-        <button type="button" className="personal-button provider-confirm-delete" disabled={saving} onClick={async () => {
+        <Button autoFocus disabled={saving} onClick={() => void closeProviderDialog(dialog.current)}>{copy.cancel}</Button>
+        <Button className="provider-confirm-delete" disabled={saving} onClick={async () => {
           if (!dialog.current?.open || dialog.current.dataset.closing) return;
           if (await onConfirm()) void closeProviderDialog(dialog.current);
-        }}>{copy.confirm}</button>
+        }}>{copy.confirm}</Button>
       </div>
     </dialog>
   );
@@ -570,10 +555,10 @@ function ManageProviderKeysDialog({ copy, initialKeys, onDismiss, onSave }: {
       }}>
       <header className="provider-add-heading">
         <h2 id={`${id}-title`}>{copy.manageKeys}</h2>
-        <button type="button" className="icon-button provider-add-close" aria-label={copy.close} title={copy.close}
+        <Button variant="icon" className="provider-add-close" aria-label={copy.close} title={copy.close}
           autoFocus={atLimit} disabled={saving} onClick={() => void dismiss()}>
           <X size={18} aria-hidden="true" />
-        </button>
+        </Button>
       </header>
       <p className="personal-hint provider-keys-status" id={`${id}-status`} role="status">
         {copy.keyStatus(enabledCount, keys.length, keys.length, maxProviderKeys)}
@@ -587,17 +572,14 @@ function ManageProviderKeysDialog({ copy, initialKeys, onDismiss, onSave }: {
             return (
               <fieldset key={key.id} className="provider-key-entry"
                 aria-label={keyName} disabled={saving}>
-                <button type="button" role="switch" className="icon-button provider-enabled-switch"
-                  aria-label={key.enabled ? copy.disableKey(keyName) : copy.enableKey(keyName)} aria-checked={key.enabled}
-                  onClick={() => toggleKey(key.id)}>
-                  <span className="profile-switch" aria-hidden="true" />
-                </button>
+                <Switch label={key.enabled ? copy.disableKey(keyName) : copy.enableKey(keyName)} checked={key.enabled}
+                  onToggle={() => toggleKey(key.id)} />
                 <input className="provider-input provider-key-name" id={nameId} value={key.name} required
                   aria-label={copy.keyName} placeholder={copy.keyName}
                   onChange={(event) => updateKey(key.id, "name", event.target.value)} />
                 <ProviderKeyInput id={valueId} value={key.value} copy={copy}
                   onChange={(value) => updateKey(key.id, "value", value)} />
-                <button type="button" className="personal-button provider-key-copy" disabled={!key.value}
+                <Button className="provider-key-copy" disabled={!key.value}
                   aria-label={copyStatuses[key.id] === "copied" ? copy.copiedKey(keyName)
                     : copyStatuses[key.id] === "failed" ? copy.copyFailed(keyName) : copy.copyKey(keyName)}
                   title={copyStatuses[key.id] === "copied" ? copy.copiedKey(keyName)
@@ -606,25 +588,25 @@ function ManageProviderKeysDialog({ copy, initialKeys, onDismiss, onSave }: {
                   {copyStatuses[key.id] === "copied" ? <Check size={16} aria-hidden="true" />
                     : copyStatuses[key.id] === "failed" ? <X size={16} aria-hidden="true" />
                     : <Copy size={16} aria-hidden="true" />}
-                </button>
-                <button type="button" id={`${id}-${key.id}-remove`} className="personal-button provider-icon-button provider-key-delete"
+                </Button>
+                <Button id={`${id}-${key.id}-remove`} className="provider-icon-button provider-key-delete"
                   aria-label={copy.removeKey(keyName)} title={copy.removeKey(keyName)} onClick={() => removeKey(index)}>
                   <Trash2 size={16} aria-hidden="true" />
-                </button>
+                </Button>
               </fieldset>
             );
           })}
         </div>
         <div className="provider-keys-toolbar">
-          <button type="button" className="personal-button provider-action provider-add-key" ref={addButton} autoFocus={!atLimit}
+          <Button className="provider-action provider-add-key" ref={addButton} autoFocus={!atLimit}
             disabled={atLimit || saving} onClick={addKey}>
             <Plus size={14} aria-hidden="true" />{copy.addKey}
-          </button>
+          </Button>
         </div>
         {saveFailed && <p className="personal-hint" role="alert">{copy.saveError}</p>}
         <div className="personal-actions provider-form-actions">
-          <button type="button" className="personal-button" disabled={saving} onClick={() => void dismiss()}>{copy.cancel}</button>
-          <button type="submit" className="personal-button provider-add-save" disabled={!canSave || saving}>{copy.save}</button>
+          <Button disabled={saving} onClick={() => void dismiss()}>{copy.cancel}</Button>
+          <Button type="submit" className="provider-add-save" disabled={!canSave || saving}>{copy.save}</Button>
         </div>
       </form>
     </dialog>
@@ -737,10 +719,10 @@ function ProviderHeadersEditor({ copy, draft, onChange }: {
     <div className="provider-headers" role="group" aria-labelledby={`${id}-label`}>
       <div className="provider-headers-heading">
         <span id={`${id}-label`}>{copy.headers}</span>
-        <button type="button" className="icon-button provider-headers-mode" aria-label={modeLabel} title={modeLabel}
+        <Button variant="icon" className="provider-headers-mode" aria-label={modeLabel} title={modeLabel}
           disabled={!normalized} onClick={switchMode}>
           <ModeIcon size={16} aria-hidden="true" />
-        </button>
+        </Button>
       </div>
       {draft.mode === "json" ? (
         <textarea className="provider-input provider-headers-json" dir="ltr" rows={5}
@@ -756,17 +738,17 @@ function ProviderHeadersEditor({ copy, draft, onChange }: {
                 onChange={(event) => updateRow(index, "name", event.target.value, draft.rows)} />
               <input className="provider-input" type="password" autoComplete="new-password" aria-label={`${copy.headerValue} ${index + 1}`}
                 placeholder={copy.headerValue} value={value} onChange={(event) => updateRow(index, "value", event.target.value, draft.rows)} />
-              <button type="button" className="personal-button provider-icon-button" aria-label={`${copy.removeHeader} ${index + 1}`}
+              <Button className="provider-icon-button" aria-label={`${copy.removeHeader} ${index + 1}`}
                 title={`${copy.removeHeader} ${index + 1}`}
                 onClick={() => onChange({ mode: "list", rows: draft.rows.filter((_, position) => position !== index) })}>
                 <X size={16} aria-hidden="true" />
-              </button>
+              </Button>
             </div>
           ))}
-          <button type="button" className="personal-button provider-action provider-add-header"
+          <Button className="provider-action provider-add-header"
             onClick={() => onChange({ mode: "list", rows: [...draft.rows, { name: "", value: "" }] })}>
             <Plus size={14} aria-hidden="true" />{copy.addHeader}
-          </button>
+          </Button>
         </>
       )}
       {!normalized && <p className="personal-hint" id={`${id}-error`} role="status">{error}</p>}
@@ -823,10 +805,10 @@ function AddProviderDialog({ language, saving, onDismiss, onSave }: {
       onClose={(event) => { if (!event.currentTarget.open) onDismiss(); }}>
       <header className="provider-add-heading">
         <h2 id="provider-add-title">{copy.add}</h2>
-        <button type="button" className="icon-button provider-add-close" aria-label={copy.close} title={copy.close}
+        <Button variant="icon" className="provider-add-close" aria-label={copy.close} title={copy.close}
           disabled={saving} onClick={() => void dismiss()}>
           <X size={18} aria-hidden="true" />
-        </button>
+        </Button>
       </header>
       <form autoComplete="off" onSubmit={(event) => void submit(event)}>
         <div className="provider-add-blocks">
@@ -847,8 +829,8 @@ function AddProviderDialog({ language, saving, onDismiss, onSave }: {
           </fieldset>
           <fieldset disabled={saving}>
             <legend>{copy.apiKey}</legend>
-            <button type="button" className="personal-button provider-manage-keys" aria-haspopup="dialog"
-              onClick={() => setManagingKeys(true)}>{copy.manageKeys}</button>
+            <Button className="provider-manage-keys" aria-haspopup="dialog"
+              onClick={() => setManagingKeys(true)}>{copy.manageKeys}</Button>
           </fieldset>
           <fieldset disabled={saving}>
             <ProviderHeadersEditor copy={copy} draft={headers} onChange={setHeaders} />
@@ -856,8 +838,8 @@ function AddProviderDialog({ language, saving, onDismiss, onSave }: {
         </div>
         {error && <p className="personal-hint" role="alert">{copy[error]}</p>}
         <div className="personal-actions provider-form-actions">
-          <button type="button" className="personal-button" disabled={saving} onClick={() => void dismiss()}>{copy.cancel}</button>
-          <button type="submit" className="personal-button provider-add-save" disabled={!complete || saving}>{copy.save}</button>
+          <Button disabled={saving} onClick={() => void dismiss()}>{copy.cancel}</Button>
+          <Button type="submit" className="provider-add-save" disabled={!complete || saving}>{copy.save}</Button>
         </div>
       </form>
       {managingKeys && (

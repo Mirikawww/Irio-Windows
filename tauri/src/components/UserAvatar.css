@@ -1,0 +1,41 @@
+.user-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: var(--user-avatar-size);
+  block-size: var(--user-avatar-size);
+  overflow: hidden;
+  border-radius: 50%;
+  background: white;
+  color: black;
+}
+
+.user-avatar > img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.user-avatar > svg {
+  inline-size: calc(var(--user-avatar-size) * 0.6);
+  block-size: calc(var(--user-avatar-size) * 0.6);
+}
+
+button.user-avatar {
+  border: 0;
+  padding: 0;
+}
+
+button.user-avatar:not(:disabled) {
+  cursor: pointer;
+}
+
+button.user-avatar:where(:not(:disabled)):hover {
+  outline: 1px solid var(--personal-control-border, GrayText);
+}
+
+button.user-avatar:focus-visible {
+  outline: 2px solid CanvasText;
+  outline-offset: 2px;
+}

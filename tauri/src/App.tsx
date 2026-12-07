@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent, MouseEvent, PointerEvent } from "react";
 import { flushSync } from "react-dom";
-import { ArrowLeft, ArrowUp, Copy, Info, PanelLeftClose, PanelLeftOpen, Server, Settings, Square, UserRound, X } from "lucide-react";
+import { ArrowLeft, ArrowUp, Copy, Info, PanelLeftClose, PanelLeftOpen, Server, Settings, Square, X } from "lucide-react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -10,6 +10,7 @@ import { ChatMessage } from "./ChatMessage";
 import type { Message } from "./ChatMessage";
 import type { MDXEditorMethods } from "@mdxeditor/editor";
 import { ComposerEditor } from "./ComposerEditor";
+import { Button, SettingsEntry, UserAvatar } from "./components";
 import { PersonalSettings, personalSettingsTitle } from "./PersonalSettings";
 import { AboutSettings, CreditsSettings, aboutSettingsTitle, creditsSettingsTitle } from "./AboutSettings";
 import { ProviderSettings, providerSettingsTitle } from "./ProviderSettings";
@@ -286,11 +287,6 @@ function App() {
   const maximizeLabel = maximized ? copy.restoreWindow : copy.maximizeWindow;
   const ToggleIcon = collapsed ? PanelLeftOpen : PanelLeftClose;
   const toggleLabel = collapsed ? copy.expand : copy.collapse;
-  const sidebarAvatar = (
-    <span className="sidebar-avatar" aria-hidden="true">
-      {avatar ? <img src={avatar} alt="" onError={() => setAvatar(null)} /> : <UserRound />}
-    </span>
-  );
 
   return (
     <div
@@ -301,10 +297,9 @@ function App() {
       onMouseUpCapture={handleMouseBack}
     >
       <header className="window-titlebar">
-        <button
+        <Button
           ref={toggleRef}
-          type="button"
-          className="icon-button"
+          variant="icon"
           aria-label={toggleLabel}
           title={toggleLabel}
           aria-keyshortcuts="Control+B"
@@ -313,18 +308,17 @@ function App() {
           onClick={toggleSidebar}
         >
           <ToggleIcon aria-hidden="true" />
-        </button>
+        </Button>
         {settingsOpen && (
-          <button
-            className="icon-button"
-            type="button"
+          <Button
+            variant="icon"
             aria-label={copy.back}
             title={copy.back}
             autoFocus
             onClick={returnFromSettings}
           >
             <ArrowLeft aria-hidden="true" />
-          </button>
+          </Button>
         )}
         <span className="window-caption" data-tauri-drag-region>{document.title}</span>
         {desktop && (
@@ -345,28 +339,26 @@ function App() {
         {settingsOpen && !collapsed && (
           <nav className="settings-navigation" aria-label={copy.settings}>
             {settingsEntries.map(({ id, title, icon: Icon }) => (
-              <button
+              <SettingsEntry
                 key={id}
-                type="button"
-                className="settings-entry"
+                leading={Icon ? <Icon aria-hidden="true" /> : <UserAvatar src={avatar} size={20} onImageError={() => setAvatar(null)} />}
                 aria-current={id === settingsPage ? "page" : undefined}
                 aria-controls={id === settingsPage ? `${id}-settings-page` : undefined}
                 onClick={() => switchSettingsPage(id)}
               >
-                {Icon ? <Icon aria-hidden="true" /> : sidebarAvatar}
-                <span>{title[language]}</span>
-              </button>
+                {title[language]}
+              </SettingsEntry>
             ))}
           </nav>
         )}
         {!settingsOpen && !collapsed && (
           <div className="sidebar-profile">
-            {sidebarAvatar}
+            <UserAvatar src={avatar} onImageError={() => setAvatar(null)} />
             <span className="sidebar-profile-name" title={profileDisplayName}>{profileDisplayName}</span>
-            <button ref={settingsTrigger} type="button" className="icon-button sidebar-settings-button"
+            <Button ref={settingsTrigger} variant="icon" className="sidebar-settings-button"
               aria-label={copy.settings} title={copy.settings} onClick={() => switchSettingsPage("personal")}>
               <Settings size={16} aria-hidden="true" />
-            </button>
+            </Button>
           </div>
         )}
       </div>
@@ -429,9 +421,9 @@ function App() {
               }}
             >
               <ComposerEditor editorRef={draftEditor} markdown={draft} onChange={setDraft} language={language} />
-              <button className="icon-button composer-send" type="submit" aria-label={copy.send} title={copy.send} disabled={!draft.trim()}>
+              <Button variant="icon" className="composer-send" type="submit" aria-label={copy.send} title={copy.send} disabled={!draft.trim()}>
                 <ArrowUp size={18} aria-hidden="true" />
-              </button>
+              </Button>
             </form>
           </>
         )}

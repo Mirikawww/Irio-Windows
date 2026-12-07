@@ -1,0 +1,176 @@
+:root {
+  --settings-control-radius: 7px;
+  --personal-fill: color-mix(in srgb, CanvasText 4%, Canvas);
+  --personal-divider: color-mix(in srgb, CanvasText 10%, Canvas);
+  --personal-control-border: color-mix(in srgb, CanvasText 45%, Canvas);
+  --personal-secondary: color-mix(in srgb, CanvasText 68%, Canvas);
+}
+
+.icon-button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 32px;
+  block-size: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.icon-button:hover {
+  color: color-mix(in srgb, CanvasText 72%, transparent);
+}
+
+.icon-button:focus-visible {
+  outline: 2px solid Highlight;
+  outline-offset: -2px;
+}
+
+.switch-button.icon-button {
+  inline-size: 44px;
+  block-size: 32px;
+}
+
+.switch-track {
+  display: flex;
+  align-items: center;
+  flex: none;
+  inline-size: 38px;
+  block-size: 22px;
+  padding-inline: 3px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: color-mix(in srgb, CanvasText 28%, Canvas);
+}
+
+.switch-track::before {
+  content: "";
+  inline-size: 16px;
+  block-size: 16px;
+  border-radius: 50%;
+  background: Canvas;
+}
+
+.switch-button[aria-checked="true"] > .switch-track {
+  background: CanvasText;
+}
+
+.switch-button[aria-checked="true"] > .switch-track::before {
+  transform: translateX(16px);
+}
+
+.switch-button[aria-checked="true"]:dir(rtl) > .switch-track::before {
+  transform: translateX(-16px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .switch-track {
+    transition: background-color 160ms ease-out;
+  }
+
+  .switch-track::before {
+    transition: transform 160ms cubic-bezier(0.2, 0, 1);
+  }
+}
+
+.settings-entry {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  inline-size: 100%;
+  min-block-size: 30px;
+  padding: 4px var(--sidebar-content-padding, 12px);
+  padding-inline-start: var(--settings-entry-leading-padding, 10px);
+  border: 0;
+  border-radius: var(--settings-control-radius);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.settings-entry[aria-current="page"] {
+  background: color-mix(in srgb, CanvasText 9%, transparent);
+}
+
+.settings-entry:hover,
+.settings-entry[aria-current="page"]:hover {
+  background: color-mix(in srgb, CanvasText 14%, transparent);
+}
+
+.settings-entry:focus-visible {
+  outline: 2px solid Highlight;
+  outline-offset: -2px;
+}
+
+.personal-card {
+  padding-inline: 16px;
+  border: 1px solid var(--personal-divider);
+  border-radius: 12px;
+  background: var(--personal-fill);
+}
+
+.personal-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  align-items: center;
+  gap: 12px;
+  min-block-size: 62px;
+  box-sizing: border-box;
+  padding-block: 12px;
+}
+
+.personal-row + .personal-row {
+  border-block-start: 1px solid var(--personal-divider);
+}
+
+.personal-field-label {
+  font-weight: 400;
+}
+
+.personal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+.personal-button,
+.personal-text-actions {
+  box-sizing: border-box;
+  min-block-size: 34px;
+  border: 1px solid var(--personal-divider);
+  border-radius: var(--settings-control-radius);
+  background: transparent;
+  color: CanvasText;
+  font: inherit;
+  font-size: 13px;
+  padding: 5px 8px;
+}
+
+.personal-button:not(:disabled) {
+  cursor: pointer;
+}
+
+.personal-button:not(:disabled):hover {
+  background: color-mix(in srgb, CanvasText 9%, Canvas);
+}
+
+.personal-button:disabled {
+  color: var(--personal-secondary);
+  border-color: var(--personal-divider);
+}
+
+.personal-button:focus-visible {
+  outline: 2px solid CanvasText;
+  outline-offset: 2px;
+}

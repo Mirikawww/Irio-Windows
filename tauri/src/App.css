@@ -1,3 +1,5 @@
+@import "./components/Controls.css";
+
 /* Suppress boundary effects and scroll chaining across the app. */
 * {
   overscroll-behavior: none;
@@ -6,7 +8,6 @@
 :root {
   --window-titlebar-height: 32px;
   --window-content-height: calc(100dvh - var(--window-titlebar-height));
-  --settings-control-radius: 7px;
   color-scheme: light dark;
   font-family: system-ui, sans-serif;
   background: color-mix(in srgb, Canvas 96%, CanvasText);
@@ -107,7 +108,6 @@ body {
   --settings-entry-leading-padding: 10px;
   --navigation-icon-size: 16px;
   --sidebar-content-padding: 12px;
-  --sidebar-avatar-size: 28px;
   display: grid;
   position: relative;
   grid-template-rows: var(--window-titlebar-height) minmax(0, 1fr);
@@ -137,43 +137,6 @@ body {
   padding-inline: var(--sidebar-content-padding) 4px;
 }
 
-.profile-switch {
-  display: flex;
-  align-items: center;
-  flex: none;
-  inline-size: 26px;
-  block-size: 15px;
-  padding-inline: 2px;
-  box-sizing: border-box;
-  border-radius: 999px;
-  background: color-mix(in srgb, CanvasText 28%, Canvas);
-}
-
-.profile-switch::before {
-  content: "";
-  inline-size: 11px;
-  block-size: 11px;
-  border-radius: 50%;
-  background: Canvas;
-}
-
-[aria-checked="true"] > .profile-switch {
-  justify-content: flex-end;
-  background: CanvasText;
-}
-
-.sidebar-avatar {
-  flex: none;
-  display: grid;
-  place-items: center;
-  inline-size: var(--sidebar-avatar-size);
-  block-size: var(--sidebar-avatar-size);
-  overflow: hidden;
-  border-radius: 50%;
-  background: white;
-  color: black;
-}
-
 .sidebar-profile-name {
   min-inline-size: 0;
   overflow: hidden;
@@ -182,52 +145,12 @@ body {
   font-size: 13px;
 }
 
-.icon-button {
-  display: grid;
-  place-items: center;
-  flex: none;
-  inline-size: 32px;
-  block-size: 32px;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-}
-
-.icon-button:hover {
-  color: color-mix(in srgb, CanvasText 72%, transparent);
-}
-
-.icon-button:focus-visible {
-  outline: 2px solid Highlight;
-  outline-offset: -2px;
-}
-
 .sidebar-settings-button {
   margin-inline-start: auto;
 }
 
 .sidebar-settings-button:hover {
   background: color-mix(in srgb, CanvasText 9%, transparent);
-}
-
-.sidebar-avatar img {
-  display: block;
-  inline-size: 100%;
-  block-size: 100%;
-  object-fit: cover;
-}
-
-.sidebar-avatar > svg {
-  inline-size: calc(var(--sidebar-avatar-size) * 0.6);
-  block-size: calc(var(--sidebar-avatar-size) * 0.6);
-}
-
-.sidebar-avatar span {
-  display: grid;
-  place-items: center;
 }
 
 main {
@@ -492,110 +415,18 @@ main {
   padding: var(--settings-top-inset) var(--sidebar-inline-inset) 12px;
 }
 
-.settings-entry {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 6px;
-  inline-size: 100%;
-  min-block-size: 30px;
-  padding: 4px var(--sidebar-content-padding);
-  padding-inline-start: var(--settings-entry-leading-padding);
-  border: 0;
-  border-radius: var(--settings-control-radius);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: 14px;
-  text-align: start;
-  overflow-wrap: anywhere;
-  cursor: pointer;
-}
-
 .settings-navigation > .settings-entry {
   grid-template-columns: var(--navigation-icon-size) minmax(0, 1fr);
 }
 
-.settings-navigation > .settings-entry > .sidebar-avatar {
-  --sidebar-avatar-size: 20px;
+.settings-navigation > .settings-entry > .user-avatar {
   justify-self: center;
 }
 
-.settings-entry[aria-current="page"] {
-  background: color-mix(in srgb, CanvasText 9%, transparent);
-}
-
-.settings-entry:hover,
-.settings-entry[aria-current="page"]:hover {
-  background: color-mix(in srgb, CanvasText 14%, transparent);
-}
-
-.settings-entry:focus-visible {
-  outline: 2px solid Highlight;
-  outline-offset: -2px;
-}
-
 .personal-settings {
-  --personal-fill: color-mix(in srgb, CanvasText 4%, Canvas);
-  --personal-divider: color-mix(in srgb, CanvasText 10%, Canvas);
-  --personal-control-border: color-mix(in srgb, CanvasText 45%, Canvas);
-  --personal-secondary: color-mix(in srgb, CanvasText 68%, Canvas);
   container: personal-settings / inline-size;
   margin-block-start: 36px;
   font-size: 14px;
-}
-
-.personal-card {
-  padding-inline: 16px;
-  border: 1px solid var(--personal-divider);
-  border-radius: 12px;
-  background: var(--personal-fill);
-}
-
-.personal-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-  align-items: center;
-  gap: 12px;
-  min-block-size: 62px;
-  box-sizing: border-box;
-  padding-block: 12px;
-}
-
-.personal-row + .personal-row {
-  border-block-start: 1px solid var(--personal-divider);
-}
-
-.personal-field-label {
-  font-weight: 400;
-}
-
-.personal-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 8px;
-  min-inline-size: 0;
-}
-
-.personal-avatar.sidebar-avatar {
-  --sidebar-avatar-size: 42px;
-  border: 0;
-  padding: 0;
-}
-
-.personal-button,
-.personal-text-actions {
-  box-sizing: border-box;
-  min-block-size: 34px;
-  border: 1px solid var(--personal-divider);
-  border-radius: var(--settings-control-radius);
-  background: transparent;
-  color: CanvasText;
-  font: inherit;
-  font-size: 13px;
-  padding: 5px 8px;
 }
 
 .personal-text-form {
@@ -697,161 +528,11 @@ main {
   }
 }
 
-.settings-dropdown-trigger {
-  display: inline-flex;
-  align-items: center;
-  justify-self: end;
-  gap: 4px;
-  min-block-size: 32px;
-  min-inline-size: 44px;
-  padding-block: 5px;
-  /* The 12px double chevron has 3px of blank space beyond its stroke. */
-  padding-inline: 9px 6px;
-  border: 1px solid var(--personal-divider);
-  border-radius: 8px;
-  background: Canvas;
-  font: inherit;
-  font-size: 13px;
-  color: CanvasText;
-}
-
-.settings-dropdown-trigger:not(:disabled, [aria-disabled="true"]) {
-  cursor: pointer;
-}
-
-.settings-dropdown-trigger:is(:disabled, [aria-disabled="true"]),
-.settings-dropdown-trigger svg {
-  color: var(--personal-secondary);
-}
-
-.settings-dropdown-menu {
-  --dropdown-menu-radius: 10px;
-  --dropdown-menu-border-width: 1px;
-  --dropdown-menu-padding: 4px;
-  --dropdown-menu-edge: calc(var(--dropdown-menu-border-width) + var(--dropdown-menu-padding));
-  --dropdown-option-height: 30px;
-  --dropdown-check-width: 14px;
-  --dropdown-option-gap: 4px;
-  --dropdown-option-padding-start: 7px;
-  /* Subtract the trigger border and padding (10px) to align the labels. */
-  --dropdown-trigger-overhang: calc(var(--dropdown-menu-edge) + var(--dropdown-option-padding-start) + var(--dropdown-check-width) + var(--dropdown-option-gap) - 10px);
-  --dropdown-menu-height: calc(var(--dropdown-option-count) * var(--dropdown-option-height) + 2 * var(--dropdown-menu-edge));
-  --dropdown-menu-inset: 8px;
-  position: fixed;
-  position-try-fallbacks: --settings-dropdown-menu-fit-right;
-  inset: auto;
-  /* Align the selected row's center and label with the trigger, clamped to the viewport. */
-  --dropdown-menu-aligned-top: clamp(
-    var(--dropdown-menu-inset),
-    calc(anchor(center) - var(--dropdown-menu-edge) - (var(--selected-option-index) + 0.5) * var(--dropdown-option-height)),
-    calc(100dvh - var(--dropdown-menu-height) - var(--dropdown-menu-inset))
-  );
-  --dropdown-menu-aligned-left: max(
-    var(--dropdown-menu-inset),
-    calc(anchor(left) - var(--dropdown-trigger-overhang))
-  );
-  box-sizing: border-box;
-  top: var(--dropdown-menu-exit-top, var(--dropdown-menu-aligned-top));
-  left: var(--dropdown-menu-exit-left, var(--dropdown-menu-aligned-left));
-  inline-size: var(--dropdown-menu-exit-width, max-content);
-  min-inline-size: var(--dropdown-menu-exit-width, calc(anchor-size(width) + var(--dropdown-trigger-overhang)));
-  max-inline-size: calc(100dvw - 2 * var(--dropdown-menu-inset));
-  max-block-size: calc(100dvh - 2 * var(--dropdown-menu-inset));
-  margin: 0;
-  padding: var(--dropdown-menu-padding);
-  overflow: auto;
-  border: var(--dropdown-menu-border-width) solid var(--personal-divider);
-  border-radius: var(--dropdown-menu-radius);
-  background: color-mix(in srgb, CanvasText 6%, Canvas);
-  color: CanvasText;
-  box-shadow: 0 5px 16px rgb(0 0 0 / 24%);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .settings-dropdown-menu {
-    --dropdown-menu-fade-duration: 110ms;
-    opacity: 0;
-    pointer-events: none;
-    transition:
-      opacity var(--dropdown-menu-fade-duration) ease-out,
-      display var(--dropdown-menu-fade-duration) allow-discrete,
-      overlay var(--dropdown-menu-fade-duration) allow-discrete;
-  }
-
-  .settings-dropdown-menu:popover-open {
-    --dropdown-menu-fade-duration: 150ms;
-    opacity: 1;
-    pointer-events: auto;
-  }
-
-  @starting-style {
-    .settings-dropdown-menu:popover-open {
-      opacity: 0;
-    }
-  }
-}
-
-@position-try --settings-dropdown-menu-fit-right {
-  left: auto;
-  right: var(--dropdown-menu-inset);
-}
-
-.settings-dropdown-menu button {
-  display: grid;
-  grid-template-columns: var(--dropdown-check-width) minmax(0, 1fr);
-  align-items: center;
-  gap: var(--dropdown-option-gap);
-  inline-size: 100%;
-  block-size: var(--dropdown-option-height);
-  box-sizing: border-box;
-  padding: 5px 8px;
-  padding-inline-start: var(--dropdown-option-padding-start);
-  border: 0;
-  border-radius: calc(var(--dropdown-menu-radius) - var(--dropdown-menu-edge));
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: 13px;
-  text-align: start;
-  cursor: pointer;
-}
-
-.settings-dropdown-menu button svg {
-  display: block;
-}
-
-.settings-dropdown-menu:popover-open button:focus-visible,
-.settings-dropdown-menu button[data-exit-focus] {
-  outline: 1px solid var(--personal-control-border);
-  outline-offset: -1px;
-}
-
 .personal-text-form input::placeholder {
   color: var(--personal-secondary);
   opacity: 1;
 }
 
-:is(.personal-button, .personal-avatar):not(:disabled) {
-  cursor: pointer;
-}
-
-.personal-avatar:not(:disabled):hover {
-  outline: 1px solid var(--personal-control-border);
-}
-
-.personal-button:not(:disabled):hover,
-.settings-dropdown-trigger:not(:disabled, [aria-disabled="true"]):hover,
-.settings-dropdown-menu:popover-open button:hover,
-.settings-dropdown-menu button[data-exit-hover] {
-  background: color-mix(in srgb, CanvasText 9%, Canvas);
-}
-
-.personal-button:disabled {
-  color: var(--personal-secondary);
-  border-color: var(--personal-divider);
-}
-
-:is(.personal-button, .personal-avatar, .settings-dropdown-trigger):focus-visible,
 .personal-text-actions:has(input:focus-visible) {
   outline: 2px solid CanvasText;
   outline-offset: 2px;

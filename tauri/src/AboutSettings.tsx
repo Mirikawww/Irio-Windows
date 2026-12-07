@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { productName, version as bundleVersion } from "../src-tauri/tauri.conf.json";
 import appIcon from "../src-tauri/icons/128x128.png";
 import type { Language } from "./appearance";
+import { Button, SettingsCard, SettingsRow } from "./components";
 import apache from "./licenses/apache-2.0.txt?raw";
 import lexical from "./licenses/lexical.txt?raw";
 import lucide from "./licenses/lucide.txt?raw";
@@ -67,7 +68,7 @@ export function AboutSettings({ language, version = bundleVersion, onOpenCredits
 
   return (
     <div className="personal-settings about-settings">
-      <div className="personal-card about-product">
+      <SettingsCard className="about-product">
         <div className="about-identity">
           <img src={appIcon} alt="" width={64} height={64} />
           <div className="about-product-details">
@@ -88,17 +89,14 @@ export function AboutSettings({ language, version = bundleVersion, onOpenCredits
           ))}
         </div>
         {openFailed && <p className="personal-hint" role="status">{copy.openFailed}</p>}
-      </div>
-      <div className="personal-card">
-        <div className="personal-row">
-          <span id="about-credits-label" className="personal-field-label">{creditsSettingsTitle[language]}</span>
-          <div className="personal-actions">
-            <button type="button" className="personal-button" aria-labelledby="about-credits-view about-credits-label" onClick={onOpenCredits}>
-              <span id="about-credits-view">{copy.viewCredits}</span>
-            </button>
-          </div>
-        </div>
-      </div>
+      </SettingsCard>
+      <SettingsCard>
+        <SettingsRow label={<span id="about-credits-label" className="personal-field-label">{creditsSettingsTitle[language]}</span>}>
+          <Button aria-labelledby="about-credits-view about-credits-label" onClick={onOpenCredits}>
+            <span id="about-credits-view">{copy.viewCredits}</span>
+          </Button>
+        </SettingsRow>
+      </SettingsCard>
     </div>
   );
 }
@@ -107,11 +105,11 @@ export function CreditsSettings({ language }: { language: Language }) {
   const copy = labels[language];
   return (
     <div className="personal-settings credits-settings">
-      <div className="personal-card">
+      <SettingsCard>
         {credits.map((credit) => (
           <CreditRow key={credit.name} credit={credit} copy={copy} />
         ))}
-      </div>
+      </SettingsCard>
     </div>
   );
 }
@@ -132,10 +130,10 @@ function CreditRow({ credit: { name, author, licenses }, copy }: {
           <div><dt>{copy.license}</dt><dd>{licenses.map(({ name }) => name).join(" / ")}</dd></div>
         </dl>
       </div>
-      <button type="button" className="personal-button credits-license-toggle"
+      <Button className="credits-license-toggle"
         aria-expanded={expanded} aria-controls={licenseId} onClick={() => setExpanded(!expanded)}>
         {copy.text}<ChevronRight size={14} aria-hidden="true" />
-      </button>
+      </Button>
       <div id={licenseId} className="credits-license-content" inert={!expanded}>
         <div className="credits-license-body">
           {licenses.map(({ name, text }) => (

@@ -1,8 +1,8 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import { Check, CornerDownLeft, UserRound } from "lucide-react";
+import { Check, CornerDownLeft } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { SettingsDropdown } from "./SettingsDropdown";
+import { Button, SettingsCard, SettingsDropdown, SettingsRow, UserAvatar } from "./components";
 import type { Language } from "./appearance";
 
 export const personalSettingsTitle = { zh: "个人", en: "Personal" };
@@ -182,31 +182,26 @@ export function PersonalSettings({ language, name, email, occupation, gender, de
   return (
     <div className="personal-settings">
       {!desktop && <p className="personal-hint">{copy.desktop}</p>}
-      <div className="personal-card">
-        <div className="personal-row">
-          <span className="personal-field-label">{copy.avatar}</span>
-          <div className="personal-actions">
-            <input ref={picker} hidden type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => {
-              const file = event.currentTarget.files?.[0];
-              event.currentTarget.value = "";
-              if (file) saveAvatar(file);
-            }} />
-            {avatar && <button type="button" className="personal-button" disabled={!desktop || busy} onClick={() => void save("avatar", async () => {
-              await invoke("remove_profile_avatar");
-              onAvatarChange(null);
-            })}>{copy.remove}</button>}
-            <button
-              type="button"
-              className="sidebar-avatar personal-avatar"
-              aria-label={copy.change}
-              title={copy.change}
-              disabled={!desktop || busy}
-              onClick={() => picker.current?.click()}
-            >
-              {avatar ? <img src={avatar} alt="" onError={() => onAvatarChange(null)} /> : <UserRound aria-hidden="true" />}
-            </button>
-          </div>
-        </div>
+      <SettingsCard>
+        <SettingsRow label={<span className="personal-field-label">{copy.avatar}</span>}>
+          <input ref={picker} hidden type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => {
+            const file = event.currentTarget.files?.[0];
+            event.currentTarget.value = "";
+            if (file) saveAvatar(file);
+          }} />
+          {avatar && <Button disabled={!desktop || busy} onClick={() => void save("avatar", async () => {
+            await invoke("remove_profile_avatar");
+            onAvatarChange(null);
+          })}>{copy.remove}</Button>}
+          <UserAvatar
+            src={avatar}
+            size={42}
+            label={copy.change}
+            disabled={!desktop || busy}
+            onClick={() => picker.current?.click()}
+            onImageError={() => onAvatarChange(null)}
+          />
+        </SettingsRow>
         {renderTextField("name", name, onNameChange)}
         {renderTextField("email", email, onEmailChange)}
         {renderTextField("occupation", occupation, onOccupationChange)}
@@ -220,7 +215,7 @@ export function PersonalSettings({ language, name, email, occupation, gender, de
             })}
           />
         </div>
-      </div>
+      </SettingsCard>
       <p className="personal-hint personal-notice" role="status">{notice && (notice.field === "avatar" || notice.result !== "saved") && copy[notice.result]}</p>
     </div>
   );

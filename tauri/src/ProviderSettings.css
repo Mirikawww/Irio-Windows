@@ -211,7 +211,6 @@
 }
 .provider-edit-heading .provider-avatar { flex: none; inline-size: 28px; block-size: 28px; font-size: 15px; }
 .provider-edit-heading h1 > span:last-child { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.provider-edit-action.icon-button { inline-size: 28px; block-size: 28px; }
 .provider-edit-action:disabled { opacity: 0.6; cursor: default; }
 .provider-delete-item,
 .provider-confirm-delete.personal-button { color: light-dark(#aa2424, #ff8b8b); }
@@ -234,22 +233,6 @@
 .provider-delete-item:hover { background: color-mix(in srgb, CanvasText 9%, transparent); }
 .provider-delete-item:focus-visible { outline: 2px solid Highlight; outline-offset: -2px; }
 .provider-delete-item > svg { flex: none; }
-.provider-enabled-switch.icon-button { inline-size: 44px; block-size: 32px; }
-.provider-enabled-switch.icon-button > .profile-switch {
-  inline-size: 38px;
-  block-size: 22px;
-  justify-content: flex-start;
-  padding-inline: 3px;
-}
-.provider-enabled-switch .profile-switch::before { inline-size: 16px; block-size: 16px; }
-.provider-enabled-switch[aria-checked="true"] .profile-switch::before { transform: translateX(16px); }
-.provider-enabled-switch[aria-checked="true"]:dir(rtl) .profile-switch::before { transform: translateX(-16px); }
-
-@media (prefers-reduced-motion: no-preference) {
-  .provider-enabled-switch .profile-switch { transition: background-color 160ms ease-out; }
-  .provider-enabled-switch .profile-switch::before { transition: transform 160ms cubic-bezier(0.2, 0, 0, 1); }
-}
-
 /* The provider sidebar narrows this form even at the default window size. */
 @container personal-settings (245px < width <= 310px) {
   .provider-fields .personal-row {

@@ -1,6 +1,7 @@
 import { Check, ChevronsUpDown } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import type { CSSProperties } from "react";
+import "./SettingsDropdown.css";
 
 type Props<T extends string> = {
   id: string;

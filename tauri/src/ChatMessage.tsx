@@ -4,6 +4,7 @@ import { isTauri } from "@tauri-apps/api/core";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import Markdown from "react-markdown";
 import type { Language } from "./appearance";
+import { Button } from "./components";
 
 export type Message = { text: string } & (
   | { role: "user"; sentAt: number }
@@ -54,15 +55,15 @@ function UserBubble({ text, sentAt, language }: { text: string; sentAt: number; 
       </div>
       <div className="user-message-meta">
         <time dateTime={new Date(sentAt).toISOString()}>{sendTimeFormat.format(sentAt)}</time>
-        <button
-          className="icon-button message-copy"
-          type="button"
+        <Button
+          variant="icon"
+          className="message-copy"
           onClick={copyMessage}
           aria-label={labels.idle}
           title={labels[status]}
         >
           {status === "copied" ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />}
-        </button>
+        </Button>
         <span className="message-copy-status" role="status">
           {status === "idle" ? "" : labels[status]}
         </span>
