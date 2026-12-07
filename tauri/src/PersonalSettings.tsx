@@ -203,7 +203,7 @@ export function PersonalSettings({ language, name, email, occupation, gender, de
               disabled={!desktop || busy}
               onClick={() => picker.current?.click()}
             >
-              {avatar ? <img src={avatar} alt="" onError={() => onAvatarChange(null)} /> : <UserRound size={20} aria-hidden="true" />}
+              {avatar ? <img src={avatar} alt="" onError={() => onAvatarChange(null)} /> : <UserRound aria-hidden="true" />}
             </button>
           </div>
         </div>

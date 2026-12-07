@@ -220,6 +220,11 @@ body {
   object-fit: cover;
 }
 
+.sidebar-avatar > svg {
+  inline-size: calc(var(--sidebar-avatar-size) * 0.6);
+  block-size: calc(var(--sidebar-avatar-size) * 0.6);
+}
+
 .sidebar-avatar span {
   display: grid;
   place-items: center;
@@ -516,11 +521,6 @@ main {
   justify-self: center;
 }
 
-.settings-navigation .sidebar-avatar > svg {
-  inline-size: 14px;
-  block-size: 14px;
-}
-
 .settings-entry[aria-current="page"] {
   background: color-mix(in srgb, CanvasText 9%, transparent);
 }
@@ -580,8 +580,7 @@ main {
 }
 
 .personal-avatar.sidebar-avatar {
-  inline-size: 42px;
-  block-size: 42px;
+  --sidebar-avatar-size: 42px;
   border: 0;
   padding: 0;
 }

@@ -288,7 +288,7 @@ function App() {
   const toggleLabel = collapsed ? copy.expand : copy.collapse;
   const sidebarAvatar = (
     <span className="sidebar-avatar" aria-hidden="true">
-      {avatar ? <img src={avatar} alt="" onError={() => setAvatar(null)} /> : <UserRound size={16} />}
+      {avatar ? <img src={avatar} alt="" onError={() => setAvatar(null)} /> : <UserRound />}
     </span>
   );
 
