@@ -8,6 +8,7 @@ export const interfaceCopy = {
 export type Language = keyof typeof interfaceCopy;
 export type LanguagePreference = Language | "system";
 export type ThemePreference = "system" | "light" | "dark";
+export type MotionPreference = "system" | "reduce" | "full";
 
 export async function readSystemLanguage(): Promise<Language> {
   const displayLocale = isTauri()

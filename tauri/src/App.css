@@ -238,10 +238,8 @@ main {
   pointer-events: auto;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .user-message-meta {
-    transition: none;
-  }
+:where([data-motion="reduced"]) .user-message-meta {
+  transition: none;
 }
 
 .icon-button.message-copy {
@@ -506,10 +504,8 @@ main {
   translate: -0.15px -0.65px;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .personal-enter-key-face {
-    animation: personal-enter-key-press 2.8s 0.65s infinite;
-  }
+:where([data-motion="full"]) .personal-enter-key-face {
+  animation: personal-enter-key-press 2.8s 0.65s infinite;
 }
 
 @keyframes personal-enter-key-press {
@@ -601,8 +597,6 @@ main {
   outline-offset: -2px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .window-layout {
-    transition: none;
-  }
+.window-layout[data-motion="reduced"] {
+  transition: none;
 }

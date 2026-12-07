@@ -66,14 +66,12 @@
   transform: translateX(-16px);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .switch-track {
-    transition: background-color 160ms ease-out;
-  }
+:where([data-motion="full"]) .switch-track {
+  transition: background-color 160ms ease-out;
+}
 
-  .switch-track::before {
-    transition: transform 160ms cubic-bezier(0.2, 0, 1);
-  }
+:where([data-motion="full"]) .switch-track::before {
+  transition: transform 160ms cubic-bezier(0.2, 0, 1);
 }
 
 .settings-entry {

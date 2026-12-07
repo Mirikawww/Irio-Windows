@@ -371,7 +371,7 @@ function ProviderMoreMenu({ label, removeLabel, disabled, onDelete }: {
 
 async function closeProviderDialog(element: HTMLDialogElement | null) {
   if (!element?.open || element.dataset.closing) return;
-  if (typeof element.animate === "function" && matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+  if (typeof element.animate === "function" && element.closest('[data-motion="full"]')) {
     const start = getComputedStyle(element);
     const opacity = start.opacity;
     const transform = start.transform;

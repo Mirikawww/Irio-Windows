@@ -16,7 +16,7 @@ import { AppearanceSettings, appearanceSettingsTitle } from "./AppearanceSetting
 import { AboutSettings, CreditsSettings, aboutSettingsTitle, creditsSettingsTitle } from "./AboutSettings";
 import { ProviderSettings, providerSettingsTitle } from "./ProviderSettings";
 import { interfaceCopy, readSystemLanguage } from "./appearance";
-import type { Language, LanguagePreference, ThemePreference } from "./appearance";
+import type { Language, LanguagePreference, MotionPreference, ThemePreference } from "./appearance";
 import "./App.css";
 
 const settingsEntries = [
@@ -27,6 +27,7 @@ const settingsEntries = [
 ] as const;
 
 type SettingsPage = (typeof settingsEntries)[number]["id"];
+const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
 
 function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
   const [collapsed, setCollapsed] = useState(false);
@@ -63,6 +64,12 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
   });
   const [systemDark, setSystemDark] = useState(() => matchMedia("(prefers-color-scheme: dark)").matches);
   const dark = theme === "system" ? systemDark : theme === "dark";
+  const [motionPreference, setMotionPreference] = useState<MotionPreference>(() => {
+    const saved = localStorage.getItem("irio.motion");
+    return saved === "reduce" || saved === "full" ? saved : "system";
+  });
+  const [systemReducedMotion, setSystemReducedMotion] = useState(() => matchMedia(reducedMotionQuery).matches);
+  const reducedMotion = motionPreference === "system" ? systemReducedMotion : motionPreference === "reduce";
   const copy = interfaceCopy[language];
   const profileDisplayName = profileName ?? copy.user;
   const [resizing, setResizing] = useState(false);
@@ -79,6 +86,14 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
     const query = matchMedia("(prefers-color-scheme: dark)");
     const update = () => setSystemDark(query.matches);
     query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
+  useEffect(() => {
+    const query = matchMedia(reducedMotionQuery);
+    const update = () => setSystemReducedMotion(query.matches);
+    query.addEventListener("change", update);
+    update();
     return () => query.removeEventListener("change", update);
   }, []);
 
@@ -285,6 +300,11 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
     localStorage.setItem("irio.language", preference);
   }
 
+  function changeMotion(preference: MotionPreference) {
+    setMotionPreference(preference);
+    localStorage.setItem("irio.motion", preference);
+  }
+
   function showCredits(open: boolean) {
     flushSync(() => setCreditsOpen(open));
     settingsTitle.current?.focus();
@@ -322,6 +342,7 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
   return (
     <div
       className="window-layout"
+      data-motion={reducedMotion ? "reduced" : "full"}
       data-resizing={resizing}
       data-sidebar-collapsed={collapsed}
       style={{ gridTemplateColumns: `${sidebarWidth}px minmax(0, 1fr)` }}
@@ -416,6 +437,8 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
                 language={language}
                 languagePreference={languagePreference}
                 onLanguageChange={changeLanguage}
+                motionPreference={motionPreference}
+                onMotionChange={changeMotion}
                 theme={theme}
                 onThemeChange={changeTheme}
               />

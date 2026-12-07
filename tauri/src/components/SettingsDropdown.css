@@ -68,27 +68,25 @@
   box-shadow: 0 5px 16px rgb(0 0 0 / 24%);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .settings-dropdown-menu {
-    --dropdown-menu-fade-duration: 110ms;
+:where([data-motion="full"]) .settings-dropdown-menu {
+  --dropdown-menu-fade-duration: 110ms;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity var(--dropdown-menu-fade-duration) ease-out,
+    display var(--dropdown-menu-fade-duration) allow-discrete,
+    overlay var(--dropdown-menu-fade-duration) allow-discrete;
+}
+
+:where([data-motion="full"]) .settings-dropdown-menu:popover-open {
+  --dropdown-menu-fade-duration: 150ms;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@starting-style {
+  :where([data-motion="full"]) .settings-dropdown-menu:popover-open {
     opacity: 0;
-    pointer-events: none;
-    transition:
-      opacity var(--dropdown-menu-fade-duration) ease-out,
-      display var(--dropdown-menu-fade-duration) allow-discrete,
-      overlay var(--dropdown-menu-fade-duration) allow-discrete;
-  }
-
-  .settings-dropdown-menu:popover-open {
-    --dropdown-menu-fade-duration: 150ms;
-    opacity: 1;
-    pointer-events: auto;
-  }
-
-  @starting-style {
-    .settings-dropdown-menu:popover-open {
-      opacity: 0;
-    }
   }
 }
 

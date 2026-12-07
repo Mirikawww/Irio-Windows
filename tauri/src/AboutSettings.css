@@ -31,10 +31,8 @@
 }
 .credits-license-body { min-block-size: 0; overflow: clip; }
 
-@media (prefers-reduced-motion: no-preference) {
-  .credits-license-toggle svg { transition: rotate 160ms cubic-bezier(0.2, 0, 0, 1); }
-  .credits-license-content { transition: grid-template-rows 220ms cubic-bezier(0.2, 0, 0, 1), opacity 160ms ease-out; }
-}
+:where([data-motion="full"]) .credits-license-toggle svg { transition: rotate 160ms cubic-bezier(0.2, 0, 0, 1); }
+:where([data-motion="full"]) .credits-license-content { transition: grid-template-rows 220ms cubic-bezier(0.2, 0, 0, 1), opacity 160ms ease-out; }
 
 .credits-license { margin-block-start: 12px; }
 .credits-license h3 { font-size: inherit; font-weight: 500; margin: 0; }
