@@ -267,8 +267,10 @@ function App() {
 
   function returnFromSettings() {
     if (creditsOpen) return showCredits(false);
-    if (providerEditor) return showProviderEditor(null);
-    flushSync(() => setSettingsPage(null));
+    flushSync(() => {
+      setSettingsPage(null);
+      setProviderEditor(null);
+    });
     (collapsed ? toggleRef : profileTrigger).current?.focus();
   }
 
