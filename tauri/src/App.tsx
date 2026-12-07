@@ -297,7 +297,7 @@ function App() {
           aria-controls="sidebar-background"
           onClick={toggleSidebar}
         >
-          <ToggleIcon size={16} aria-hidden="true" />
+          <ToggleIcon aria-hidden="true" />
         </button>
         {settingsOpen && (
           <button
@@ -308,7 +308,7 @@ function App() {
             autoFocus
             onClick={returnFromSettings}
           >
-            <ArrowLeft size={16} aria-hidden="true" />
+            <ArrowLeft aria-hidden="true" />
           </button>
         )}
         <span className="window-caption" data-tauri-drag-region>{document.title}</span>
@@ -338,7 +338,7 @@ function App() {
                 aria-controls={id === settingsPage ? `${id}-settings-page` : undefined}
                 onClick={() => switchSettingsPage(id)}
               >
-                <Icon size={16} aria-hidden="true" />
+                <Icon aria-hidden="true" />
                 <span>{title[language]}</span>
               </button>
             ))}

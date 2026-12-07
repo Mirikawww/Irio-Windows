@@ -28,11 +28,15 @@ body {
 }
 
 .window-titlebar {
+  --titlebar-button-width: 32px;
   grid-column: 1 / -1;
   display: flex;
   block-size: var(--window-titlebar-height);
   align-items: stretch;
-  padding-inline-start: 6px;
+  padding-inline-start: calc(
+    var(--sidebar-inline-inset) + var(--settings-entry-leading-padding)
+    - (var(--titlebar-button-width) - var(--navigation-icon-size)) / 2
+  );
   font-size: 12px;
 }
 
@@ -48,7 +52,14 @@ body {
 
 .window-titlebar > .icon-button {
   align-self: center;
+  inline-size: var(--titlebar-button-width);
   block-size: 26px;
+}
+
+.window-titlebar > .icon-button > svg,
+.settings-navigation > .settings-entry > svg {
+  inline-size: var(--navigation-icon-size);
+  block-size: var(--navigation-icon-size);
 }
 
 .window-titlebar > .icon-button:hover,
@@ -93,6 +104,8 @@ body {
   --content-corner-radius: 12px;
   --settings-top-inset: 12px;
   --sidebar-inline-inset: 12px;
+  --settings-entry-leading-padding: 10px;
+  --navigation-icon-size: 16px;
   --sidebar-content-padding: 12px;
   --sidebar-avatar-size: 28px;
   display: grid;
@@ -587,7 +600,7 @@ main {
   inline-size: 100%;
   min-block-size: 30px;
   padding: 4px var(--sidebar-content-padding);
-  padding-inline-start: 10px;
+  padding-inline-start: var(--settings-entry-leading-padding);
   border: 0;
   border-radius: var(--settings-control-radius);
   background: transparent;
