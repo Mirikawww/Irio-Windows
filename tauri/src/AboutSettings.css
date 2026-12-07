@@ -1,0 +1,41 @@
+.about-settings { display: grid; gap: 16px; }
+.about-product { display: grid; gap: 16px; padding-block: 16px; }
+.about-identity { display: flex; align-items: center; gap: 14px; }
+.about-identity img { flex: none; }
+.about-product-details { display: grid; gap: 4px; min-inline-size: 0; }
+.about-product-name { margin: 0; font-size: 24px; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+.about-version { color: var(--personal-secondary); }
+.about-resources { display: flex; flex-wrap: wrap; gap: 8px; }
+.about-resource { display: inline-flex; align-items: center; gap: 6px; min-inline-size: 0; text-decoration: none; }
+.about-resource svg { flex: none; }
+.credits-settings .credits-row { grid-template-columns: minmax(0, 1fr) auto; align-items: center; row-gap: 0; }
+.credits-info h2 { font-size: 18px; font-weight: 600; margin: 0; }
+.credits-info { display: grid; gap: 6px; overflow-wrap: anywhere; }
+.credits-info dl { margin: 0; display: grid; gap: 4px; }
+.credits-info dl div { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.credits-info dt { color: var(--personal-secondary); }
+.credits-info dd { margin: 0; }
+.credits-license-toggle { display: inline-flex; align-items: center; gap: 5px; }
+.credits-license-toggle svg { flex: none; rotate: 0deg; }
+.credits-license-toggle[aria-expanded="true"] svg { rotate: 90deg; }
+.credits-license-content {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-rows: 0fr;
+  min-inline-size: 0;
+  opacity: 0;
+}
+.credits-license-toggle[aria-expanded="true"] + .credits-license-content {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.credits-license-body { min-block-size: 0; overflow: clip; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .credits-license-toggle svg { transition: rotate 160ms cubic-bezier(0.2, 0, 0, 1); }
+  .credits-license-content { transition: grid-template-rows 220ms cubic-bezier(0.2, 0, 0, 1), opacity 160ms ease-out; }
+}
+
+.credits-license { margin-block-start: 12px; }
+.credits-license h3 { font-size: inherit; font-weight: 500; margin: 0; }
+.credits-license pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; margin: 6px 0 0; }

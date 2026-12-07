@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties, FormEvent, KeyboardEvent, PointerEvent } from "react";
 import { flushSync } from "react-dom";
-import { ArrowLeft, ArrowUp, ChevronLeft, ChevronRight, Copy, Server, Square, UserRound, X } from "lucide-react";
+import { ArrowLeft, ArrowUp, ChevronLeft, ChevronRight, Copy, Info, Server, Square, UserRound, X } from "lucide-react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -12,6 +12,7 @@ import type { MDXEditorMethods } from "@mdxeditor/editor";
 import { ComposerEditor } from "./ComposerEditor";
 import { ProfileMenu } from "./ProfileMenu";
 import { PersonalSettings, personalSettingsTitle } from "./PersonalSettings";
+import { AboutSettings, CreditsSettings, aboutSettingsTitle, creditsSettingsTitle } from "./AboutSettings";
 import { ProviderSettings, providerSettingsTitle } from "./ProviderSettings";
 import { interfaceCopy } from "./appearance";
 import type { Language } from "./appearance";
@@ -22,6 +23,7 @@ type ThemePreference = "light" | "dark";
 const settingsEntries = [
   { id: "personal", title: personalSettingsTitle, icon: UserRound },
   { id: "providers", title: providerSettingsTitle, icon: Server },
+  { id: "about", title: aboutSettingsTitle, icon: Info },
 ] as const;
 
 type SettingsPage = (typeof settingsEntries)[number]["id"];
@@ -29,6 +31,7 @@ type SettingsPage = (typeof settingsEntries)[number]["id"];
 function App() {
   const [collapsed, setCollapsed] = useState(false);
   const [settingsPage, setSettingsPage] = useState<SettingsPage | null>(null);
+  const [creditsOpen, setCreditsOpen] = useState(false);
   const [providerEditor, setProviderEditor] = useState<"edit" | null>(null);
   const settingsOpen = settingsPage !== null;
   const activeSettings = settingsEntries.find(({ id }) => id === settingsPage);
@@ -287,8 +290,14 @@ function App() {
   function switchSettingsPage(page: SettingsPage) {
     flushSync(() => {
       setSettingsPage(page);
+      setCreditsOpen(false);
       setProviderEditor(null);
     });
+    settingsTitle.current?.focus();
+  }
+
+  function showCredits(open: boolean) {
+    flushSync(() => setCreditsOpen(open));
     settingsTitle.current?.focus();
   }
 
@@ -298,6 +307,7 @@ function App() {
   }
 
   function returnFromSettings() {
+    if (creditsOpen) return showCredits(false);
     if (providerEditor) return showProviderEditor(null);
     flushSync(() => setSettingsPage(null));
     (collapsed ? toggleRef : profileTrigger).current?.focus();
@@ -389,9 +399,12 @@ function App() {
               />
             ) : (
               <header>
-                <h1 ref={settingsTitle} id="settings-title" tabIndex={-1}>{activeSettings.title[language]}</h1>
+                <h1 ref={settingsTitle} id="settings-title" tabIndex={-1}>{creditsOpen ? creditsSettingsTitle[language] : activeSettings.title[language]}</h1>
               </header>
             )}
+            {settingsPage === "about" && (creditsOpen
+              ? <CreditsSettings language={language} />
+              : <AboutSettings language={language} version={version} onOpenCredits={() => showCredits(true)} />)}
             {settingsPage === "personal" && (
               <PersonalSettings
                 language={language}

@@ -299,9 +299,25 @@ fn block_webview_shortcuts(
     unsafe { controller.add_AcceleratorKeyPressed(&handler, &mut 0) }
 }
 
+#[tauri::command]
+fn open_about_resource(app: tauri::AppHandle, resource: &str) -> Result<(), String> {
+    use tauri_plugin_opener::OpenerExt;
+
+    let url = match resource {
+        "docs" => "https://irio.relithy.space/docs/",
+        "downloads" => "https://irio.relithy.space/releases",
+        "repository" => "https://github.com/Mirikawww/Irio-Windows",
+        _ => return Err("Unknown About resource".into()),
+    };
+    app.opener()
+        .open_url(url, None::<&str>)
+        .map_err(|error| error.to_string())
+}
+
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_clipboard_manager::init())
+        .plugin(tauri_plugin_opener::Builder::new().open_js_links_on_click(false).build())
         .setup(|_app| {
             #[cfg(windows)]
             {
@@ -377,6 +393,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             desktop_version,
+            open_about_resource,
             profile_avatar,
             profile_name,
             profile_email,
