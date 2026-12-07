@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent, MouseEvent, PointerEvent } from "react";
 import { flushSync } from "react-dom";
-import { ArrowLeft, ArrowUp, Copy, Info, PanelLeftClose, PanelLeftOpen, Server, Settings, Square, X } from "lucide-react";
+import { ArrowLeft, ArrowUp, Copy, Info, Palette, PanelLeftClose, PanelLeftOpen, Server, Settings, Square, X } from "lucide-react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -12,6 +12,7 @@ import type { MDXEditorMethods } from "@mdxeditor/editor";
 import { ComposerEditor } from "./ComposerEditor";
 import { Button, SettingsEntry, UserAvatar } from "./components";
 import { PersonalSettings, personalSettingsTitle } from "./PersonalSettings";
+import { appearanceSettingsTitle } from "./AppearanceSettings";
 import { AboutSettings, CreditsSettings, aboutSettingsTitle, creditsSettingsTitle } from "./AboutSettings";
 import { ProviderSettings, providerSettingsTitle } from "./ProviderSettings";
 import { interfaceCopy } from "./appearance";
@@ -22,6 +23,7 @@ type ThemePreference = "light" | "dark";
 
 const settingsEntries = [
   { id: "personal", title: personalSettingsTitle, icon: null },
+  { id: "appearance", title: appearanceSettingsTitle, icon: Palette },
   { id: "providers", title: providerSettingsTitle, icon: Server },
   { id: "about", title: aboutSettingsTitle, icon: Info },
 ] as const;
