@@ -1,4 +1,4 @@
-# Irio Windows · Tauri
+# Irio Windows
 
 React、TypeScript 和 Vite 前端位于 `src/`，Tauri 2 和 Rust 后端位于 `src-tauri/`。
 
