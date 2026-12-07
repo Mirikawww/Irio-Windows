@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { CSSProperties, FormEvent, KeyboardEvent, PointerEvent } from "react";
+import type { CSSProperties, FormEvent, KeyboardEvent, MouseEvent, PointerEvent } from "react";
 import { flushSync } from "react-dom";
 import { ArrowLeft, ArrowUp, Copy, Info, PanelLeftClose, PanelLeftOpen, Server, Square, UserRound, X } from "lucide-react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
@@ -274,6 +274,15 @@ function App() {
     (collapsed ? toggleRef : profileTrigger).current?.focus();
   }
 
+  function handleMouseBack(event: MouseEvent<HTMLDivElement>) {
+    if (!settingsOpen || event.button !== 3) return;
+
+    // Claim M4 on mouseup before the webview can navigate its own history.
+    event.preventDefault();
+    if (document.querySelector("dialog:modal")) return;
+    returnFromSettings();
+  }
+
   const desktop = isTauri();
   const MaximizeIcon = maximized ? Copy : Square;
   const maximizeLabel = maximized ? copy.restoreWindow : copy.maximizeWindow;
@@ -286,6 +295,7 @@ function App() {
       data-resizing={resizing}
       data-sidebar-collapsed={collapsed}
       style={{ gridTemplateColumns: `${sidebarWidth}px minmax(0, 1fr)`, "--sidebar-width": `${sidebarWidth}px` } as CSSProperties}
+      onMouseUpCapture={handleMouseBack}
     >
       <header className="window-titlebar">
         <button
