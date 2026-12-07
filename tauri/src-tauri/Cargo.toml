@@ -27,7 +27,7 @@ tauri-plugin-opener = "2"
 
 [target.'cfg(windows)'.dependencies]
 webview2-com = "0.39.1"
-windows = { version = "0.62", features = ["Win32_Graphics_Dwm", "Win32_Security_Cryptography", "Win32_UI_Input_KeyboardAndMouse"] }
+windows = { version = "0.62", features = ["Win32_Security_Cryptography", "Win32_UI_Input_KeyboardAndMouse"] }
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
 [profile.release]
