@@ -10,7 +10,7 @@ import { ChatMessage } from "./ChatMessage";
 import type { Message } from "./ChatMessage";
 import type { MDXEditorMethods } from "@mdxeditor/editor";
 import { ComposerEditor } from "./ComposerEditor";
-import { Button, SettingsEntry, UserAvatar } from "./components";
+import { Button, SettingsEntry, TooltipLayer, UserAvatar } from "./components";
 import { PersonalSettings, personalSettingsTitle } from "./PersonalSettings";
 import { AppearanceSettings, appearanceSettingsTitle } from "./AppearanceSettings";
 import { AboutSettings, CreditsSettings, aboutSettingsTitle, creditsSettingsTitle } from "./AboutSettings";
@@ -362,7 +362,7 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
           ref={toggleRef}
           variant="icon"
           aria-label={toggleLabel}
-          title={toggleLabel}
+          data-tooltip={toggleLabel}
           aria-keyshortcuts="Control+B"
           aria-expanded={!collapsed}
           aria-controls="sidebar-background"
@@ -374,7 +374,7 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
           <Button
             variant="icon"
             aria-label={copy.back}
-            title={copy.back}
+            data-tooltip={copy.back}
             autoFocus
             onClick={returnFromSettings}
           >
@@ -384,13 +384,13 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
         <span className="window-caption" data-tauri-drag-region>{document.title}</span>
         {desktop && (
           <div className="window-controls">
-            <button type="button" aria-label={copy.minimizeWindow} title={copy.minimizeWindow} onClick={() => void getCurrentWindow().minimize().catch(console.error)}>
+            <button type="button" aria-label={copy.minimizeWindow} data-tooltip={copy.minimizeWindow} onClick={() => void getCurrentWindow().minimize().catch(console.error)}>
               <span className="window-minimize-mark" aria-hidden="true" />
             </button>
-            <button type="button" aria-label={maximizeLabel} title={maximizeLabel} onClick={() => void getCurrentWindow().toggleMaximize().catch(console.error)}>
+            <button type="button" aria-label={maximizeLabel} data-tooltip={maximizeLabel} onClick={() => void getCurrentWindow().toggleMaximize().catch(console.error)}>
               <MaximizeIcon size={12} aria-hidden="true" />
             </button>
-            <button type="button" className="window-close" aria-label={copy.closeWindow} title={copy.closeWindow} onClick={() => void getCurrentWindow().close().catch(console.error)}>
+            <button type="button" className="window-close" aria-label={copy.closeWindow} data-tooltip={copy.closeWindow} onClick={() => void getCurrentWindow().close().catch(console.error)}>
               <X size={15} aria-hidden="true" />
             </button>
           </div>
@@ -415,9 +415,9 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
         {!settingsOpen && !collapsed && (
           <div className="sidebar-profile">
             <UserAvatar src={avatar} onImageError={() => setAvatar(null)} />
-            <span className="sidebar-profile-name" title={profileDisplayName}>{profileDisplayName}</span>
+            <span className="sidebar-profile-name" data-tooltip={profileDisplayName}>{profileDisplayName}</span>
             <Button ref={settingsTrigger} variant="icon" className="sidebar-settings-button"
-              aria-label={copy.settings} title={copy.settings} onClick={() => switchSettingsPage("personal")}>
+              aria-label={copy.settings} data-tooltip={copy.settings} onClick={() => switchSettingsPage("personal")}>
               <Settings size={16} aria-hidden="true" />
             </Button>
           </div>
@@ -495,7 +495,7 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
               }}
             >
               <ComposerEditor editorRef={draftEditor} markdown={draft} onChange={setDraft} language={language} />
-              <Button variant="icon" className="composer-send" type="submit" aria-label={copy.send} title={copy.send} disabled={!draft.trim()}>
+              <Button variant="icon" className="composer-send" type="submit" aria-label={copy.send} data-tooltip={copy.send} disabled={!draft.trim()}>
                 <ArrowUp size={18} aria-hidden="true" />
               </Button>
             </form>
@@ -519,6 +519,7 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
           onKeyDown={resizeFromKeyboard}
         />
       )}
+      <TooltipLayer />
     </div>
   );
 }

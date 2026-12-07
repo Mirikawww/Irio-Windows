@@ -60,7 +60,7 @@ function UserBubble({ text, sentAt, language }: { text: string; sentAt: number; 
           className="message-copy"
           onClick={copyMessage}
           aria-label={labels.idle}
-          title={labels[status]}
+          data-tooltip={labels[status]}
         >
           {status === "copied" ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />}
         </Button>

@@ -256,7 +256,7 @@ export function ProviderSettings({ language, editor, onEditorChange, headingRef 
             const selected = editing && draft?.id === provider.id;
             return (
               <div className="provider-sidebar-item" key={provider.id}>
-                <SettingsEntry className="provider-sidebar-entry" leading={<ProviderAvatar provider={provider} />} labelTitle={provider.name}
+                <SettingsEntry className="provider-sidebar-entry" leading={<ProviderAvatar provider={provider} />} labelTooltip={provider.name}
                   aria-current={selected ? "page" : undefined} disabled={saving} onClick={() => { if (!selected) openEditor(provider); }}>
                   {provider.name}
                 </SettingsEntry>
@@ -355,7 +355,7 @@ function ProviderMoreMenu({ label, removeLabel, disabled, onDelete }: {
   return (
     <>
       <Button ref={trigger} variant="icon" className="provider-more-button" popoverTarget={id}
-        aria-label={label} title={label} disabled={disabled}>
+        aria-label={label} data-tooltip={label} disabled={disabled}>
         <EllipsisVertical size={16} aria-hidden="true" />
       </Button>
       <div ref={menu} className="provider-more-menu" id={id} popover="auto" aria-label={label}>
@@ -555,7 +555,7 @@ function ManageProviderKeysDialog({ copy, initialKeys, onDismiss, onSave }: {
       }}>
       <header className="provider-add-heading">
         <h2 id={`${id}-title`}>{copy.manageKeys}</h2>
-        <Button variant="icon" className="provider-add-close" aria-label={copy.close} title={copy.close}
+        <Button variant="icon" className="provider-add-close" aria-label={copy.close} data-tooltip={copy.close}
           autoFocus={atLimit} disabled={saving} onClick={() => void dismiss()}>
           <X size={18} aria-hidden="true" />
         </Button>
@@ -582,7 +582,7 @@ function ManageProviderKeysDialog({ copy, initialKeys, onDismiss, onSave }: {
                 <Button className="provider-key-copy" disabled={!key.value}
                   aria-label={copyStatuses[key.id] === "copied" ? copy.copiedKey(keyName)
                     : copyStatuses[key.id] === "failed" ? copy.copyFailed(keyName) : copy.copyKey(keyName)}
-                  title={copyStatuses[key.id] === "copied" ? copy.copiedKey(keyName)
+                  data-tooltip={copyStatuses[key.id] === "copied" ? copy.copiedKey(keyName)
                     : copyStatuses[key.id] === "failed" ? copy.copyFailed(keyName) : copy.copyKey(keyName)}
                   onClick={() => void copyKey(key.id, key.value)}>
                   {copyStatuses[key.id] === "copied" ? <Check size={16} aria-hidden="true" />
@@ -590,7 +590,7 @@ function ManageProviderKeysDialog({ copy, initialKeys, onDismiss, onSave }: {
                     : <Copy size={16} aria-hidden="true" />}
                 </Button>
                 <Button id={`${id}-${key.id}-remove`} className="provider-icon-button provider-key-delete"
-                  aria-label={copy.removeKey(keyName)} title={copy.removeKey(keyName)} onClick={() => removeKey(index)}>
+                  aria-label={copy.removeKey(keyName)} data-tooltip={copy.removeKey(keyName)} onClick={() => removeKey(index)}>
                   <Trash2 size={16} aria-hidden="true" />
                 </Button>
               </fieldset>
@@ -638,7 +638,7 @@ function ProviderKeyInput({ id, value, copy, onChange }: {
           onChange(next);
         }} />
       {value.length > 0 && (
-        <button type="button" className="provider-key-reveal" aria-label={label} title={label} aria-controls={id} aria-keyshortcuts="Alt+F8"
+        <button type="button" className="provider-key-reveal" aria-label={label} data-tooltip={label} aria-controls={id} aria-keyshortcuts="Alt+F8"
           onMouseDown={(event) => event.preventDefault()} onClick={toggleReveal}>
           {revealed ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
         </button>
@@ -719,7 +719,7 @@ function ProviderHeadersEditor({ copy, draft, onChange }: {
     <div className="provider-headers" role="group" aria-labelledby={`${id}-label`}>
       <div className="provider-headers-heading">
         <span id={`${id}-label`}>{copy.headers}</span>
-        <Button variant="icon" className="provider-headers-mode" aria-label={modeLabel} title={modeLabel}
+        <Button variant="icon" className="provider-headers-mode" aria-label={modeLabel} data-tooltip={modeLabel}
           disabled={!normalized} onClick={switchMode}>
           <ModeIcon size={16} aria-hidden="true" />
         </Button>
@@ -739,7 +739,7 @@ function ProviderHeadersEditor({ copy, draft, onChange }: {
               <input className="provider-input" type="password" autoComplete="new-password" aria-label={`${copy.headerValue} ${index + 1}`}
                 placeholder={copy.headerValue} value={value} onChange={(event) => updateRow(index, "value", event.target.value, draft.rows)} />
               <Button className="provider-icon-button" aria-label={`${copy.removeHeader} ${index + 1}`}
-                title={`${copy.removeHeader} ${index + 1}`}
+                data-tooltip={`${copy.removeHeader} ${index + 1}`}
                 onClick={() => onChange({ mode: "list", rows: draft.rows.filter((_, position) => position !== index) })}>
                 <X size={16} aria-hidden="true" />
               </Button>
@@ -805,7 +805,7 @@ function AddProviderDialog({ language, saving, onDismiss, onSave }: {
       onClose={(event) => { if (!event.currentTarget.open) onDismiss(); }}>
       <header className="provider-add-heading">
         <h2 id="provider-add-title">{copy.add}</h2>
-        <Button variant="icon" className="provider-add-close" aria-label={copy.close} title={copy.close}
+        <Button variant="icon" className="provider-add-close" aria-label={copy.close} data-tooltip={copy.close}
           disabled={saving} onClick={() => void dismiss()}>
           <X size={18} aria-hidden="true" />
         </Button>

@@ -3,14 +3,15 @@ import type { ComponentPropsWithoutRef, ReactNode } from "react";
 type Props = Omit<ComponentPropsWithoutRef<"button">, "children" | "type"> & {
   leading: ReactNode;
   children: ReactNode;
-  labelTitle?: string;
+  labelTooltip?: string;
 };
 
-export function SettingsEntry({ leading, children, labelTitle, className, ...props }: Props) {
+export function SettingsEntry({ leading, children, labelTooltip, className, ...props }: Props) {
   return (
-    <button {...props} type="button" className={className ? `settings-entry ${className}` : "settings-entry"}>
+    <button {...props} type="button" className={className ? `settings-entry ${className}` : "settings-entry"}
+      data-tooltip={labelTooltip}>
       {leading}
-      <span title={labelTitle}>{children}</span>
+      <span>{children}</span>
     </button>
   );
 }

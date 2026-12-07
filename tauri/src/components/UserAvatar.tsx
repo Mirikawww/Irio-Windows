@@ -17,7 +17,7 @@ export function UserAvatar({ src, size = 28, onImageError, onClick, label, disab
 
   if (onClick) {
     return (
-      <button type="button" className="user-avatar" style={style} aria-label={label} title={label}
+      <button type="button" className="user-avatar" style={style} aria-label={label} data-tooltip={label}
         disabled={disabled} onClick={onClick}>
         {face}
       </button>
