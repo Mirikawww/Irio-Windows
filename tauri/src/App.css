@@ -170,7 +170,8 @@ body {
   block-size: var(--sidebar-avatar-size);
   overflow: hidden;
   border-radius: 50%;
-  background: Canvas;
+  background: white;
+  color: black;
 }
 
 .sidebar-profile-name {
@@ -583,8 +584,6 @@ main {
   block-size: 42px;
   border: 0;
   padding: 0;
-  background: color-mix(in srgb, CanvasText 11%, Canvas);
-  color: CanvasText;
 }
 
 .personal-button,
@@ -838,7 +837,7 @@ main {
 }
 
 .personal-avatar:not(:disabled):hover {
-  filter: brightness(0.88);
+  outline: 1px solid var(--personal-control-border);
 }
 
 .personal-button:not(:disabled):hover,
