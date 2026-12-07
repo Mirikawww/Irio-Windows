@@ -43,6 +43,7 @@ type ProviderDraft = Omit<Provider, "headers"> & { headers: HeadersDraft };
 
 const copyByLanguage = {
   zh: {
+    moreActions: "更多操作", providerActions: (name: string) => `${name}：更多操作`,
     add: "添加提供商", name: "名称", protocol: "协议", endpoint: "端点 URL", apiKey: "API 密钥",
     manageKeys: "管理密钥", addKey: "添加密钥", keyName: "密钥名称", defaultKey: "默认密钥",
     enableKey: (name: string) => "启用" + name, disableKey: (name: string) => "停用" + name,
@@ -59,6 +60,7 @@ const copyByLanguage = {
     invalidHeaders: "请求头名称必须有效且不能重复，值不能包含换行符。",
   },
   en: {
+    moreActions: "More actions", providerActions: (name: string) => `${name}: More actions`,
     add: "Add provider", name: "Name", protocol: "Protocol", endpoint: "Endpoint URL", apiKey: "API key",
     manageKeys: "Manage keys", addKey: "Add key", keyName: "Key name", defaultKey: "Default key",
     enableKey: (name: string) => "Enable " + name, disableKey: (name: string) => "Disable " + name,
@@ -260,7 +262,7 @@ export function ProviderSettings({ language, editor, onEditorChange, headingRef 
                   aria-current={selected ? "page" : undefined} disabled={saving} onClick={() => { if (!selected) openEditor(provider); }}>
                   {provider.name}
                 </SettingsEntry>
-                <ProviderMoreMenu label={provider.name + (language === "zh" ? "：更多操作" : ": More actions")}
+                <ProviderMoreMenu label={copy.providerActions(provider.name)} tooltip={copy.moreActions}
                   removeLabel={copy.remove} disabled={saving}
                   onDelete={() => { setError(null); setDeleteTarget(provider); }} />
               </div>
@@ -342,8 +344,9 @@ export function ProviderSettings({ language, editor, onEditorChange, headingRef 
   );
 }
 
-function ProviderMoreMenu({ label, removeLabel, disabled, onDelete }: {
+function ProviderMoreMenu({ label, tooltip, removeLabel, disabled, onDelete }: {
   label: string;
+  tooltip: string;
   removeLabel: string;
   disabled: boolean;
   onDelete: () => void;
@@ -355,7 +358,7 @@ function ProviderMoreMenu({ label, removeLabel, disabled, onDelete }: {
   return (
     <>
       <Button ref={trigger} variant="icon" className="provider-more-button" popoverTarget={id}
-        aria-label={label} data-tooltip={label} disabled={disabled}>
+        aria-label={label} data-tooltip={tooltip} disabled={disabled}>
         <EllipsisVertical size={16} aria-hidden="true" />
       </Button>
       <div ref={menu} className="provider-more-menu" id={id} popover="auto" aria-label={label}>
