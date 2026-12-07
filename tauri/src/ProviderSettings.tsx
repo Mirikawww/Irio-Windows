@@ -256,7 +256,7 @@ export function ProviderSettings({ language, editor, onEditorChange, headingRef 
             const selected = editing && draft?.id === provider.id;
             return (
               <div className="provider-sidebar-item" key={provider.id}>
-                <SettingsEntry className="provider-sidebar-entry" leading={<ProviderAvatar provider={provider} />} labelTooltip={provider.name}
+                <SettingsEntry className="provider-sidebar-entry" leading={<ProviderAvatar provider={provider} />}
                   aria-current={selected ? "page" : undefined} disabled={saving} onClick={() => { if (!selected) openEditor(provider); }}>
                   {provider.name}
                 </SettingsEntry>
