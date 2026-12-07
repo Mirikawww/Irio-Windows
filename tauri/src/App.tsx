@@ -15,8 +15,8 @@ import { PersonalSettings, personalSettingsTitle } from "./PersonalSettings";
 import { AppearanceSettings, appearanceSettingsTitle } from "./AppearanceSettings";
 import { AboutSettings, CreditsSettings, aboutSettingsTitle, creditsSettingsTitle } from "./AboutSettings";
 import { ProviderSettings, providerSettingsTitle } from "./ProviderSettings";
-import { interfaceCopy } from "./appearance";
-import type { Language, ThemePreference } from "./appearance";
+import { interfaceCopy, readSystemLanguage } from "./appearance";
+import type { Language, LanguagePreference, ThemePreference } from "./appearance";
 import "./App.css";
 
 const settingsEntries = [
@@ -28,7 +28,7 @@ const settingsEntries = [
 
 type SettingsPage = (typeof settingsEntries)[number]["id"];
 
-function App() {
+function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
   const [collapsed, setCollapsed] = useState(false);
   const [settingsPage, setSettingsPage] = useState<SettingsPage | null>(null);
   const [creditsOpen, setCreditsOpen] = useState(false);
@@ -51,7 +51,12 @@ function App() {
   const [profileOccupation, setProfileOccupation] = useState<string | null>(null);
   const [profileGender, setProfileGender] = useState<string | null>(null);
   const [version, setVersion] = useState(packageVersion);
-  const [language] = useState<Language>(() => localStorage.getItem("irio.language") === "en" ? "en" : "zh");
+  const [languagePreference, setLanguagePreference] = useState<LanguagePreference>(() => {
+    const saved = localStorage.getItem("irio.language");
+    return saved === "zh" || saved === "en" ? saved : "system";
+  });
+  const [systemLanguage, setSystemLanguage] = useState(initialSystemLanguage);
+  const language = languagePreference === "system" ? systemLanguage : languagePreference;
   const [theme, setTheme] = useState<ThemePreference>(() => {
     const saved = localStorage.getItem("irio.theme");
     return saved === "dark" || saved === "light" ? saved : "system";
@@ -90,6 +95,21 @@ function App() {
   useEffect(() => {
     document.documentElement.lang = language === "zh" ? "zh-CN" : "en";
   }, [language]);
+
+  useEffect(() => {
+    let active = true;
+    const refresh = async () => {
+      const current = await readSystemLanguage();
+      if (active) setSystemLanguage(current);
+    };
+    window.addEventListener("languagechange", refresh);
+    window.addEventListener("focus", refresh);
+    return () => {
+      active = false;
+      window.removeEventListener("languagechange", refresh);
+      window.removeEventListener("focus", refresh);
+    };
+  }, []);
 
   useEffect(() => {
     if (isTauri()) void getVersion().then(setVersion).catch(console.error);
@@ -260,6 +280,11 @@ function App() {
     localStorage.setItem("irio.theme", preference);
   }
 
+  function changeLanguage(preference: LanguagePreference) {
+    setLanguagePreference(preference);
+    localStorage.setItem("irio.language", preference);
+  }
+
   function showCredits(open: boolean) {
     flushSync(() => setCreditsOpen(open));
     settingsTitle.current?.focus();
@@ -387,7 +412,13 @@ function App() {
               ? <CreditsSettings language={language} />
               : <AboutSettings language={language} version={version} onOpenCredits={() => showCredits(true)} />)}
             {settingsPage === "appearance" && (
-              <AppearanceSettings language={language} theme={theme} onThemeChange={changeTheme} />
+              <AppearanceSettings
+                language={language}
+                languagePreference={languagePreference}
+                onLanguageChange={changeLanguage}
+                theme={theme}
+                onThemeChange={changeTheme}
+              />
             )}
             {settingsPage === "personal" && (
               <PersonalSettings

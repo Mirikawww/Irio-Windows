@@ -262,6 +262,38 @@ fn desktop_version() -> &'static str {
     env!("CARGO_PKG_VERSION")
 }
 
+#[tauri::command]
+fn system_display_locale() -> Option<String> {
+    #[cfg(windows)]
+    {
+        use windows::Win32::Globalization::{GetUserPreferredUILanguages, MUI_LANGUAGE_NAME};
+        use windows::core::PWSTR;
+
+        let mut count = 0;
+        let mut length = 0;
+        // Windows reports the size of the ordered, null-delimited list first.
+        unsafe { GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &mut count, None, &mut length) }
+            .ok()?;
+        let mut buffer = vec![0u16; length as usize];
+        unsafe {
+            GetUserPreferredUILanguages(
+                MUI_LANGUAGE_NAME,
+                &mut count,
+                Some(PWSTR(buffer.as_mut_ptr())),
+                &mut length,
+            )
+        }
+        .ok()?;
+        let first = buffer.split(|unit| *unit == 0).next()?;
+        if first.is_empty() {
+            return None;
+        }
+        String::from_utf16(first).ok()
+    }
+    #[cfg(not(windows))]
+    None
+}
+
 #[cfg(windows)]
 fn block_webview_shortcuts(
     controller: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Controller,
@@ -386,6 +418,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             desktop_version,
+            system_display_locale,
             open_about_resource,
             profile_avatar,
             profile_name,
