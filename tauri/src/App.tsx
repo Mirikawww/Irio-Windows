@@ -284,14 +284,30 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
     };
   }, []);
 
-  function switchSettingsPage(page: SettingsPage) {
+  const switchSettingsPage = useCallback((page: SettingsPage) => {
     flushSync(() => {
       setSettingsPage(page);
       setCreditsOpen(false);
       setProviderEditor(null);
     });
     settingsTitle.current?.focus();
-  }
+  }, []);
+
+  useEffect(() => {
+    if (!isTauri()) return;
+
+    let active = true;
+    const listener = getCurrentWindow().listen("tray-open-settings", () => {
+      if (!active) return;
+      setCollapsed(false);
+      switchSettingsPage("personal");
+    });
+    void listener.catch(console.error);
+    return () => {
+      active = false;
+      void listener.then((remove) => remove(), () => {});
+    };
+  }, [switchSettingsPage]);
 
   function changeTheme(preference: ThemePreference) {
     setTheme(preference);

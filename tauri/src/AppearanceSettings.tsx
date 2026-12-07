@@ -1,6 +1,8 @@
+import { invoke, isTauri } from "@tauri-apps/api/core";
+import { useEffect, useState } from "react";
 import { interfaceCopy } from "./appearance";
 import type { InterfaceDensity, Language, LanguagePreference, MotionPreference, ThemePreference } from "./appearance";
-import { SettingsCard, SettingsDropdown, SettingsRow, ThemeSelector } from "./components";
+import { SettingsCard, SettingsDropdown, SettingsRow, Switch, ThemeSelector } from "./components";
 
 export const appearanceSettingsTitle = { zh: "外观", en: "Appearance" };
 
@@ -19,6 +21,10 @@ const densityOptions = ["comfortable", "compact"] as const;
 const densityLabels = {
   zh: { setting: "界面密度", comfortable: "舒适", compact: "紧凑" },
   en: { setting: "Interface density", comfortable: "Comfortable", compact: "Compact" },
+};
+const trayLabels = {
+  zh: { setting: "显示应用托盘", failed: "无法更新应用托盘设置。" },
+  en: { setting: "Show app tray icon", failed: "Could not update the app tray setting." },
 };
 
 type Props = {
@@ -82,7 +88,55 @@ export function AppearanceSettings({
             onChange={onDensityChange}
           />
         </SettingsRow>
+        {isTauri() && <AppTraySetting language={language} />}
       </SettingsCard>
     </div>
+  );
+}
+
+function AppTraySetting({ language }: { language: Language }) {
+  const copy = trayLabels[language];
+  const [visible, setVisible] = useState<boolean | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void invoke<boolean>("tray_visibility").then(
+      (value) => { if (active) setVisible(value); },
+      (error) => {
+        console.error(error);
+        if (active) setFailed(true);
+      },
+    );
+    return () => { active = false; };
+  }, []);
+
+  async function toggle() {
+    if (visible === null || saving) return;
+    const next = !visible;
+    setSaving(true);
+    setFailed(false);
+    try {
+      await invoke("set_tray_visibility", { visible: next });
+      setVisible(next);
+    } catch (error) {
+      console.error(error);
+      setFailed(true);
+      const actual = await invoke<boolean>("tray_visibility").catch(() => visible);
+      setVisible(actual);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <SettingsRow label={<div>
+      <span className="personal-field-label">{copy.setting}</span>
+      {failed && <p className="personal-hint" role="status">{copy.failed}</p>}
+    </div>}>
+      <Switch label={copy.setting} checked={visible ?? true} disabled={visible === null || saving}
+        onToggle={() => void toggle()} />
+    </SettingsRow>
   );
 }

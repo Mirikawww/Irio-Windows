@@ -1,3 +1,4 @@
+mod app_tray;
 mod provider_settings;
 
 use std::path::PathBuf;
@@ -363,6 +364,7 @@ pub fn run() {
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_opener::Builder::new().open_js_links_on_click(false).build())
         .setup(|_app| {
+            app_tray::initialize(_app.handle());
             #[cfg(windows)]
             {
                 use tauri::Manager;
@@ -419,6 +421,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             desktop_version,
             system_display_locale,
+            app_tray::tray_visibility,
+            app_tray::set_tray_visibility,
             open_about_resource,
             profile_avatar,
             profile_name,
