@@ -12,14 +12,12 @@ import type { MDXEditorMethods } from "@mdxeditor/editor";
 import { ComposerEditor } from "./ComposerEditor";
 import { Button, SettingsEntry, UserAvatar } from "./components";
 import { PersonalSettings, personalSettingsTitle } from "./PersonalSettings";
-import { appearanceSettingsTitle } from "./AppearanceSettings";
+import { AppearanceSettings, appearanceSettingsTitle } from "./AppearanceSettings";
 import { AboutSettings, CreditsSettings, aboutSettingsTitle, creditsSettingsTitle } from "./AboutSettings";
 import { ProviderSettings, providerSettingsTitle } from "./ProviderSettings";
 import { interfaceCopy } from "./appearance";
-import type { Language } from "./appearance";
+import type { Language, ThemePreference } from "./appearance";
 import "./App.css";
-
-type ThemePreference = "light" | "dark";
 
 const settingsEntries = [
   { id: "personal", title: personalSettingsTitle, icon: null },
@@ -54,12 +52,12 @@ function App() {
   const [profileGender, setProfileGender] = useState<string | null>(null);
   const [version, setVersion] = useState(packageVersion);
   const [language] = useState<Language>(() => localStorage.getItem("irio.language") === "en" ? "en" : "zh");
-  const [theme] = useState<ThemePreference | null>(() => {
+  const [theme, setTheme] = useState<ThemePreference>(() => {
     const saved = localStorage.getItem("irio.theme");
-    return saved === "dark" || saved === "light" ? saved : null;
+    return saved === "dark" || saved === "light" ? saved : "system";
   });
   const [systemDark, setSystemDark] = useState(() => matchMedia("(prefers-color-scheme: dark)").matches);
-  const dark = theme === null ? systemDark : theme === "dark";
+  const dark = theme === "system" ? systemDark : theme === "dark";
   const copy = interfaceCopy[language];
   const profileDisplayName = profileName ?? copy.user;
   const [resizing, setResizing] = useState(false);
@@ -85,7 +83,8 @@ function App() {
   }, [dark]);
 
   useEffect(() => {
-    if (theme !== null && isTauri()) void getCurrentWindow().setTheme(theme).catch(console.error);
+    const nativeTheme = theme === "system" ? null : theme;
+    if (isTauri()) void getCurrentWindow().setTheme(nativeTheme).catch(console.error);
   }, [theme]);
 
   useEffect(() => {
@@ -256,6 +255,11 @@ function App() {
     settingsTitle.current?.focus();
   }
 
+  function changeTheme(preference: ThemePreference) {
+    setTheme(preference);
+    localStorage.setItem("irio.theme", preference);
+  }
+
   function showCredits(open: boolean) {
     flushSync(() => setCreditsOpen(open));
     settingsTitle.current?.focus();
@@ -382,6 +386,9 @@ function App() {
             {settingsPage === "about" && (creditsOpen
               ? <CreditsSettings language={language} />
               : <AboutSettings language={language} version={version} onOpenCredits={() => showCredits(true)} />)}
+            {settingsPage === "appearance" && (
+              <AppearanceSettings language={language} theme={theme} onThemeChange={changeTheme} />
+            )}
             {settingsPage === "personal" && (
               <PersonalSettings
                 language={language}

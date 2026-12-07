@@ -1,0 +1,227 @@
+.theme-selector {
+  --theme-selector-gutter: 3px;
+  --theme-selector-duration: 240ms;
+  --theme-selector-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --theme-selector-direction: 1;
+  --theme-selector-line-height: 16px;
+  --theme-selector-option-height: 34px;
+  --theme-selector-tab-height: 22px;
+  box-sizing: border-box;
+  inline-size: min(100%, 280px);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 3px 0;
+  border: 0;
+  color: CanvasText;
+  font-size: 13px;
+}
+
+.theme-selector:dir(rtl) {
+  --theme-selector-direction: -1;
+}
+
+.theme-selector-track {
+  padding: var(--theme-selector-gutter);
+  border: 1px solid var(--personal-divider);
+  border-radius: calc(var(--settings-control-radius) + var(--theme-selector-gutter));
+  background: color-mix(in srgb, CanvasText 6%, Canvas);
+  transition: transform var(--theme-selector-duration) var(--theme-selector-ease);
+}
+
+.theme-selector:not([data-theme="system"]) .theme-selector-track {
+  transform: translateY(calc(var(--theme-selector-tab-height) / 2));
+}
+
+.theme-selector-options {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+}
+
+.theme-selector-options::before,
+.theme-selector-options::after {
+  position: absolute;
+  z-index: -1;
+  box-sizing: border-box;
+  pointer-events: none;
+  content: "";
+}
+
+/* One highlight moves between System and Manual. Manual has its own shade indicator. */
+.theme-selector-options::before {
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: 50%;
+  border: 1px solid var(--personal-divider);
+  border-radius: var(--settings-control-radius);
+  background: Canvas;
+  transition:
+    transform var(--theme-selector-duration) var(--theme-selector-ease),
+    background-color 150ms ease-out;
+}
+
+.theme-selector[data-theme]:not([data-theme="system"]) .theme-selector-options::before {
+  transform: translateX(calc(100% * var(--theme-selector-direction)));
+  background: color-mix(in srgb, CanvasText 14%, Canvas);
+}
+
+.theme-selector-options::after {
+  inset-block: 2px;
+  inset-inline-start: 50%;
+  inline-size: 25%;
+  border: 2px solid transparent;
+  border-block: 0;
+  border-radius: var(--settings-control-radius);
+  background: Canvas padding-box;
+  opacity: 0;
+  transition:
+    transform var(--theme-selector-duration) var(--theme-selector-ease),
+    opacity 150ms ease-out;
+}
+
+.theme-selector[data-theme]:not([data-theme="system"]) .theme-selector-options::after {
+  opacity: 1;
+}
+
+.theme-selector[data-theme="dark"] .theme-selector-options::after {
+  transform: translateX(calc(100% * var(--theme-selector-direction)));
+}
+
+.theme-selector-manual,
+.theme-selector-separator {
+  position: absolute;
+  inset-inline: 50% 0;
+  line-height: var(--theme-selector-line-height);
+  text-align: center;
+  pointer-events: none;
+}
+
+.theme-selector-manual {
+  z-index: 0;
+  inset-block-start: calc((100% - var(--theme-selector-line-height) - var(--theme-selector-tab-height)) / 2);
+  display: grid;
+  place-items: center;
+  block-size: var(--theme-selector-tab-height);
+  color: CanvasText;
+  font-size: 14px;
+  transition: transform var(--theme-selector-duration) var(--theme-selector-ease);
+}
+
+.theme-selector-manual::before {
+  position: absolute;
+  z-index: -1;
+  inset-block: 0;
+  inset-inline: 7%;
+  border: 1px solid var(--personal-divider);
+  border-block-end: 0;
+  border-start-start-radius: var(--settings-control-radius);
+  border-start-end-radius: var(--settings-control-radius);
+  background: Canvas;
+  opacity: 0;
+  transition: opacity 150ms ease-out;
+  content: "";
+}
+
+.theme-selector[data-theme]:not([data-theme="system"]) .theme-selector-manual {
+  /* Raise the tab until its bottom meets the outside edge of the track. */
+  transform: translateY(calc(
+    (var(--theme-selector-line-height) - var(--theme-selector-option-height) - var(--theme-selector-tab-height)) / 2
+    - var(--theme-selector-gutter) - 1px
+  ));
+}
+
+.theme-selector[data-theme]:not([data-theme="system"]) .theme-selector-manual::before {
+  opacity: 1;
+}
+
+.theme-selector-separator {
+  inset-block-start: 50%;
+  color: var(--personal-secondary);
+  font-size: 12px;
+  opacity: 0;
+  transition: opacity 150ms ease-out;
+}
+
+.theme-selector[data-theme="system"] .theme-selector-separator {
+  opacity: 1;
+}
+
+.theme-selector-option {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-block-size: var(--theme-selector-option-height);
+  min-inline-size: 0;
+  padding-inline: 2px;
+  border-radius: var(--settings-control-radius);
+  color: var(--personal-secondary);
+  cursor: pointer;
+}
+
+.theme-selector-option:hover,
+.theme-selector-option:has(input:checked) {
+  color: CanvasText;
+}
+
+.theme-selector-option:has(input:checked) {
+  font-weight: 600;
+}
+
+.theme-selector-option:has(input:focus-visible) {
+  outline: 2px solid Highlight;
+  outline-offset: -2px;
+}
+
+.theme-selector-option > input {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+  clip-path: inset(50%);
+}
+
+.theme-selector-option > span {
+  inline-size: 100%;
+  text-align: center;
+  transition: transform var(--theme-selector-duration) var(--theme-selector-ease);
+}
+
+.theme-selector-option:has(input:not([value="system"])) > span {
+  font-size: 12px;
+  line-height: var(--theme-selector-line-height);
+}
+
+.theme-selector[data-theme="system"] .theme-selector-option:has(input[value="light"]) > span {
+  transform: translate(calc(max(0px, 50% - 16px) * var(--theme-selector-direction)), calc(var(--theme-selector-line-height) / 2));
+}
+
+.theme-selector[data-theme="system"] .theme-selector-option:has(input[value="dark"]) > span {
+  transform: translate(calc(max(0px, 50% - 16px) * var(--theme-selector-direction) * -1), calc(var(--theme-selector-line-height) / 2));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-selector {
+    --theme-selector-duration: 0ms;
+  }
+}
+
+@media (forced-colors: active) {
+  .theme-selector-track {
+    border-color: ButtonText;
+  }
+
+  .theme-selector-manual::before {
+    border-color: ButtonText;
+  }
+
+  .theme-selector-option:has(input:checked) {
+    color: HighlightText;
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+
+  .theme-selector-option:has(:checked):has(:focus-visible) {
+    outline-color: HighlightText;
+  }
+}

@@ -4,3 +4,4 @@ export const interfaceCopy = {
 };
 
 export type Language = keyof typeof interfaceCopy;
+export type ThemePreference = "system" | "light" | "dark";
