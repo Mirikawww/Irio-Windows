@@ -589,7 +589,7 @@ main {
   padding: 4px var(--sidebar-content-padding);
   padding-inline-start: 10px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--settings-control-radius);
   background: transparent;
   color: inherit;
   font: inherit;
