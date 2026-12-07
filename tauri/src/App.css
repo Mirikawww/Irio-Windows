@@ -506,6 +506,20 @@ main {
   cursor: pointer;
 }
 
+.settings-navigation > .settings-entry {
+  grid-template-columns: var(--navigation-icon-size) minmax(0, 1fr);
+}
+
+.settings-navigation > .settings-entry > .sidebar-avatar {
+  --sidebar-avatar-size: 20px;
+  justify-self: center;
+}
+
+.settings-navigation .sidebar-avatar > svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+
 .settings-entry[aria-current="page"] {
   background: color-mix(in srgb, CanvasText 9%, transparent);
 }

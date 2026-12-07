@@ -20,7 +20,7 @@ import "./App.css";
 type ThemePreference = "light" | "dark";
 
 const settingsEntries = [
-  { id: "personal", title: personalSettingsTitle, icon: UserRound },
+  { id: "personal", title: personalSettingsTitle, icon: null },
   { id: "providers", title: providerSettingsTitle, icon: Server },
   { id: "about", title: aboutSettingsTitle, icon: Info },
 ] as const;
@@ -286,6 +286,11 @@ function App() {
   const maximizeLabel = maximized ? copy.restoreWindow : copy.maximizeWindow;
   const ToggleIcon = collapsed ? PanelLeftOpen : PanelLeftClose;
   const toggleLabel = collapsed ? copy.expand : copy.collapse;
+  const sidebarAvatar = (
+    <span className="sidebar-avatar" aria-hidden="true">
+      {avatar ? <img src={avatar} alt="" onError={() => setAvatar(null)} /> : <UserRound size={16} />}
+    </span>
+  );
 
   return (
     <div
@@ -348,7 +353,7 @@ function App() {
                 aria-controls={id === settingsPage ? `${id}-settings-page` : undefined}
                 onClick={() => switchSettingsPage(id)}
               >
-                <Icon aria-hidden="true" />
+                {Icon ? <Icon aria-hidden="true" /> : sidebarAvatar}
                 <span>{title[language]}</span>
               </button>
             ))}
@@ -356,9 +361,7 @@ function App() {
         )}
         {!settingsOpen && !collapsed && (
           <div className="sidebar-profile">
-            <span className="sidebar-avatar" aria-hidden="true">
-              {avatar ? <img src={avatar} alt="" onError={() => setAvatar(null)} /> : <UserRound size={16} />}
-            </span>
+            {sidebarAvatar}
             <span className="sidebar-profile-name" title={profileDisplayName}>{profileDisplayName}</span>
             <button ref={settingsTrigger} type="button" className="icon-button sidebar-settings-button"
               aria-label={copy.settings} title={copy.settings} onClick={() => switchSettingsPage("personal")}>
