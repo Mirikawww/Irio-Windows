@@ -79,6 +79,7 @@ export function AboutSettings({ language, version = bundleVersion, onOpenCredits
         <div className="about-resources">
           {resources.map(({ resource, label }) => (
             <a key={resource} className="personal-button about-resource" href={resourceUrls[resource]}
+              data-tooltip={resourceUrls[resource]}
               target="_blank" rel="noopener noreferrer" onClick={(event) => {
                 if (!desktop) return;
                 event.preventDefault();
