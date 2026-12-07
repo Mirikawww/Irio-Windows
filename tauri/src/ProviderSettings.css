@@ -49,19 +49,45 @@
   block-size: 24px;
 }
 .provider-more-button.icon-button:disabled { opacity: 0.6; cursor: default; }
-.profile-menu.provider-more-menu {
+.provider-more-menu {
+  --provider-menu-duration: 120ms;
   position: fixed;
   inset: auto;
   position-area: block-end span-inline-start;
   position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
   justify-self: end;
-  margin-block: 4px;
+  box-sizing: border-box;
   inline-size: max-content;
-  --profile-menu-offset: 0px;
+  max-inline-size: calc(100% - 2 * var(--sidebar-inline-inset));
+  max-block-size: calc(100dvh - 63px);
+  margin: 0;
+  margin-block: 4px;
+  padding: 5px;
+  overflow: auto;
+  border: 1px solid color-mix(in srgb, CanvasText 16%, Canvas);
+  border-radius: 8px;
+  background: color-mix(in srgb, CanvasText 4%, Canvas);
+  color: CanvasText;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 18%);
+  font-size: 13px;
+  opacity: 0;
+  pointer-events: none;
   transition:
-    opacity var(--profile-menu-duration) ease-out,
-    display var(--profile-menu-duration) allow-discrete,
-    overlay var(--profile-menu-duration) allow-discrete;
+    opacity var(--provider-menu-duration) ease-out,
+    display var(--provider-menu-duration) allow-discrete,
+    overlay var(--provider-menu-duration) allow-discrete;
+}
+.provider-more-menu:popover-open {
+  --provider-menu-duration: 160ms;
+  opacity: 1;
+  pointer-events: auto;
+}
+@starting-style {
+  .provider-more-menu:popover-open { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .provider-more-menu,
+  .provider-more-menu:popover-open { --provider-menu-duration: 80ms; }
 }
 .provider-avatar {
   display: grid;
@@ -187,14 +213,32 @@
 .provider-edit-heading h1 > span:last-child { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .provider-edit-action.icon-button { inline-size: 28px; block-size: 28px; }
 .provider-edit-action:disabled { opacity: 0.6; cursor: default; }
-.provider-more-menu .provider-delete-item,
+.provider-delete-item,
 .provider-confirm-delete.personal-button { color: light-dark(#aa2424, #ff8b8b); }
+.provider-delete-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 34px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.provider-delete-item:hover { background: color-mix(in srgb, CanvasText 9%, transparent); }
+.provider-delete-item:focus-visible { outline: 2px solid Highlight; outline-offset: -2px; }
+.provider-delete-item > svg { flex: none; }
 .provider-enabled-switch.icon-button { inline-size: 44px; block-size: 32px; }
 .provider-enabled-switch.icon-button > .profile-switch {
   inline-size: 38px;
   block-size: 22px;
   justify-content: flex-start;
-  margin-inline-start: 0;
   padding-inline: 3px;
 }
 .provider-enabled-switch .profile-switch::before { inline-size: 16px; block-size: 16px; }

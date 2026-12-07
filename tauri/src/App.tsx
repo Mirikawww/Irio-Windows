@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { CSSProperties, FormEvent, KeyboardEvent, MouseEvent, PointerEvent } from "react";
+import type { FormEvent, KeyboardEvent, MouseEvent, PointerEvent } from "react";
 import { flushSync } from "react-dom";
-import { ArrowLeft, ArrowUp, Copy, Info, PanelLeftClose, PanelLeftOpen, Server, Square, UserRound, X } from "lucide-react";
+import { ArrowLeft, ArrowUp, Copy, Info, PanelLeftClose, PanelLeftOpen, Server, Settings, Square, UserRound, X } from "lucide-react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -10,7 +10,6 @@ import { ChatMessage } from "./ChatMessage";
 import type { Message } from "./ChatMessage";
 import type { MDXEditorMethods } from "@mdxeditor/editor";
 import { ComposerEditor } from "./ComposerEditor";
-import { ProfileMenu } from "./ProfileMenu";
 import { PersonalSettings, personalSettingsTitle } from "./PersonalSettings";
 import { AboutSettings, CreditsSettings, aboutSettingsTitle, creditsSettingsTitle } from "./AboutSettings";
 import { ProviderSettings, providerSettingsTitle } from "./ProviderSettings";
@@ -44,7 +43,7 @@ function App() {
   const messageList = useRef<HTMLDivElement>(null);
   const draftEditor = useRef<MDXEditorMethods>(null);
   const composerForm = useRef<HTMLFormElement>(null);
-  const profileTrigger = useRef<HTMLButtonElement>(null);
+  const settingsTrigger = useRef<HTMLButtonElement>(null);
   const [avatar, setAvatar] = useState<string | null>(null);
   const [profileName, setProfileName] = useState<string | null>(null);
   const [profileEmail, setProfileEmail] = useState<string | null>(null);
@@ -52,13 +51,14 @@ function App() {
   const [profileGender, setProfileGender] = useState<string | null>(null);
   const [version, setVersion] = useState(packageVersion);
   const [language] = useState<Language>(() => localStorage.getItem("irio.language") === "en" ? "en" : "zh");
-  const [theme, setTheme] = useState<ThemePreference | null>(() => {
+  const [theme] = useState<ThemePreference | null>(() => {
     const saved = localStorage.getItem("irio.theme");
     return saved === "dark" || saved === "light" ? saved : null;
   });
   const [systemDark, setSystemDark] = useState(() => matchMedia("(prefers-color-scheme: dark)").matches);
   const dark = theme === null ? systemDark : theme === "dark";
   const copy = interfaceCopy[language];
+  const profileDisplayName = profileName ?? copy.user;
   const [resizing, setResizing] = useState(false);
   const [preferredWidth, setPreferredWidth] = useState(260);
   const [windowWidth, setWindowWidth] = useState(window.innerWidth);
@@ -82,9 +82,7 @@ function App() {
   }, [dark]);
 
   useEffect(() => {
-    if (theme === null) return;
-    localStorage.setItem("irio.theme", theme);
-    if (isTauri()) void getCurrentWindow().setTheme(theme).catch(console.error);
+    if (theme !== null && isTauri()) void getCurrentWindow().setTheme(theme).catch(console.error);
   }, [theme]);
 
   useEffect(() => {
@@ -271,7 +269,7 @@ function App() {
       setSettingsPage(null);
       setProviderEditor(null);
     });
-    (collapsed ? toggleRef : profileTrigger).current?.focus();
+    (collapsed ? toggleRef : settingsTrigger).current?.focus();
   }
 
   function handleMouseBack(event: MouseEvent<HTMLDivElement>) {
@@ -294,7 +292,7 @@ function App() {
       className="window-layout"
       data-resizing={resizing}
       data-sidebar-collapsed={collapsed}
-      style={{ gridTemplateColumns: `${sidebarWidth}px minmax(0, 1fr)`, "--sidebar-width": `${sidebarWidth}px` } as CSSProperties}
+      style={{ gridTemplateColumns: `${sidebarWidth}px minmax(0, 1fr)` }}
       onMouseUpCapture={handleMouseBack}
     >
       <header className="window-titlebar">
@@ -357,17 +355,16 @@ function App() {
           </nav>
         )}
         {!settingsOpen && !collapsed && (
-          <ProfileMenu
-            triggerRef={profileTrigger}
-            avatar={avatar}
-            name={profileName ?? copy.user}
-            version={version}
-            language={language}
-            dark={dark}
-            onAvatarError={() => setAvatar(null)}
-            onToggleDark={() => setTheme(dark ? "light" : "dark")}
-            onSettings={() => setSettingsPage("personal")}
-          />
+          <div className="sidebar-profile">
+            <span className="sidebar-avatar" aria-hidden="true">
+              {avatar ? <img src={avatar} alt="" onError={() => setAvatar(null)} /> : <UserRound size={16} />}
+            </span>
+            <span className="sidebar-profile-name" title={profileDisplayName}>{profileDisplayName}</span>
+            <button ref={settingsTrigger} type="button" className="icon-button sidebar-settings-button"
+              aria-label={copy.settings} title={copy.settings} onClick={() => switchSettingsPage("personal")}>
+              <Settings size={16} aria-hidden="true" />
+            </button>
+          </div>
         )}
       </div>
       <main id="main-content" className={settingsPage === "providers" ? "settings-content model-provider-content" : settingsOpen ? "settings-content" : "home-page"}>

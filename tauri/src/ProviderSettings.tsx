@@ -373,8 +373,8 @@ function ProviderMoreMenu({ label, removeLabel, disabled, onDelete }: {
         aria-label={label} title={label} disabled={disabled}>
         <EllipsisVertical size={16} aria-hidden="true" />
       </button>
-      <div ref={menu} className="profile-menu provider-more-menu" id={id} popover="auto" aria-label={label}>
-        <button type="button" className="profile-menu-row provider-delete-item" autoFocus disabled={disabled}
+      <div ref={menu} className="provider-more-menu" id={id} popover="auto" aria-label={label}>
+        <button type="button" className="provider-delete-item" autoFocus disabled={disabled}
           onClick={() => { menu.current?.hidePopover(); trigger.current?.focus(); onDelete(); }}>
           <Trash2 size={14} aria-hidden="true" />
           <span>{removeLabel}</span>
