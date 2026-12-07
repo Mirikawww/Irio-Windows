@@ -1,3 +1,5 @@
+mod provider_settings;
+
 use std::path::PathBuf;
 
 const MAX_AVATAR_BYTES: usize = 2 * 1024 * 1024;
@@ -385,7 +387,9 @@ pub fn run() {
             save_profile_occupation,
             save_profile_gender,
             save_profile_avatar,
-            remove_profile_avatar
+            remove_profile_avatar,
+            provider_settings::load_provider_settings,
+            provider_settings::save_provider_settings
         ])
         .run(tauri::generate_context!())
         .expect("failed to start Irio Windows");

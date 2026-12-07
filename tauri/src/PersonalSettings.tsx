@@ -1,7 +1,8 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import { Check, ChevronsUpDown, CornerDownLeft, UserRound } from "lucide-react";
+import { Check, CornerDownLeft, UserRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
+import { SettingsDropdown } from "./SettingsDropdown";
 import type { Language } from "./appearance";
 
 export const personalSettingsTitle = { zh: "个人", en: "Personal" };
@@ -12,8 +13,6 @@ const labels = {
 };
 
 const genderOptions = ["male", "female", ""] as const;
-type GenderOption = (typeof genderOptions)[number];
-type GenderMenuExit = { selected: GenderOption; hovered: number; focused: number };
 
 type TextField = "name" | "email" | "occupation";
 type SaveNotice = { field: TextField | "gender" | "avatar"; result: "saved" | "failed" | "invalid" };
@@ -59,13 +58,10 @@ export function PersonalSettings({ language, name, email, occupation, gender, de
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<SaveNotice | null>(null);
   const picker = useRef<HTMLInputElement>(null);
-  const genderTrigger = useRef<HTMLButtonElement>(null);
-  const [genderMenuExit, setGenderMenuExit] = useState<GenderMenuExit | null>(null);
   const desktop = isTauri();
   const normalizedGender = gender?.toLowerCase();
   const genderOption = normalizedGender === "male" || normalizedGender === "男" ? "male"
     : normalizedGender === "female" || normalizedGender === "女" ? "female" : "";
-  const menuGenderOption = genderMenuExit?.selected ?? genderOption;
 
   useEffect(() => {
     if (notice?.result !== "saved" || notice.field === "avatar") return;
@@ -216,97 +212,13 @@ export function PersonalSettings({ language, name, email, occupation, gender, de
         {renderTextField("occupation", occupation, onOccupationChange)}
         <div className="personal-row personal-text-form">
           <span id="personal-gender-label" className="personal-field-label">{copy.gender}</span>
-          <button
-            ref={genderTrigger}
-            id="personal-gender"
-            className="personal-gender-trigger"
-            type="button"
-            popoverTarget="personal-gender-menu"
-            aria-haspopup="menu"
-            aria-labelledby="personal-gender-label personal-gender-value"
-            disabled={!desktop}
-            aria-disabled={busy || undefined}
-            onClick={(event) => { if (busy) event.preventDefault(); }}
-          >
-            <span id="personal-gender-value">{copy[genderOption || "blank"]}</span>
-            <ChevronsUpDown size={12} aria-hidden="true" />
-          </button>
-          <div
-            id="personal-gender-menu"
-            className="personal-gender-menu"
-            popover="auto"
-            data-selected={genderOptions.indexOf(menuGenderOption)}
-            role="menu"
-            aria-labelledby="personal-gender-label"
-            onBeforeToggle={(event) => {
-              const menu = event.currentTarget;
-              if (event.newState === "open") {
-                setGenderMenuExit(null);
-                menu.style.removeProperty("--gender-menu-exit-top");
-                menu.style.removeProperty("--gender-menu-exit-left");
-                menu.style.removeProperty("--gender-menu-exit-width");
-              } else {
-                // Keep the visible state stable until the close transition ends.
-                const options = Array.from(menu.querySelectorAll("button"));
-                setGenderMenuExit({
-                  selected: genderOption,
-                  hovered: options.findIndex((option) => option.matches(":hover")),
-                  focused: options.findIndex((option) => option.matches(":focus-visible")),
-                });
-                const { top, left, width } = menu.getBoundingClientRect();
-                menu.style.setProperty("--gender-menu-exit-top", `${top}px`);
-                menu.style.setProperty("--gender-menu-exit-left", `${left}px`);
-                menu.style.setProperty("--gender-menu-exit-width", `${width}px`);
-              }
-            }}
-            onToggle={(event) => {
-              if (event.newState === "open") {
-                event.currentTarget.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
-              }
-            }}
-            onKeyDown={(event) => {
-              const key = event.key;
-              if (key === "Escape") {
-                event.preventDefault();
-                event.currentTarget.hidePopover();
-                genderTrigger.current?.focus();
-                return;
-              }
-              if (key !== "ArrowDown" && key !== "ArrowUp" && key !== "Home" && key !== "End") return;
-              event.preventDefault();
-              const options = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>("button"));
-              const index = options.findIndex((option) => option === document.activeElement);
-              const next = key === "Home" ? 0 : key === "End" ? options.length - 1
-                : (index + (key === "ArrowDown" ? 1 : -1) + options.length) % options.length;
-              options[next]?.focus();
-            }}
-          >
-            {genderOptions.map((option, index) => (
-              <button
-                key={option}
-                type="button"
-                role="menuitemradio"
-                aria-checked={option === menuGenderOption}
-                data-exit-hover={genderMenuExit?.hovered === index || undefined}
-                data-exit-focus={genderMenuExit?.focused === index || undefined}
-                tabIndex={-1}
-                onClick={(event) => {
-                  if (busy) return;
-                  event.currentTarget.closest<HTMLElement>("[popover]")?.hidePopover();
-                  genderTrigger.current?.focus();
-                  if (option === genderOption) return;
-                  void save("gender", async () => {
-                    onGenderChange(await invoke<string | null>("save_profile_gender", { gender: option }));
-                  });
-                }}
-              >
-                <span aria-hidden="true">
-                  {option === menuGenderOption && <Check size={14} />}
-                </span>
-                <span>{copy[option || "blank"]}</span>
-              </button>
-            ))}
-          </div>
+          <SettingsDropdown
+            id="personal-gender" labelId="personal-gender-label" value={genderOption} options={genderOptions}
+            labelFor={(option) => copy[option || "blank"]} disabled={!desktop} busy={busy}
+            onChange={(option) => void save("gender", async () => {
+              onGenderChange(await invoke<string | null>("save_profile_gender", { gender: option }));
+            })}
+          />
         </div>
       </div>
       <p className="personal-hint personal-notice" role="status">{notice && (notice.field === "avatar" || notice.result !== "saved") && copy[notice.result]}</p>

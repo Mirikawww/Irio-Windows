@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties, FormEvent, KeyboardEvent, PointerEvent } from "react";
 import { flushSync } from "react-dom";
-import { ArrowLeft, ArrowUp, ChevronLeft, ChevronRight, Copy, Square, UserRound, X } from "lucide-react";
+import { ArrowLeft, ArrowUp, ChevronLeft, ChevronRight, Copy, Server, Square, UserRound, X } from "lucide-react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -12,15 +12,26 @@ import type { MDXEditorMethods } from "@mdxeditor/editor";
 import { ComposerEditor } from "./ComposerEditor";
 import { ProfileMenu } from "./ProfileMenu";
 import { PersonalSettings, personalSettingsTitle } from "./PersonalSettings";
+import { ProviderSettings, providerSettingsTitle } from "./ProviderSettings";
 import { interfaceCopy } from "./appearance";
 import type { Language } from "./appearance";
 import "./App.css";
 
 type ThemePreference = "light" | "dark";
 
+const settingsEntries = [
+  { id: "personal", title: personalSettingsTitle, icon: UserRound },
+  { id: "providers", title: providerSettingsTitle, icon: Server },
+] as const;
+
+type SettingsPage = (typeof settingsEntries)[number]["id"];
+
 function App() {
   const [collapsed, setCollapsed] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsPage, setSettingsPage] = useState<SettingsPage | null>(null);
+  const [providerEditor, setProviderEditor] = useState<"edit" | null>(null);
+  const settingsOpen = settingsPage !== null;
+  const activeSettings = settingsEntries.find(({ id }) => id === settingsPage);
   const [maximized, setMaximized] = useState(false);
   const settingsTitle = useRef<HTMLHeadingElement>(null);
   const profileWriting = useRef(false);
@@ -273,8 +284,22 @@ function App() {
     };
   }, []);
 
+  function switchSettingsPage(page: SettingsPage) {
+    flushSync(() => {
+      setSettingsPage(page);
+      setProviderEditor(null);
+    });
+    settingsTitle.current?.focus();
+  }
+
+  function showProviderEditor(editor: "edit" | null) {
+    flushSync(() => setProviderEditor(editor));
+    settingsTitle.current?.focus();
+  }
+
   function returnFromSettings() {
-    flushSync(() => setSettingsOpen(false));
+    if (providerEditor) return showProviderEditor(null);
+    flushSync(() => setSettingsPage(null));
     (collapsed ? toggleRef : profileTrigger).current?.focus();
   }
 
@@ -323,16 +348,19 @@ function App() {
       <div className="sidebar-background" id="sidebar-background" inert={collapsed}>
         {settingsOpen && !collapsed && (
           <nav className="settings-navigation" aria-label={copy.settings}>
-            <button
-              type="button"
-              className="settings-entry"
-              aria-current="page"
-              aria-controls="personal-settings-page"
-              onClick={() => settingsTitle.current?.focus()}
-            >
-              <UserRound size={16} aria-hidden="true" />
-              <span>{personalSettingsTitle[language]}</span>
-            </button>
+            {settingsEntries.map(({ id, title, icon: Icon }) => (
+              <button
+                key={id}
+                type="button"
+                className="settings-entry"
+                aria-current={id === settingsPage ? "page" : undefined}
+                aria-controls={id === settingsPage ? `${id}-settings-page` : undefined}
+                onClick={() => switchSettingsPage(id)}
+              >
+                <Icon size={16} aria-hidden="true" />
+                <span>{title[language]}</span>
+              </button>
+            ))}
           </nav>
         )}
         {!settingsOpen && !collapsed && (
@@ -345,34 +373,45 @@ function App() {
             dark={dark}
             onAvatarError={() => setAvatar(null)}
             onToggleDark={() => setTheme(dark ? "light" : "dark")}
-            onSettings={() => setSettingsOpen(true)}
+            onSettings={() => setSettingsPage("personal")}
           />
         )}
       </div>
-      <main id="main-content" className={settingsOpen ? "settings-content" : "home-page"}>
-        {settingsOpen ? (
-          <section id="personal-settings-page" className="settings-page" aria-labelledby="settings-title">
-            <header>
-              <h1 ref={settingsTitle} id="settings-title" tabIndex={-1}>{personalSettingsTitle[language]}</h1>
-            </header>
-            <PersonalSettings
-              language={language}
-              name={profileName}
-              email={profileEmail}
-              occupation={profileOccupation}
-              gender={profileGender}
-              defaultName={copy.user}
-              avatar={avatar}
-              onNameChange={setProfileName}
-              onEmailChange={setProfileEmail}
-              onOccupationChange={setProfileOccupation}
-              onGenderChange={setProfileGender}
-              onAvatarChange={setAvatar}
-              onWriteStateChange={(writing) => {
-                profileWriting.current = writing;
-                if (writing) profileRevision.current++;
-              }}
-            />
+      <main id="main-content" className={settingsPage === "providers" ? "settings-content model-provider-content" : settingsOpen ? "settings-content" : "home-page"}>
+        {activeSettings ? (
+          <section key={activeSettings.id} id={`${activeSettings.id}-settings-page`} className={settingsPage === "providers" ? "settings-page model-provider-page" : "settings-page"} aria-labelledby="settings-title">
+            {settingsPage === "providers" ? (
+              <ProviderSettings
+                language={language}
+                editor={providerEditor}
+                onEditorChange={showProviderEditor}
+                headingRef={settingsTitle}
+              />
+            ) : (
+              <header>
+                <h1 ref={settingsTitle} id="settings-title" tabIndex={-1}>{activeSettings.title[language]}</h1>
+              </header>
+            )}
+            {settingsPage === "personal" && (
+              <PersonalSettings
+                language={language}
+                name={profileName}
+                email={profileEmail}
+                occupation={profileOccupation}
+                gender={profileGender}
+                defaultName={copy.user}
+                avatar={avatar}
+                onNameChange={setProfileName}
+                onEmailChange={setProfileEmail}
+                onOccupationChange={setProfileOccupation}
+                onGenderChange={setProfileGender}
+                onAvatarChange={setAvatar}
+                onWriteStateChange={(writing) => {
+                  profileWriting.current = writing;
+                  if (writing) profileRevision.current++;
+                }}
+              />
+            )}
           </section>
         ) : (
           <>

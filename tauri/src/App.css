@@ -6,6 +6,7 @@
 :root {
   --window-titlebar-height: 32px;
   --window-content-height: calc(100dvh - var(--window-titlebar-height));
+  --settings-control-radius: 7px;
   color-scheme: light dark;
   font-family: system-ui, sans-serif;
   background: transparent;
@@ -574,6 +575,8 @@ main {
 }
 
 .settings-navigation {
+  display: grid;
+  gap: 3px;
   padding: var(--settings-top-inset) var(--sidebar-inline-inset) 12px;
 }
 
@@ -588,19 +591,21 @@ main {
   padding-inline-start: 10px;
   border: 0;
   border-radius: 999px;
-  background: color-mix(in srgb, CanvasText 9%, transparent);
+  background: transparent;
   color: inherit;
   font: inherit;
   font-size: 14px;
   text-align: start;
   overflow-wrap: anywhere;
-}
-
-.settings-entry {
   cursor: pointer;
 }
 
-.settings-entry:hover {
+.settings-entry[aria-current="page"] {
+  background: color-mix(in srgb, CanvasText 9%, transparent);
+}
+
+.settings-entry:hover,
+.settings-entry[aria-current="page"]:hover {
   background: color-mix(in srgb, CanvasText 14%, transparent);
 }
 
@@ -666,8 +671,8 @@ main {
 .personal-text-actions {
   box-sizing: border-box;
   min-block-size: 34px;
-  border: 1px solid var(--personal-control-border);
-  border-radius: 7px;
+  border: 1px solid var(--personal-divider);
+  border-radius: var(--settings-control-radius);
   background: transparent;
   color: CanvasText;
   font: inherit;
@@ -702,10 +707,6 @@ main {
   background: transparent;
   color: inherit;
   font: inherit;
-}
-
-.personal-text-actions:hover:has(input:not(:disabled)) {
-  border-color: var(--personal-control-border);
 }
 
 .personal-name-save-hint {
@@ -778,8 +779,7 @@ main {
   }
 }
 
-.personal-gender-trigger {
-  anchor-name: --personal-gender-trigger;
+.settings-dropdown-trigger {
   display: inline-flex;
   align-items: center;
   justify-self: end;
@@ -797,113 +797,99 @@ main {
   color: CanvasText;
 }
 
-.personal-gender-trigger:not(:disabled, [aria-disabled="true"]) {
+.settings-dropdown-trigger:not(:disabled, [aria-disabled="true"]) {
   cursor: pointer;
 }
 
-.personal-gender-trigger:not(:disabled, [aria-disabled="true"]):hover {
-  border-color: var(--personal-control-border);
-}
-
-.personal-gender-trigger:is(:disabled, [aria-disabled="true"]),
-.personal-gender-trigger svg {
+.settings-dropdown-trigger:is(:disabled, [aria-disabled="true"]),
+.settings-dropdown-trigger svg {
   color: var(--personal-secondary);
 }
 
-.personal-gender-menu {
-  --gender-menu-radius: 10px;
-  --gender-menu-border-width: 1px;
-  --gender-menu-padding: 4px;
-  --gender-menu-edge: calc(var(--gender-menu-border-width) + var(--gender-menu-padding));
-  --gender-option-height: 30px;
-  --gender-check-width: 14px;
-  --gender-option-gap: 4px;
-  --gender-option-padding-start: 7px;
+.settings-dropdown-menu {
+  --dropdown-menu-radius: 10px;
+  --dropdown-menu-border-width: 1px;
+  --dropdown-menu-padding: 4px;
+  --dropdown-menu-edge: calc(var(--dropdown-menu-border-width) + var(--dropdown-menu-padding));
+  --dropdown-option-height: 30px;
+  --dropdown-check-width: 14px;
+  --dropdown-option-gap: 4px;
+  --dropdown-option-padding-start: 7px;
   /* Subtract the trigger border and padding (10px) to align the labels. */
-  --gender-trigger-overhang: calc(var(--gender-menu-edge) + var(--gender-option-padding-start) + var(--gender-check-width) + var(--gender-option-gap) - 10px);
-  --gender-menu-height: calc(3 * var(--gender-option-height) + 2 * var(--gender-menu-edge));
-  --gender-menu-inset: 8px;
-  --selected-option-index: 0;
+  --dropdown-trigger-overhang: calc(var(--dropdown-menu-edge) + var(--dropdown-option-padding-start) + var(--dropdown-check-width) + var(--dropdown-option-gap) - 10px);
+  --dropdown-menu-height: calc(var(--dropdown-option-count) * var(--dropdown-option-height) + 2 * var(--dropdown-menu-edge));
+  --dropdown-menu-inset: 8px;
   position: fixed;
-  position-anchor: --personal-gender-trigger;
-  position-try-fallbacks: --personal-gender-menu-fit-right;
+  position-try-fallbacks: --settings-dropdown-menu-fit-right;
   inset: auto;
   /* Align the selected row's center and label with the trigger, clamped to the viewport. */
-  --gender-menu-aligned-top: clamp(
-    var(--gender-menu-inset),
-    calc(anchor(center) - var(--gender-menu-edge) - (var(--selected-option-index) + 0.5) * var(--gender-option-height)),
-    calc(100dvh - var(--gender-menu-height) - var(--gender-menu-inset))
+  --dropdown-menu-aligned-top: clamp(
+    var(--dropdown-menu-inset),
+    calc(anchor(center) - var(--dropdown-menu-edge) - (var(--selected-option-index) + 0.5) * var(--dropdown-option-height)),
+    calc(100dvh - var(--dropdown-menu-height) - var(--dropdown-menu-inset))
   );
-  --gender-menu-aligned-left: max(
-    var(--gender-menu-inset),
-    calc(anchor(left) - var(--gender-trigger-overhang))
+  --dropdown-menu-aligned-left: max(
+    var(--dropdown-menu-inset),
+    calc(anchor(left) - var(--dropdown-trigger-overhang))
   );
   box-sizing: border-box;
-  top: var(--gender-menu-exit-top, var(--gender-menu-aligned-top));
-  left: var(--gender-menu-exit-left, var(--gender-menu-aligned-left));
-  inline-size: var(--gender-menu-exit-width, max-content);
-  min-inline-size: var(--gender-menu-exit-width, calc(anchor-size(width) + var(--gender-trigger-overhang)));
-  max-inline-size: calc(100dvw - 2 * var(--gender-menu-inset));
-  max-block-size: calc(100dvh - 2 * var(--gender-menu-inset));
+  top: var(--dropdown-menu-exit-top, var(--dropdown-menu-aligned-top));
+  left: var(--dropdown-menu-exit-left, var(--dropdown-menu-aligned-left));
+  inline-size: var(--dropdown-menu-exit-width, max-content);
+  min-inline-size: var(--dropdown-menu-exit-width, calc(anchor-size(width) + var(--dropdown-trigger-overhang)));
+  max-inline-size: calc(100dvw - 2 * var(--dropdown-menu-inset));
+  max-block-size: calc(100dvh - 2 * var(--dropdown-menu-inset));
   margin: 0;
-  padding: var(--gender-menu-padding);
+  padding: var(--dropdown-menu-padding);
   overflow: auto;
-  border: var(--gender-menu-border-width) solid var(--personal-divider);
-  border-radius: var(--gender-menu-radius);
+  border: var(--dropdown-menu-border-width) solid var(--personal-divider);
+  border-radius: var(--dropdown-menu-radius);
   background: color-mix(in srgb, CanvasText 6%, Canvas);
   color: CanvasText;
   box-shadow: 0 5px 16px rgb(0 0 0 / 24%);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .personal-gender-menu {
-    --gender-menu-fade-duration: 110ms;
+  .settings-dropdown-menu {
+    --dropdown-menu-fade-duration: 110ms;
     opacity: 0;
     pointer-events: none;
     transition:
-      opacity var(--gender-menu-fade-duration) ease-out,
-      display var(--gender-menu-fade-duration) allow-discrete,
-      overlay var(--gender-menu-fade-duration) allow-discrete;
+      opacity var(--dropdown-menu-fade-duration) ease-out,
+      display var(--dropdown-menu-fade-duration) allow-discrete,
+      overlay var(--dropdown-menu-fade-duration) allow-discrete;
   }
 
-  .personal-gender-menu:popover-open {
-    --gender-menu-fade-duration: 150ms;
+  .settings-dropdown-menu:popover-open {
+    --dropdown-menu-fade-duration: 150ms;
     opacity: 1;
     pointer-events: auto;
   }
 
   @starting-style {
-    .personal-gender-menu:popover-open {
+    .settings-dropdown-menu:popover-open {
       opacity: 0;
     }
   }
 }
 
-@position-try --personal-gender-menu-fit-right {
+@position-try --settings-dropdown-menu-fit-right {
   left: auto;
-  right: var(--gender-menu-inset);
+  right: var(--dropdown-menu-inset);
 }
 
-.personal-gender-menu[data-selected="1"] {
-  --selected-option-index: 1;
-}
-
-.personal-gender-menu[data-selected="2"] {
-  --selected-option-index: 2;
-}
-
-.personal-gender-menu button {
+.settings-dropdown-menu button {
   display: grid;
-  grid-template-columns: var(--gender-check-width) minmax(0, 1fr);
+  grid-template-columns: var(--dropdown-check-width) minmax(0, 1fr);
   align-items: center;
-  gap: var(--gender-option-gap);
+  gap: var(--dropdown-option-gap);
   inline-size: 100%;
-  block-size: var(--gender-option-height);
+  block-size: var(--dropdown-option-height);
   box-sizing: border-box;
   padding: 5px 8px;
-  padding-inline-start: var(--gender-option-padding-start);
+  padding-inline-start: var(--dropdown-option-padding-start);
   border: 0;
-  border-radius: calc(var(--gender-menu-radius) - var(--gender-menu-edge));
+  border-radius: calc(var(--dropdown-menu-radius) - var(--dropdown-menu-edge));
   background: transparent;
   color: inherit;
   font: inherit;
@@ -912,17 +898,12 @@ main {
   cursor: pointer;
 }
 
-.personal-gender-menu button svg {
+.settings-dropdown-menu button svg {
   display: block;
 }
 
-.personal-gender-menu:popover-open button:hover,
-.personal-gender-menu button[data-exit-hover] {
-  background: color-mix(in srgb, CanvasText 11%, Canvas);
-}
-
-.personal-gender-menu:popover-open button:focus-visible,
-.personal-gender-menu button[data-exit-focus] {
+.settings-dropdown-menu:popover-open button:focus-visible,
+.settings-dropdown-menu button[data-exit-focus] {
   outline: 1px solid var(--personal-control-border);
   outline-offset: -1px;
 }
@@ -940,7 +921,10 @@ main {
   filter: brightness(0.88);
 }
 
-.personal-button:not(:disabled):hover {
+.personal-button:not(:disabled):hover,
+.settings-dropdown-trigger:not(:disabled, [aria-disabled="true"]):hover,
+.settings-dropdown-menu:popover-open button:hover,
+.settings-dropdown-menu button[data-exit-hover] {
   background: color-mix(in srgb, CanvasText 9%, Canvas);
 }
 
@@ -949,7 +933,7 @@ main {
   border-color: var(--personal-divider);
 }
 
-:is(.personal-button, .personal-avatar, .personal-gender-trigger):focus-visible,
+:is(.personal-button, .personal-avatar, .settings-dropdown-trigger):focus-visible,
 .personal-text-actions:has(input:focus-visible) {
   outline: 2px solid CanvasText;
   outline-offset: 2px;
