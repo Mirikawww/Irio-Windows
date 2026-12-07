@@ -80,8 +80,8 @@
   align-items: center;
   gap: 6px;
   inline-size: 100%;
-  min-block-size: 30px;
-  padding: 4px var(--sidebar-content-padding, 12px);
+  min-block-size: var(--settings-entry-height, 30px);
+  padding: var(--settings-entry-padding-block, 4px) var(--sidebar-content-padding, 12px);
   padding-inline-start: var(--settings-entry-leading-padding, 10px);
   border: 0;
   border-radius: var(--settings-control-radius);
@@ -109,7 +109,7 @@
 }
 
 .personal-card {
-  padding-inline: 16px;
+  padding-inline: var(--settings-card-padding, 16px);
   border: 1px solid var(--personal-divider);
   border-radius: 12px;
   background: var(--personal-fill);
@@ -119,10 +119,10 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   align-items: center;
-  gap: 12px;
-  min-block-size: 62px;
+  gap: var(--settings-row-gap, 12px);
+  min-block-size: var(--settings-row-height, 62px);
   box-sizing: border-box;
-  padding-block: 12px;
+  padding-block: var(--settings-row-padding-block, 12px);
 }
 
 .personal-row + .personal-row {

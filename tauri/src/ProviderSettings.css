@@ -198,7 +198,7 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   column-gap: 8px;
-  margin-block: 30px 36px;
+  margin-block: var(--settings-heading-inset) var(--settings-section-gap);
 }
 .settings-page .provider-edit-heading h1 {
   display: flex;
@@ -235,7 +235,7 @@
 @container personal-settings (245px < width <= 310px) {
   .provider-fields .personal-row {
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-    gap: 12px;
+    gap: var(--settings-row-gap, 12px);
   }
   .provider-fields .personal-actions { justify-content: flex-end; }
 }
@@ -245,7 +245,7 @@
   inline-size: min(480px, calc(100% - 32px));
   max-block-size: calc(100% - 32px);
   margin: auto;
-  padding: 20px;
+  padding: var(--provider-dialog-padding, 20px);
   border: 1px solid var(--personal-divider);
   border-radius: 12px;
   background: Canvas;
@@ -253,6 +253,9 @@
   overflow: auto;
   transform-origin: center;
   user-select: none;
+}
+:where([data-density="compact"]) .provider-add-dialog {
+  --provider-dialog-padding: 16px;
 }
 .provider-add-dialog :is(input, textarea, [contenteditable="true"]) { user-select: text; }
 .provider-add-dialog::backdrop { background: rgb(0 0 0 / 35%); }

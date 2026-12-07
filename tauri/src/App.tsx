@@ -16,7 +16,7 @@ import { AppearanceSettings, appearanceSettingsTitle } from "./AppearanceSetting
 import { AboutSettings, CreditsSettings, aboutSettingsTitle, creditsSettingsTitle } from "./AboutSettings";
 import { ProviderSettings, providerSettingsTitle } from "./ProviderSettings";
 import { interfaceCopy, readSystemLanguage } from "./appearance";
-import type { Language, LanguagePreference, MotionPreference, ThemePreference } from "./appearance";
+import type { InterfaceDensity, Language, LanguagePreference, MotionPreference, ThemePreference } from "./appearance";
 import "./App.css";
 
 const settingsEntries = [
@@ -70,6 +70,9 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
   });
   const [systemReducedMotion, setSystemReducedMotion] = useState(() => matchMedia(reducedMotionQuery).matches);
   const reducedMotion = motionPreference === "system" ? systemReducedMotion : motionPreference === "reduce";
+  const [density, setDensity] = useState<InterfaceDensity>(() =>
+    localStorage.getItem("irio.density") === "compact" ? "compact" : "comfortable",
+  );
   const copy = interfaceCopy[language];
   const profileDisplayName = profileName ?? copy.user;
   const [resizing, setResizing] = useState(false);
@@ -305,6 +308,11 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
     localStorage.setItem("irio.motion", preference);
   }
 
+  function changeDensity(preference: InterfaceDensity) {
+    setDensity(preference);
+    localStorage.setItem("irio.density", preference);
+  }
+
   function showCredits(open: boolean) {
     flushSync(() => setCreditsOpen(open));
     settingsTitle.current?.focus();
@@ -343,6 +351,7 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
     <div
       className="window-layout"
       data-motion={reducedMotion ? "reduced" : "full"}
+      data-density={density}
       data-resizing={resizing}
       data-sidebar-collapsed={collapsed}
       style={{ gridTemplateColumns: `${sidebarWidth}px minmax(0, 1fr)` }}
@@ -439,6 +448,8 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
                 onLanguageChange={changeLanguage}
                 motionPreference={motionPreference}
                 onMotionChange={changeMotion}
+                density={density}
+                onDensityChange={changeDensity}
                 theme={theme}
                 onThemeChange={changeTheme}
               />

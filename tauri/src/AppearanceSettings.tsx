@@ -1,5 +1,5 @@
 import { interfaceCopy } from "./appearance";
-import type { Language, LanguagePreference, MotionPreference, ThemePreference } from "./appearance";
+import type { InterfaceDensity, Language, LanguagePreference, MotionPreference, ThemePreference } from "./appearance";
 import { SettingsCard, SettingsDropdown, SettingsRow, ThemeSelector } from "./components";
 
 export const appearanceSettingsTitle = { zh: "外观", en: "Appearance" };
@@ -15,6 +15,11 @@ const motionLabels = {
   zh: { setting: "减弱动态效果", reduce: "开启", full: "关闭" },
   en: { setting: "Reduce motion", reduce: "On", full: "Off" },
 };
+const densityOptions = ["comfortable", "compact"] as const;
+const densityLabels = {
+  zh: { setting: "界面密度", comfortable: "舒适", compact: "紧凑" },
+  en: { setting: "Interface density", comfortable: "Comfortable", compact: "Compact" },
+};
 
 type Props = {
   language: Language;
@@ -22,16 +27,19 @@ type Props = {
   onLanguageChange: (value: LanguagePreference) => void;
   motionPreference: MotionPreference;
   onMotionChange: (value: MotionPreference) => void;
+  density: InterfaceDensity;
+  onDensityChange: (value: InterfaceDensity) => void;
   theme: ThemePreference;
   onThemeChange: (theme: ThemePreference) => void;
 };
 
 export function AppearanceSettings({
   language, languagePreference, onLanguageChange,
-  motionPreference, onMotionChange, theme, onThemeChange,
+  motionPreference, onMotionChange, density, onDensityChange, theme, onThemeChange,
 }: Props) {
   const copy = labels[language];
   const motionCopy = motionLabels[language];
+  const densityCopy = densityLabels[language];
 
   return (
     <div className="personal-settings">
@@ -62,6 +70,16 @@ export function AppearanceSettings({
             options={motionOptions}
             labelFor={(option) => option === "system" ? copy.system : motionCopy[option]}
             onChange={onMotionChange}
+          />
+        </SettingsRow>
+        <SettingsRow label={<span id="appearance-density-label" className="personal-field-label">{densityCopy.setting}</span>}>
+          <SettingsDropdown
+            id="appearance-density"
+            labelId="appearance-density-label"
+            value={density}
+            options={densityOptions}
+            labelFor={(option) => densityCopy[option]}
+            onChange={onDensityChange}
           />
         </SettingsRow>
       </SettingsCard>
