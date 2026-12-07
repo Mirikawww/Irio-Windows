@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties, FormEvent, KeyboardEvent, PointerEvent } from "react";
 import { flushSync } from "react-dom";
-import { ArrowLeft, ArrowUp, ChevronLeft, ChevronRight, Copy, Info, Server, Square, UserRound, X } from "lucide-react";
+import { ArrowLeft, ArrowUp, Copy, Info, PanelLeftClose, PanelLeftOpen, Server, Square, UserRound, X } from "lucide-react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -60,8 +60,6 @@ function App() {
   const dark = theme === null ? systemDark : theme === "dark";
   const copy = interfaceCopy[language];
   const [resizing, setResizing] = useState(false);
-  const [toggleVisible, setToggleVisible] = useState(false);
-  const hideTimer = useRef<number | undefined>(undefined);
   const [preferredWidth, setPreferredWidth] = useState(260);
   const [windowWidth, setWindowWidth] = useState(window.innerWidth);
   const drag = useRef<{ pointerId: number; startX: number; startWidth: number } | null>(null);
@@ -130,10 +128,7 @@ function App() {
   useEffect(() => {
     const updateWidth = () => setWindowWidth(window.innerWidth);
     window.addEventListener("resize", updateWidth);
-    return () => {
-      window.removeEventListener("resize", updateWidth);
-      window.clearTimeout(hideTimer.current);
-    };
+    return () => window.removeEventListener("resize", updateWidth);
   }, []);
 
   useEffect(() => {
@@ -173,16 +168,11 @@ function App() {
     };
   }, []);
 
-  const resetToggleOffset = useCallback(() => {
-    const toggle = toggleRef.current;
-    toggle?.style.removeProperty("--pointer-x");
-    toggle?.style.removeProperty("--pointer-y");
-  }, []);
-
   const toggleSidebar = useCallback(() => {
-    resetToggleOffset();
+    drag.current = null;
+    setResizing(false);
     setCollapsed((value) => !value);
-  }, [resetToggleOffset]);
+  }, []);
 
   useEffect(() => {
     function handleSidebarShortcut(event: globalThis.KeyboardEvent) {
@@ -201,31 +191,10 @@ function App() {
     return () => window.removeEventListener("keydown", handleSidebarShortcut, true);
   }, [toggleSidebar]);
 
-  function followPointer(event: PointerEvent<HTMLDivElement>) {
-    const toggle = toggleRef.current;
-    if (!toggle || drag.current || event.pointerType !== "mouse") return;
-
-    const bounds = toggle.getBoundingClientRect();
-    const x = event.clientX - (bounds.left + bounds.width / 2);
-    const y = event.clientY - (bounds.top + bounds.height / 2);
-    const distance = Math.hypot(x, y);
-    const radius = 64;
-    if (distance >= radius) {
-      resetToggleOffset();
-      return;
-    }
-
-    // The visual moves while the hit area stays fixed.
-    const scale = (16 / radius) * (1 - distance / radius);
-    toggle.style.setProperty("--pointer-x", `${x * scale}px`);
-    toggle.style.setProperty("--pointer-y", `${y * scale}px`);
-  }
-
   function startDrag(event: PointerEvent<HTMLDivElement>) {
     if (event.button !== 0 || drag.current) return;
     event.preventDefault();
     event.currentTarget.blur();
-    resetToggleOffset();
     event.currentTarget.setPointerCapture(event.pointerId);
     const handle = event.currentTarget.getBoundingClientRect();
     const startWidth = clampWidth(handle.left + handle.width / 2);
@@ -258,16 +227,6 @@ function App() {
     }
     event.preventDefault();
     setPreferredWidth(clampWidth(width));
-  }
-
-  function showToggle() {
-    window.clearTimeout(hideTimer.current);
-    setToggleVisible(true);
-  }
-
-  function delayToggleHide() {
-    window.clearTimeout(hideTimer.current);
-    hideTimer.current = window.setTimeout(() => setToggleVisible(false), 250);
   }
 
   useEffect(() => {
@@ -316,7 +275,8 @@ function App() {
   const desktop = isTauri();
   const MaximizeIcon = maximized ? Copy : Square;
   const maximizeLabel = maximized ? copy.restoreWindow : copy.maximizeWindow;
-  const ToggleIcon = collapsed ? ChevronRight : ChevronLeft;
+  const ToggleIcon = collapsed ? PanelLeftOpen : PanelLeftClose;
+  const toggleLabel = collapsed ? copy.expand : copy.collapse;
 
   return (
     <div
@@ -324,13 +284,24 @@ function App() {
       data-resizing={resizing}
       data-sidebar-collapsed={collapsed}
       style={{ gridTemplateColumns: `${sidebarWidth}px minmax(0, 1fr)`, "--sidebar-width": `${sidebarWidth}px` } as CSSProperties}
-      onPointerMove={followPointer}
-      onPointerLeave={resetToggleOffset}
     >
       <header className="window-titlebar">
+        <button
+          ref={toggleRef}
+          type="button"
+          className="icon-button"
+          aria-label={toggleLabel}
+          title={toggleLabel}
+          aria-keyshortcuts="Control+B"
+          aria-expanded={!collapsed}
+          aria-controls="sidebar-background"
+          onClick={toggleSidebar}
+        >
+          <ToggleIcon size={16} aria-hidden="true" />
+        </button>
         {settingsOpen && (
           <button
-            className="icon-button titlebar-back"
+            className="icon-button"
             type="button"
             aria-label={copy.back}
             title={copy.back}
@@ -453,44 +424,23 @@ function App() {
           </>
         )}
       </main>
-      <div
-        className="sidebar-handle"
-        data-toggle-visible={toggleVisible}
-        onPointerEnter={showToggle}
-        onPointerLeave={delayToggleHide}
-      >
-        {!collapsed && (
-          <div
-            className="sidebar-resizer"
-            role="separator"
-            tabIndex={0}
-            aria-label={copy.resize}
-            aria-controls="sidebar-background"
-            aria-orientation="vertical"
-            aria-valuemin={minWidth}
-            aria-valuemax={maxWidth}
-            aria-valuenow={sidebarWidth}
-            onPointerDown={startDrag}
-            onPointerMove={resizeFromPointer}
-            onLostPointerCapture={endDrag}
-            onKeyDown={resizeFromKeyboard}
-          />
-        )}
-        <button
-          ref={toggleRef}
-          type="button"
-          className="sidebar-toggle"
-          aria-label={collapsed ? copy.expand : copy.collapse}
-          aria-keyshortcuts="Control+B"
-          aria-expanded={!collapsed}
+      {!collapsed && (
+        <div
+          className="sidebar-resizer"
+          role="separator"
+          tabIndex={0}
+          aria-label={copy.resize}
           aria-controls="sidebar-background"
-          onClick={toggleSidebar}
-        >
-          <span className="sidebar-toggle-face">
-            <ToggleIcon size={16} aria-hidden="true" />
-          </span>
-        </button>
-      </div>
+          aria-orientation="vertical"
+          aria-valuemin={minWidth}
+          aria-valuemax={maxWidth}
+          aria-valuenow={sidebarWidth}
+          onPointerDown={startDrag}
+          onPointerMove={resizeFromPointer}
+          onLostPointerCapture={endDrag}
+          onKeyDown={resizeFromKeyboard}
+        />
+      )}
     </div>
   );
 }

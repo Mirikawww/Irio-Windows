@@ -46,12 +46,12 @@ body {
   white-space: nowrap;
 }
 
-.titlebar-back {
+.window-titlebar > .icon-button {
   align-self: center;
   block-size: 26px;
 }
 
-.titlebar-back:hover,
+.window-titlebar > .icon-button:hover,
 .window-controls button:hover {
   background: color-mix(in srgb, CanvasText 10%, transparent);
 }
@@ -969,25 +969,20 @@ main {
   }
 }
 
-.sidebar-handle {
+.sidebar-resizer {
   position: absolute;
   grid-column: 1 / 2;
   grid-row: 2 / 3;
-  inset-inline-start: max(24px, 100%);
+  inset-inline-start: 100%;
   inset-block: 0;
   width: 12px;
   transform: translateX(-50%);
-}
-
-.sidebar-resizer {
-  position: absolute;
-  inset: 0;
   cursor: col-resize;
   touch-action: none;
   user-select: none;
 }
 
-.sidebar-handle:hover .sidebar-resizer::before {
+.sidebar-resizer:hover::before {
   content: "";
   position: absolute;
   inset-block: 0;
@@ -1006,57 +1001,6 @@ main {
   outline-offset: -2px;
 }
 
-.sidebar-toggle {
-  --toggle-duration: 80ms;
-  position: absolute;
-  inset-block-start: 50%;
-  inset-inline-start: 50%;
-  display: grid;
-  place-items: center;
-  inline-size: 40px;
-  block-size: 40px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: CanvasText;
-  cursor: pointer;
-  transform: translate(-50%, -50%);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--toggle-duration) ease-out;
-}
-
-.sidebar-handle[data-toggle-visible="true"] .sidebar-toggle,
-.sidebar-toggle:focus-visible {
-  opacity: 1;
-}
-
-.sidebar-handle[data-toggle-visible="true"] .sidebar-toggle {
-  pointer-events: auto;
-}
-
-.sidebar-toggle-face {
-  display: grid;
-  place-items: center;
-  inline-size: 30px;
-  block-size: 30px;
-  border: 1px solid color-mix(in srgb, CanvasText 25%, transparent);
-  border-radius: 50%;
-  background: Canvas;
-  pointer-events: none;
-  translate: var(--pointer-x, 0px) var(--pointer-y, 0px);
-  scale: 0;
-  transition:
-    translate 70ms ease-out,
-    scale var(--toggle-duration) ease-out;
-}
-
-.sidebar-handle[data-toggle-visible="true"] .sidebar-toggle-face,
-.sidebar-toggle:focus-visible .sidebar-toggle-face {
-  scale: 1;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .profile-trigger > .profile-chevron {
     transition: none;
@@ -1069,16 +1013,6 @@ main {
   }
 
   .window-layout {
-    transition: none;
-  }
-
-  .sidebar-toggle {
-    --toggle-duration: 0ms;
-  }
-
-  .sidebar-toggle-face {
-    translate: none;
-    scale: none;
     transition: none;
   }
 }
