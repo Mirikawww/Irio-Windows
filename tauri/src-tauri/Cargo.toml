@@ -2,7 +2,7 @@
 name = "irio-windows-tauri"
 version = "0.1.0"
 authors = ["Mirikawww"]
-description = "Irio Windows Tauri client"
+description = "Irio Windows"
 edition = "2024"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
