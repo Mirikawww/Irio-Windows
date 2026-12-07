@@ -315,7 +315,19 @@ fn open_about_resource(app: tauri::AppHandle, resource: &str) -> Result<(), Stri
 }
 
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(windows)]
+    let builder = {
+        use tauri_plugin_window_state::{Builder, StateFlags};
+
+        builder.plugin(
+            Builder::new()
+                .with_state_flags(StateFlags::SIZE | StateFlags::POSITION | StateFlags::MAXIMIZED)
+                .build(),
+        )
+    };
+
+    builder
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_opener::Builder::new().open_js_links_on_click(false).build())
         .setup(|_app| {
