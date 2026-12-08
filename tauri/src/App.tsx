@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent, MouseEvent, PointerEvent } from "react";
 import { flushSync } from "react-dom";
 import { ArrowLeft, ArrowUp, Copy, Info, Palette, PanelLeftClose, PanelLeftOpen, Server, Settings, Square, X } from "lucide-react";
@@ -57,9 +57,11 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
   const nextAttachment = useRef(0);
   const nextAttachmentNotice = useRef(0);
   const [messages, setMessages] = useState<Message[]>([]);
+  const emptyConversation = messages.length === 0;
   const messageList = useRef<HTMLDivElement>(null);
   const draftEditor = useRef<MDXEditorMethods>(null);
   const composerForm = useRef<HTMLFormElement>(null);
+  const composerStartTop = useRef<number | null>(null);
   const settingsTrigger = useRef<HTMLButtonElement>(null);
   const [avatar, setAvatar] = useState<string | null>(null);
   const [profileName, setProfileName] = useState<string | null>(null);
@@ -167,11 +169,31 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
     return () => observer.disconnect();
   }, [settingsOpen]);
 
+  useLayoutEffect(() => {
+    const startTop = composerStartTop.current;
+    composerStartTop.current = null;
+    const composer = composerForm.current;
+    if (emptyConversation || settingsOpen || reducedMotion || startTop === null || !composer) return;
+
+    const offset = startTop - composer.getBoundingClientRect().top;
+    if (Math.abs(offset) < 1) return;
+
+    // The message list uses the final layout while the composer slides into place.
+    const animation = composer.animate([
+      { transform: `translateY(${offset}px)` },
+      { transform: "translateY(0)" },
+    ], { duration: 320, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
+    return () => animation.cancel();
+  }, [emptyConversation, reducedMotion, settingsOpen]);
+
   function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (attachmentCheckInProgress.current || checkingAttachments) return;
     const text = draftEditor.current?.getMarkdown().trim() ?? "";
     if (!text && !attachments.length) return;
+    if (emptyConversation && !reducedMotion && composerForm.current) {
+      composerStartTop.current = composerForm.current.getBoundingClientRect().top;
+    }
     const message: Message = { role: "user", text, attachments, sentAt: Date.now() };
     setMessages((previous) => [...previous, message]);
     setDraft("");
@@ -551,7 +573,7 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
             <form
               ref={composerForm}
               className="home-composer"
-              data-empty-conversation={messages.length === 0}
+              data-empty-conversation={emptyConversation}
               onSubmit={sendMessage}
               onKeyDownCapture={(event) => {
                 if (!(event.target instanceof HTMLElement) || !event.target.matches(".composer-editable[contenteditable]")) return;
