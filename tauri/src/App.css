@@ -242,6 +242,7 @@ main {
 }
 
 .user-bubble {
+  box-sizing: border-box;
   max-inline-size: 100%;
   padding: var(--chat-bubble-padding-block, 8px) var(--chat-bubble-padding-inline, 14px);
   border-radius: 20px;
@@ -420,9 +421,9 @@ main {
   border-radius: var(--settings-control-radius);
 }
 
-.icon-button.composer-add:disabled {
-  color: var(--personal-secondary);
-  cursor: default;
+.icon-button.composer-add:hover,
+.icon-button.composer-add:has(+ :popover-open) {
+  background: color-mix(in srgb, CanvasText 9%, transparent);
 }
 
 .icon-button.composer-send {

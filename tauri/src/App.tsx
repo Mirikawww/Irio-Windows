@@ -1,16 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent, MouseEvent, PointerEvent } from "react";
 import { flushSync } from "react-dom";
-import { ArrowLeft, ArrowUp, Copy, Info, Palette, PanelLeftClose, PanelLeftOpen, Plus, Server, Settings, Square, X } from "lucide-react";
+import { ArrowLeft, ArrowUp, Copy, Info, Palette, PanelLeftClose, PanelLeftOpen, Server, Settings, Square, X } from "lucide-react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { version as packageVersion } from "../package.json";
 import { ChatMessage } from "./ChatMessage";
 import type { Message } from "./ChatMessage";
+import { attachmentFeedbackMessage, ComposerAddMenu, DraftAttachments } from "./ChatAttachments";
+import type { ChatAttachment } from "./ChatAttachments";
+import { maxChatAttachments, selectAttachments } from "./attachmentSelection";
+import type { AttachmentFeedback } from "./attachmentSelection";
 import type { MDXEditorMethods } from "@mdxeditor/editor";
 import { ComposerEditor } from "./ComposerEditor";
-import { Button, SettingsEntry, TooltipLayer, UserAvatar } from "./components";
+import { Alert, Button, SettingsEntry, TooltipLayer, UserAvatar } from "./components";
 import { PersonalSettings, personalSettingsTitle } from "./PersonalSettings";
 import { AppearanceSettings, appearanceSettingsTitle } from "./AppearanceSettings";
 import { AboutSettings, CreditsSettings, aboutSettingsTitle, creditsSettingsTitle } from "./AboutSettings";
@@ -27,6 +31,8 @@ const settingsEntries = [
 ] as const;
 
 type SettingsPage = (typeof settingsEntries)[number]["id"];
+type AttachmentNotice = { id: string; kind: Exclude<keyof AttachmentFeedback, "overflow">; overflow?: boolean };
+const attachmentNoticeKinds = ["limit", "duplicate", "readError"] as const;
 const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
 
 function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
@@ -41,6 +47,15 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
   const profileWriting = useRef(false);
   const profileRevision = useRef(0);
   const [draft, setDraft] = useState("");
+  const [{ attachments, notices }, setAttachmentDraft] = useState<{
+    attachments: ChatAttachment[];
+    notices: AttachmentNotice[];
+  }>({ attachments: [], notices: [] });
+  const [checkingAttachments, setCheckingAttachments] = useState(false);
+  const attachmentCheckInProgress = useRef(false);
+  const attachmentLimitReached = attachments.length >= maxChatAttachments;
+  const nextAttachment = useRef(0);
+  const nextAttachmentNotice = useRef(0);
   const [messages, setMessages] = useState<Message[]>([]);
   const messageList = useRef<HTMLDivElement>(null);
   const draftEditor = useRef<MDXEditorMethods>(null);
@@ -154,14 +169,49 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
 
   function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (attachmentCheckInProgress.current || checkingAttachments) return;
     const text = draftEditor.current?.getMarkdown().trim() ?? "";
-    if (!text) return;
-    const message: Message = { role: "user", text, sentAt: Date.now() };
+    if (!text && !attachments.length) return;
+    const message: Message = { role: "user", text, attachments, sentAt: Date.now() };
     setMessages((previous) => [...previous, message]);
     setDraft("");
+    setAttachmentDraft({ attachments: [], notices: [] });
     draftEditor.current?.setMarkdown("");
     draftEditor.current?.focus();
   }
+
+  async function addAttachments(files: File[]) {
+    if (attachmentCheckInProgress.current || checkingAttachments) return;
+    attachmentCheckInProgress.current = true;
+    setCheckingAttachments(true);
+
+    try {
+      const { accepted, overflow, duplicate, readError } = await selectAttachments(
+        attachments.map(({ file }) => file), files,
+      );
+      const added = accepted.map((file) => ({ id: nextAttachment.current++, file }));
+      const batchId = nextAttachmentNotice.current++;
+      setAttachmentDraft((current) => {
+        const attachments = [...current.attachments, ...added];
+        const feedback = { limit: attachments.length >= maxChatAttachments, duplicate, readError };
+        const newNotices: AttachmentNotice[] = attachmentNoticeKinds
+          .filter((kind) => feedback[kind] && !current.notices.some((notice) => notice.kind === kind))
+          .map((kind) => ({ id: `${batchId}-${kind}`, kind }));
+        const notices = [...current.notices, ...newNotices];
+        return {
+          attachments,
+          notices: overflow ? notices.map((notice) => notice.kind === "limit" ? { ...notice, overflow: true } : notice) : notices,
+        };
+      });
+    } finally {
+      attachmentCheckInProgress.current = false;
+      setCheckingAttachments(false);
+    }
+  }
+
+  const dismissAttachmentNotice = useCallback((id: string) => {
+    setAttachmentDraft((current) => ({ ...current, notices: current.notices.filter((notice) => notice.id !== id) }));
+  }, []);
 
   useEffect(() => {
     const updateWidth = () => setWindowWidth(window.innerWidth);
@@ -511,12 +561,22 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
                 if (!event.repeat) event.currentTarget.requestSubmit();
               }}
             >
+              {attachments.length > 0 && (
+                <DraftAttachments attachments={attachments} language={language} checking={checkingAttachments}
+                  onRemove={(id) => {
+                    if (attachmentCheckInProgress.current) return;
+                    setAttachmentDraft((current) => ({
+                      ...current,
+                      attachments: current.attachments.filter((attachment) => attachment.id !== id),
+                    }));
+                  }} />
+              )}
               <ComposerEditor editorRef={draftEditor} markdown={draft} onChange={setDraft} language={language} />
               <div className="composer-actions">
-                <Button variant="icon" className="composer-add" aria-label={copy.add} disabled>
-                  <Plus size={18} aria-hidden="true" />
-                </Button>
-                <Button variant="icon" className="composer-send" type="submit" aria-label={copy.send} data-tooltip={copy.send} disabled={!draft.trim()}>
+                <ComposerAddMenu language={language} atLimit={attachmentLimitReached} checking={checkingAttachments}
+                  onFilesSelected={addAttachments} />
+                <Button variant="icon" className="composer-send" type="submit" aria-label={copy.send} data-tooltip={copy.send}
+                  disabled={checkingAttachments || (!draft.trim() && !attachments.length)}>
                   <ArrowUp size={18} aria-hidden="true" />
                 </Button>
               </div>
@@ -541,6 +601,12 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
           onKeyDown={resizeFromKeyboard}
         />
       )}
+      <Alert notices={notices.map(({ id, kind, overflow }) => ({
+        id,
+        message: attachmentFeedbackMessage(language, overflow ? "overflow" : kind),
+        variant: kind === "limit" || kind === "duplicate" ? "warning" : undefined,
+      }))}
+        closeLabel={language === "zh" ? "关闭提示" : "Dismiss notification"} onDismiss={dismissAttachmentNotice} />
       <TooltipLayer />
     </div>
   );

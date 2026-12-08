@@ -8,6 +8,7 @@ import { Button, SettingsCard, SettingsRow } from "./components";
 import apache from "./licenses/apache-2.0.txt?raw";
 import lexical from "./licenses/lexical.txt?raw";
 import lucide from "./licenses/lucide.txt?raw";
+import materialIcons from "./licenses/material-icon-theme.txt?raw";
 import mdxeditor from "./licenses/mdxeditor.txt?raw";
 import react from "./licenses/react.txt?raw";
 import reactMarkdown from "./licenses/react-markdown.txt?raw";
@@ -41,6 +42,7 @@ const credits = [
   { name: "MDXEditor", author: "Petyo Ivanov", licenses: [mit(mdxeditor)] },
   { name: "react-markdown", author: "Espen Hovlandsdal", licenses: [mit(reactMarkdown)] },
   { name: "Lucide", author: "Eric Fennis · Lucide Icons and Contributors", licenses: [{ name: "ISC", text: lucide }] },
+  { name: "Material Icon Theme", author: "Material Extensions contributors", licenses: [mit(materialIcons)] },
 ];
 
 export function AboutSettings({ language, version = bundleVersion, onOpenCredits }: {

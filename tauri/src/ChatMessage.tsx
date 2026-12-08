@@ -4,10 +4,12 @@ import { isTauri } from "@tauri-apps/api/core";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import Markdown from "react-markdown";
 import type { Language } from "./appearance";
+import { MessageAttachments } from "./ChatAttachments";
+import type { ChatAttachment } from "./ChatAttachments";
 import { Button } from "./components";
 
 export type Message = { text: string } & (
-  | { role: "user"; sentAt: number }
+  | { role: "user"; sentAt: number; attachments?: ChatAttachment[] }
   | { role: "assistant" }
 );
 
@@ -29,7 +31,12 @@ export function ChatMessage(message: Message & { language: Language }) {
   );
 }
 
-function UserBubble({ text, sentAt, language }: { text: string; sentAt: number; language: Language }) {
+function UserBubble({ text, sentAt, attachments, language }: {
+  text: string;
+  sentAt: number;
+  attachments?: ChatAttachment[];
+  language: Language;
+}) {
   const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
   const resetTimer = useRef<number>(undefined);
   const labels = copyLabels[language];
@@ -50,12 +57,13 @@ function UserBubble({ text, sentAt, language }: { text: string; sentAt: number; 
 
   return (
     <div className="user-message">
-      <div className="message-markdown user-bubble">
-        <Markdown>{text}</Markdown>
+      <div className="user-bubble">
+        {attachments && attachments.length > 0 && <MessageAttachments attachments={attachments} language={language} />}
+        {text && <div className="message-markdown"><Markdown>{text}</Markdown></div>}
       </div>
       <div className="user-message-meta">
         <time dateTime={new Date(sentAt).toISOString()}>{sendTimeFormat.format(sentAt)}</time>
-        <Button
+        {text && <Button
           variant="icon"
           className="message-copy"
           onClick={copyMessage}
@@ -63,7 +71,7 @@ function UserBubble({ text, sentAt, language }: { text: string; sentAt: number; 
           data-tooltip={labels[status]}
         >
           {status === "copied" ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />}
-        </Button>
+        </Button>}
         <span className="message-copy-status" role="status">
           {status === "idle" ? "" : labels[status]}
         </span>

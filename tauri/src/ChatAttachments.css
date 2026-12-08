@@ -1,0 +1,152 @@
+.composer-add {
+  anchor-name: --composer-add-anchor;
+}
+
+.composer-add-menu {
+  --composer-menu-duration: 110ms;
+  position: fixed;
+  inset: auto;
+  position-anchor: --composer-add-anchor;
+  position-area: block-start span-inline-end;
+  position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  justify-self: start;
+  max-inline-size: calc(100dvw - 16px);
+  box-sizing: border-box;
+  margin: 4px 0;
+  padding: 5px;
+  border: 1px solid var(--personal-divider);
+  border-radius: 8px;
+  background: color-mix(in srgb, CanvasText 4%, Canvas);
+  color: CanvasText;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 18%);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity var(--composer-menu-duration) ease-out,
+    scale var(--composer-menu-duration) cubic-bezier(0.16, 1, 0.3, 1),
+    display var(--composer-menu-duration) allow-discrete,
+    overlay var(--composer-menu-duration) allow-discrete;
+}
+
+.composer-add-menu:popover-open {
+  --composer-menu-duration: 160ms;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+:where([data-motion="full"]) .composer-add-menu:not(:popover-open) {
+  scale: 0.96;
+}
+
+@starting-style {
+  .composer-add-menu:popover-open { opacity: 0; }
+  :where([data-motion="full"]) .composer-add-menu:popover-open { scale: 0.96; }
+}
+
+.composer-add-menu .composer-add-item {
+  min-block-size: 30px;
+  border: 0;
+}
+
+.composer-add-item:focus-visible {
+  outline-offset: -2px;
+}
+
+.chat-attachments {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 6px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.draft-attachments {
+  padding-inline: 8px;
+}
+
+.chat-attachment {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  box-sizing: border-box;
+  padding: 4px 6px;
+  border: 1px solid var(--personal-divider);
+  border-radius: var(--settings-control-radius);
+  background: Canvas;
+  color: CanvasText;
+  font-size: 13px;
+}
+
+.chat-attachment-icon {
+  flex: none;
+  inline-size: 18px;
+  block-size: 18px;
+  object-fit: contain;
+}
+
+.chat-attachment-icon-fallback {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+.draft-image-attachment,
+.message-image-attachment {
+  position: relative;
+  flex: none;
+  inline-size: min(96px, calc(100vw - 32px));
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid var(--personal-divider);
+  border-radius: var(--settings-control-radius);
+  background: Canvas;
+}
+
+.chat-attachment-name {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: inherit;
+}
+
+.draft-attachment-remove.icon-button {
+  inline-size: 24px;
+  block-size: 24px;
+  background: transparent;
+  color: inherit;
+}
+
+.draft-attachment-remove.icon-button:hover {
+  background: color-mix(in srgb, CanvasText 9%, transparent);
+}
+
+.draft-image-attachment > img,
+.message-image-attachment > img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.draft-image-attachment > .draft-attachment-remove.icon-button {
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-end: 4px;
+  border-radius: 50%;
+  background: color-mix(in srgb, Canvas 88%, transparent);
+}
+
+.draft-image-attachment > .draft-attachment-remove.icon-button:hover {
+  background: Canvas;
+}
+
+.user-bubble > .chat-attachments + .message-markdown {
+  margin-block-start: 8px;
+}
