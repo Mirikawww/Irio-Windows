@@ -370,6 +370,11 @@ main {
   border-color: color-mix(in srgb, CanvasText 45%, Canvas);
 }
 
+.home-composer[data-empty-conversation="true"] {
+  align-self: center;
+  margin-block-end: 0;
+}
+
 .composer-editor {
   flex: 1;
   min-inline-size: 0;

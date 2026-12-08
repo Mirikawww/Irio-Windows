@@ -501,6 +501,7 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
             <form
               ref={composerForm}
               className="home-composer"
+              data-empty-conversation={messages.length === 0}
               onSubmit={sendMessage}
               onKeyDownCapture={(event) => {
                 if (!(event.target instanceof HTMLElement) || !event.target.matches(".composer-editable[contenteditable]")) return;
