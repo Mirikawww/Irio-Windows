@@ -245,7 +245,7 @@ main {
   box-sizing: border-box;
   max-inline-size: 100%;
   padding: var(--chat-bubble-padding-block, 8px) var(--chat-bubble-padding-inline, 14px);
-  border-radius: 20px;
+  border-radius: var(--settings-control-radius);
   background: color-mix(in srgb, CanvasText 9%, Canvas);
 }
 
