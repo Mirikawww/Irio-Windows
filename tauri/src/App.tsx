@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent, MouseEvent, PointerEvent } from "react";
 import { flushSync } from "react-dom";
-import { ArrowLeft, ArrowUp, Copy, Info, Palette, PanelLeftClose, PanelLeftOpen, Server, Settings, Square, X } from "lucide-react";
+import { ArrowLeft, ArrowUp, Copy, Info, Palette, PanelLeftClose, PanelLeftOpen, Server, Settings, Square, SquarePen, X } from "lucide-react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -499,6 +499,13 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
               </SettingsEntry>
             ))}
           </nav>
+        )}
+        {!settingsOpen && !collapsed && (
+          <div className="settings-navigation">
+            <SettingsEntry leading={<SquarePen aria-hidden="true" />}>
+              {copy.newChat}
+            </SettingsEntry>
+          </div>
         )}
         {!settingsOpen && !collapsed && (
           <div className="sidebar-profile">
