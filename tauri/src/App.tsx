@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent, MouseEvent, PointerEvent } from "react";
 import { flushSync } from "react-dom";
 import { ArrowLeft, ArrowUp, Copy, Info, Palette, PanelLeftClose, PanelLeftOpen, Server, Settings, Square, SquarePen, X } from "lucide-react";
@@ -14,6 +14,7 @@ import { maxChatAttachments, selectAttachments } from "./attachmentSelection";
 import type { AttachmentFeedback } from "./attachmentSelection";
 import type { MDXEditorMethods } from "@mdxeditor/editor";
 import { ComposerEditor } from "./ComposerEditor";
+import { hasComposerContent } from "./composerContent";
 import { Alert, Button, SettingsEntry, TooltipLayer, UserAvatar } from "./components";
 import { PersonalSettings, personalSettingsTitle } from "./PersonalSettings";
 import { AppearanceSettings, appearanceSettingsTitle } from "./AppearanceSettings";
@@ -47,6 +48,7 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
   const profileWriting = useRef(false);
   const profileRevision = useRef(0);
   const [draft, setDraft] = useState("");
+  const draftHasContent = useMemo(() => hasComposerContent(draft), [draft]);
   const [{ attachments, notices }, setAttachmentDraft] = useState<{
     attachments: ChatAttachment[];
     notices: AttachmentNotice[];
@@ -189,7 +191,8 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
   function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (attachmentCheckInProgress.current || checkingAttachments) return;
-    const text = draftEditor.current?.getMarkdown().trim() ?? "";
+    const markdown = draftEditor.current?.getMarkdown().trim() ?? "";
+    const text = hasComposerContent(markdown) ? markdown : "";
     if (!text && !attachments.length) return;
     if (emptyConversation && !reducedMotion && composerForm.current) {
       composerStartTop.current = composerForm.current.getBoundingClientRect().top;
@@ -605,7 +608,7 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
                 <ComposerAddMenu language={language} atLimit={attachmentLimitReached} checking={checkingAttachments}
                   onFilesSelected={addAttachments} />
                 <Button variant="icon" className="composer-send" type="submit" aria-label={copy.send} data-tooltip={copy.send}
-                  disabled={checkingAttachments || (!draft.trim() && !attachments.length)}>
+                  disabled={checkingAttachments || (!draftHasContent && !attachments.length)}>
                   <ArrowUp size={18} aria-hidden="true" />
                 </Button>
               </div>
