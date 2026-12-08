@@ -1,0 +1,192 @@
+import { CircleAlert, TriangleAlert, X } from "lucide-react";
+import { Component, createRef, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { CSSProperties } from "react";
+import { Button } from "./Button";
+import "./Alert.css";
+
+type Notice = { id: string; message: string; variant?: "warning" };
+type Props = {
+  notices: Notice[];
+  closeLabel: string;
+  onDismiss: (id: string) => void;
+};
+
+const exitDuration = 160;
+const revealInterval = 220;
+const displayDuration = 5000;
+
+export function Alert({ notices, closeLabel, onDismiss }: Props) {
+  const [previousNotices, setPreviousNotices] = useState(notices);
+  const [displayed, setDisplayed] = useState<Notice[]>([]);
+  const nextRevealAt = useRef(0);
+
+  if (previousNotices !== notices) {
+    setPreviousNotices(notices);
+    // Keep a copy of each revealed notice so dismissed cards can animate out.
+    setDisplayed((current) => current.map((card) => notices.find(({ id }) => id === card.id) ?? card));
+  }
+
+  useLayoutEffect(() => {
+    const next = notices.find((notice) => !displayed.some(({ id }) => id === notice.id));
+    if (!next) return;
+
+    const timer = window.setTimeout(() => {
+      nextRevealAt.current = performance.now() + revealInterval;
+      setDisplayed((current) => [next, ...current]);
+    }, Math.max(0, nextRevealAt.current - performance.now()));
+    return () => window.clearTimeout(timer);
+  }, [notices, displayed]);
+
+  const finishExit = useCallback((id: string) => {
+    setDisplayed((current) => current.filter((card) => card.id !== id));
+  }, []);
+
+  return (
+    <div className="snackbar-layer" style={{ "--snackbar-exit-duration": `${exitDuration}ms` } as CSSProperties}>
+      <div className="snackbar-announcement" aria-live="polite" aria-relevant="additions text">
+        {displayed.filter((card) => notices.some(({ id }) => id === card.id))
+          .map(({ id, message }) => <div key={id}>{message}</div>)}
+      </div>
+      {displayed.length > 0 && <AlertStack displayed={displayed} notices={notices}
+        closeLabel={closeLabel} onDismiss={onDismiss} onExit={finishExit} />}
+    </div>
+  );
+}
+
+type StackProps = Props & {
+  displayed: Notice[];
+  onExit: (id: string) => void;
+};
+
+type StackState = { hovered: boolean; focused: boolean };
+
+class AlertStack extends Component<StackProps, StackState> {
+  state: StackState = { hovered: false, focused: false };
+  private cards = createRef<HTMLDivElement>();
+  private slotAnimations = new Map<Element, Animation>();
+
+  getSnapshotBeforeUpdate(previousProps: StackProps, previousState: StackState) {
+    const cards = this.cards.current;
+    if (!cards) return null;
+
+    const { displayed } = this.props;
+    const { hovered, focused } = this.state;
+    const layoutChanged = displayed.length !== previousProps.displayed.length || displayed.some((notice, index) => {
+      const before = previousProps.displayed[index];
+      return before?.id !== notice.id || before.message !== notice.message;
+    });
+    const expandedChanged = (hovered || focused) !== (previousState.hovered || previousState.focused);
+    if (!layoutChanged && !expandedChanged) return null;
+
+    // Read current positions before React moves the cards, including any animation in progress.
+    return new Map(Array.from(cards.children, (slot) => [slot, slot.getBoundingClientRect()]));
+  }
+
+  componentDidUpdate(_previousProps: StackProps, _previousState: StackState, snapshot: Map<Element, DOMRect> | null) {
+    const cards = this.cards.current;
+    if (!cards) return;
+    const fullMotion = cards.closest('[data-motion="full"]');
+    if (!snapshot && fullMotion) return;
+
+    this.cancelSlotAnimations();
+    if (!snapshot || !fullMotion) return;
+
+    const positions = Array.from(cards.children, (slot) => ({ slot, bounds: slot.getBoundingClientRect() }));
+    for (const { slot, bounds } of positions) {
+      const before = snapshot.get(slot);
+      if (!before || !bounds.width || !bounds.height) continue;
+
+      const x = before.left + before.width / 2 - (bounds.left + bounds.width / 2);
+      const y = before.top + before.height / 2 - (bounds.top + bounds.height / 2);
+      const scaleX = before.width / bounds.width;
+      const scaleY = before.height / bounds.height;
+      if (Math.abs(x) < 0.5 && Math.abs(y) < 0.5 && Math.abs(scaleX - 1) < 0.01 && Math.abs(scaleY - 1) < 0.01) continue;
+
+      const animation = slot.animate([
+        { translate: `${x}px ${y}px`, scale: `${scaleX} ${scaleY}` },
+        { translate: "0px 0px", scale: "1" },
+      ], { duration: 220, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
+      this.slotAnimations.set(slot, animation);
+    }
+  }
+
+  componentWillUnmount() {
+    this.cancelSlotAnimations();
+  }
+
+  private cancelSlotAnimations() {
+    for (const animation of this.slotAnimations.values()) animation.cancel();
+    this.slotAnimations.clear();
+  }
+
+  render() {
+    const { displayed, notices, closeLabel, onDismiss, onExit } = this.props;
+    const expanded = this.state.hovered || this.state.focused;
+
+    return (
+      <div className="snackbar-stack" data-expanded={expanded || undefined}
+        style={{ "--snackbar-peek-count": Math.min(displayed.length - 1, 2) } as CSSProperties}
+        onPointerEnter={(event) => { if (event.pointerType !== "touch") this.setState({ hovered: true }); }}
+        onPointerLeave={() => this.setState({ hovered: false })}
+        onFocus={() => this.setState({ focused: true })}
+        onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) this.setState({ focused: false }); }}>
+        <div ref={this.cards} className="snackbar-stack-cards">
+          {displayed.map((notice, index) => (
+            <div key={notice.id} className="snackbar-slot" data-behind={index > 0 || undefined}
+              data-hidden-in-stack={index > 2 || undefined}
+              style={{
+                "--snackbar-depth": Math.min(index, 2),
+                zIndex: displayed.length - index,
+              } as CSSProperties}>
+              <AlertCard notice={notice} closeLabel={closeLabel} onDismiss={onDismiss} onExit={onExit}
+                closing={!notices.some(({ id }) => id === notice.id)}
+                counting={index === 0 && !expanded} covered={index > 0 && !expanded} />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+}
+
+function AlertCard({ notice, closing, counting, covered, closeLabel, onDismiss, onExit }: Omit<Props, "notices"> & {
+  notice: Notice;
+  closing: boolean;
+  counting: boolean;
+  covered: boolean;
+  onExit: (id: string) => void;
+}) {
+  const { id, message, variant } = notice;
+  const Icon = variant === "warning" ? TriangleAlert : CircleAlert;
+  const remaining = useRef(displayDuration);
+
+  useEffect(() => {
+    if (!closing) return;
+    const timer = window.setTimeout(() => onExit(id), exitDuration);
+    return () => window.clearTimeout(timer);
+  }, [closing, id, onExit]);
+
+  useLayoutEffect(() => {
+    remaining.current = displayDuration;
+  }, [message]);
+
+  useLayoutEffect(() => {
+    if (closing || !counting) return;
+    const started = performance.now();
+    const timer = window.setTimeout(() => onDismiss(id), remaining.current);
+    return () => {
+      window.clearTimeout(timer);
+      remaining.current = Math.max(0, remaining.current - (performance.now() - started));
+    };
+  }, [closing, counting, id, message, onDismiss]);
+
+  return (
+    <div className="snackbar-card" data-variant={variant} data-closing={closing || undefined} inert={closing || covered}>
+      <Icon size={18} className="snackbar-icon" aria-hidden="true" />
+      <span className="snackbar-message" aria-hidden="true">{message}</span>
+      <Button variant="icon" className="snackbar-close" aria-label={closeLabel} onClick={() => onDismiss(id)}>
+        <X size={16} aria-hidden="true" />
+      </Button>
+    </div>
+  );
+}

@@ -1,3 +1,4 @@
+export { Alert } from "./Alert";
 export { Button } from "./Button";
 export { SettingsDropdown } from "./SettingsDropdown";
 export { SettingsEntry } from "./SettingsEntry";
