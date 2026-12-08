@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent, MouseEvent, PointerEvent } from "react";
 import { flushSync } from "react-dom";
-import { ArrowLeft, ArrowUp, Copy, Info, Palette, PanelLeftClose, PanelLeftOpen, Server, Settings, Square, X } from "lucide-react";
+import { ArrowLeft, ArrowUp, Copy, Info, Palette, PanelLeftClose, PanelLeftOpen, Plus, Server, Settings, Square, X } from "lucide-react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -512,9 +512,14 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
               }}
             >
               <ComposerEditor editorRef={draftEditor} markdown={draft} onChange={setDraft} language={language} />
-              <Button variant="icon" className="composer-send" type="submit" aria-label={copy.send} data-tooltip={copy.send} disabled={!draft.trim()}>
-                <ArrowUp size={18} aria-hidden="true" />
-              </Button>
+              <div className="composer-actions">
+                <Button variant="icon" className="composer-add" aria-label={copy.add} disabled>
+                  <Plus size={18} aria-hidden="true" />
+                </Button>
+                <Button variant="icon" className="composer-send" type="submit" aria-label={copy.send} data-tooltip={copy.send} disabled={!draft.trim()}>
+                  <ArrowUp size={18} aria-hidden="true" />
+                </Button>
+              </div>
             </form>
           </>
         )}

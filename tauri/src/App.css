@@ -186,9 +186,18 @@ main {
 .home-page {
   --composer-bottom-inset: var(--chat-composer-inset, 20px);
   --composer-button-size: 32px;
+  /* The 18px Plus icon paints 12px including the stroke. */
+  --composer-plus-ink-size: 12px;
+  --composer-text-inset: calc((var(--composer-button-size) - var(--composer-plus-ink-size)) / 2);
+  --composer-line-height: 20px;
+  --composer-input-height: calc(var(--composer-line-height) + 2 * var(--composer-text-inset));
+  --composer-row-gap: 6px;
   --composer-block-padding: var(--chat-composer-padding-block, 6px);
   --composer-border-width: 1px;
-  --composer-height: calc(var(--composer-button-size) + 2 * (var(--composer-block-padding) + var(--composer-border-width)));
+  --composer-height: calc(
+    var(--composer-input-height) + var(--composer-row-gap) + var(--composer-button-size)
+    + 2 * (var(--composer-block-padding) + var(--composer-border-width))
+  );
   box-sizing: border-box;
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
@@ -355,12 +364,11 @@ main {
   box-sizing: border-box;
   align-self: end;
   z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  display: grid;
+  gap: var(--composer-row-gap);
   min-block-size: var(--composer-height);
   margin-block-end: var(--composer-bottom-inset);
-  padding: var(--composer-block-padding) 6px var(--composer-block-padding) 14px;
+  padding: var(--composer-block-padding);
   border: var(--composer-border-width) solid color-mix(in srgb, CanvasText 18%, Canvas);
   border-radius: var(--settings-control-radius);
   background: color-mix(in srgb, CanvasText 5%, Canvas);
@@ -376,21 +384,21 @@ main {
 }
 
 .composer-editor {
-  flex: 1;
   min-inline-size: 0;
   max-block-size: 200px;
+  padding-inline: var(--composer-text-inset);
   overflow-y: auto;
   scrollbar-width: none;
   color-scheme: light dark;
 }
 
 .composer-editor .composer-editable {
-  min-block-size: 20px;
-  padding: 0;
+  min-block-size: var(--composer-input-height);
+  padding: var(--composer-text-inset) 0;
   color: CanvasText;
   font: inherit;
   font-size: 14px;
-  line-height: 20px;
+  line-height: var(--composer-line-height);
   overflow-wrap: anywhere;
 }
 
@@ -399,11 +407,25 @@ main {
 }
 
 
-.icon-button.composer-send {
-  align-self: flex-end;
+.composer-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.composer-actions > .icon-button {
   inline-size: var(--composer-button-size);
   block-size: var(--composer-button-size);
   border-radius: var(--settings-control-radius);
+}
+
+.icon-button.composer-add:disabled {
+  color: var(--personal-secondary);
+  cursor: default;
+}
+
+.icon-button.composer-send {
   background: CanvasText;
   color: Canvas;
 }
