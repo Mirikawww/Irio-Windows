@@ -124,6 +124,30 @@ export function ComposerAddMenu({ language, atLimit, checking, onFilesSelected }
   const menu = useRef<HTMLDivElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const add = interfaceCopy[language].add;
+  const upload = attachmentCopy[language].upload;
+
+  function openPicker() {
+    menu.current?.hidePopover();
+    trigger.current?.focus();
+    picker.current?.click();
+  }
+
+  useEffect(() => {
+    function handleUploadShortcut(event: globalThis.KeyboardEvent) {
+      if (
+        event.defaultPrevented || event.isComposing || !event.ctrlKey ||
+        event.altKey || event.metaKey || event.shiftKey || event.key.toLowerCase() !== "u" ||
+        atLimit || checking
+      ) return;
+
+      event.preventDefault();
+      event.stopPropagation();
+      if (!event.repeat) openPicker();
+    }
+
+    window.addEventListener("keydown", handleUploadShortcut, true);
+    return () => window.removeEventListener("keydown", handleUploadShortcut, true);
+  }, [atLimit, checking]);
 
   return (
     <>
@@ -132,12 +156,13 @@ export function ComposerAddMenu({ language, atLimit, checking, onFilesSelected }
         <Plus size={18} aria-hidden="true" />
       </Button>
       <div ref={menu} id="composer-add-menu" className="composer-add-menu" popover="auto" role="group" aria-label={add}>
-        <Button className="composer-add-item" autoFocus={!atLimit && !checking} disabled={atLimit || checking} onClick={() => {
-          menu.current?.hidePopover();
-          trigger.current?.focus();
-          picker.current?.click();
-        }}>
-          {attachmentCopy[language].upload}
+        <Button className="composer-add-item" autoFocus={!atLimit && !checking} disabled={atLimit || checking}
+          aria-keyshortcuts="Control+U" onClick={openPicker}>
+          <span>{upload}</span>
+          <span className="composer-add-shortcut" aria-hidden="true">
+            <kbd>Ctrl</kbd>
+            <kbd>U</kbd>
+          </span>
         </Button>
       </div>
       <input ref={picker} type="file" multiple hidden onChange={(event) => {
