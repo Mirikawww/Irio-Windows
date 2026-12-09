@@ -443,6 +443,7 @@ main {
 
 .settings-navigation > .settings-entry {
   grid-template-columns: var(--navigation-icon-size) minmax(0, 1fr);
+  column-gap: 9px;
 }
 
 .settings-navigation > .settings-entry > .user-avatar {
