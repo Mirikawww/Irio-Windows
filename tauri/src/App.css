@@ -38,17 +38,11 @@ body {
     var(--sidebar-inline-inset) + var(--settings-entry-leading-padding)
     - (var(--titlebar-button-width) - var(--navigation-icon-size)) / 2
   );
-  font-size: 12px;
 }
 
-.window-caption {
+.window-drag-region {
   flex: 1;
   min-inline-size: 0;
-  padding-inline: 6px;
-  overflow: hidden;
-  line-height: var(--window-titlebar-height);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .window-titlebar > .icon-button {

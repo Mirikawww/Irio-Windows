@@ -471,7 +471,7 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
             <ArrowLeft aria-hidden="true" />
           </Button>
         )}
-        <span className="window-caption" data-tauri-drag-region>{document.title}</span>
+        <div className="window-drag-region" data-tauri-drag-region />
         {desktop && (
           <div className="window-controls">
             <button type="button" aria-label={copy.minimizeWindow} data-tooltip={copy.minimizeWindow} onClick={() => void getCurrentWindow().minimize().catch(console.error)}>
