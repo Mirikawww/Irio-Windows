@@ -16,10 +16,37 @@
   background: color-mix(in srgb, CanvasText 5%, Canvas);
   color: CanvasText;
   box-shadow: 0 3px 10px rgb(0 0 0 / 17%);
+  display: flex;
   font: inherit;
   font-size: 12px;
   line-height: 1.4;
+  align-items: center;
+  gap: 8px;
   overflow-wrap: anywhere;
+}
+
+.tooltip-shortcut {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+}
+
+.tooltip-keycap {
+  display: inline-flex;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  block-size: 18px;
+  padding-inline: 4px;
+  border: 1px solid color-mix(in srgb, CanvasText 20%, Canvas);
+  border-radius: 4px;
+  background: color-mix(in srgb, CanvasText 8%, Canvas);
+  box-shadow: 0 1px 1px color-mix(in srgb, CanvasText 18%, transparent);
+  font: inherit;
+  font-size: 10px;
+  line-height: 1;
+  white-space: nowrap;
 }
 
 :where([data-motion="full"]) .tooltip-bubble:popover-open {

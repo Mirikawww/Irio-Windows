@@ -11,6 +11,25 @@ function findTrigger(target: EventTarget | null) {
   return target instanceof Element ? target.closest<HTMLElement>(triggerSelector) : null;
 }
 
+function updateTooltip(bubble: HTMLDivElement, trigger: HTMLElement) {
+  const label = document.createElement("span");
+  label.textContent = trigger.dataset.tooltip ?? "";
+  bubble.replaceChildren(label);
+
+  const shortcut = trigger.dataset.tooltipShortcut;
+  if (!shortcut) return;
+
+  const keys = document.createElement("span");
+  keys.className = "tooltip-shortcut";
+  for (const key of shortcut.split("+")) {
+    const keycap = document.createElement("kbd");
+    keycap.className = "tooltip-keycap";
+    keycap.textContent = key;
+    keys.append(keycap);
+  }
+  bubble.append(keys);
+}
+
 export function TooltipLayer() {
   const hostRef = useRef<HTMLDivElement>(null);
 
@@ -60,8 +79,8 @@ export function TooltipLayer() {
 
     const observer = new ResizeObserver(position);
     const textObserver = new MutationObserver(() => {
-      const text = trigger?.dataset.tooltip;
-      if (text) bubble.textContent = text;
+      if (!trigger) return;
+      updateTooltip(bubble, trigger);
       position();
     });
 
@@ -71,7 +90,7 @@ export function TooltipLayer() {
         return;
       }
 
-      bubble.textContent = trigger.dataset.tooltip;
+      updateTooltip(bubble, trigger);
       const dialog = trigger.closest("dialog[open]");
       (dialog ?? host).append(bubble);
       bubble.showPopover();
@@ -80,7 +99,7 @@ export function TooltipLayer() {
       if (visible) {
         observer.observe(trigger);
         observer.observe(bubble);
-        textObserver.observe(trigger, { attributes: true, attributeFilter: ["data-tooltip"] });
+        textObserver.observe(trigger, { attributes: true, attributeFilter: ["data-tooltip", "data-tooltip-shortcut"] });
       }
     }
 

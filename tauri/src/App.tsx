@@ -469,6 +469,7 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
           variant="icon"
           aria-label={toggleLabel}
           data-tooltip={toggleLabel}
+          data-tooltip-shortcut="Ctrl+B"
           aria-keyshortcuts="Control+B"
           aria-expanded={!collapsed}
           aria-controls="sidebar-background"
@@ -481,6 +482,8 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
             variant="icon"
             aria-label={copy.back}
             data-tooltip={copy.back}
+            data-tooltip-shortcut="Esc"
+            aria-keyshortcuts="Escape"
             autoFocus
             onClick={returnFromSettings}
           >
