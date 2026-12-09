@@ -93,7 +93,6 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
     localStorage.getItem("irio.density") === "compact" ? "compact" : "comfortable",
   );
   const copy = interfaceCopy[language];
-  const profileDisplayName = profileName ?? copy.user;
   const [resizing, setResizing] = useState(false);
   const [preferredWidth, setPreferredWidth] = useState(260);
   const [windowWidth, setWindowWidth] = useState(window.innerWidth);
@@ -508,16 +507,13 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
             <SettingsEntry leading={<SquarePen aria-hidden="true" />}>
               {copy.newChat}
             </SettingsEntry>
-          </div>
-        )}
-        {!settingsOpen && !collapsed && (
-          <div className="sidebar-profile">
-            <UserAvatar src={avatar} onImageError={() => setAvatar(null)} />
-            <span className="sidebar-profile-name" data-tooltip={profileDisplayName}>{profileDisplayName}</span>
-            <Button ref={settingsTrigger} variant="icon" className="sidebar-settings-button"
-              aria-label={copy.settings} data-tooltip={copy.settings} onClick={() => switchSettingsPage("personal")}>
-              <Settings size={16} aria-hidden="true" />
-            </Button>
+            <SettingsEntry
+              ref={settingsTrigger}
+              leading={<Settings aria-hidden="true" />}
+              onClick={() => switchSettingsPage("personal")}
+            >
+              {copy.settings}
+            </SettingsEntry>
           </div>
         )}
       </div>

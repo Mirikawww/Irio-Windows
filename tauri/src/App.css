@@ -148,35 +148,6 @@ body {
   overflow: clip;
 }
 
-.sidebar-profile {
-  position: absolute;
-  inset-inline: var(--sidebar-inline-inset);
-  inset-block-end: 8px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  box-sizing: border-box;
-  min-block-size: 40px;
-  padding-block: 4px;
-  padding-inline: var(--sidebar-content-padding) 4px;
-}
-
-.sidebar-profile-name {
-  min-inline-size: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 13px;
-}
-
-.sidebar-settings-button {
-  margin-inline-start: auto;
-}
-
-.sidebar-settings-button:hover {
-  background: color-mix(in srgb, CanvasText 9%, transparent);
-}
-
 main {
   background: Canvas;
   border-top-left-radius: var(--content-corner-radius);

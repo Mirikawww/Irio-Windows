@@ -1,6 +1,6 @@
-import type { ComponentPropsWithoutRef, ReactNode } from "react";
+import type { ComponentPropsWithRef, ReactNode } from "react";
 
-type Props = Omit<ComponentPropsWithoutRef<"button">, "children" | "type"> & {
+type Props = Omit<ComponentPropsWithRef<"button">, "children" | "type"> & {
   leading: ReactNode;
   children: ReactNode;
 };
