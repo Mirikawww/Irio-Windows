@@ -423,6 +423,22 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
     (collapsed ? toggleRef : settingsTrigger).current?.focus();
   }
 
+  useEffect(() => {
+    function handleSettingsEscape(event: globalThis.KeyboardEvent) {
+      if (
+        !settingsOpen || event.key !== "Escape" || event.defaultPrevented || event.isComposing ||
+        document.querySelector("dialog:modal, [popover]:popover-open")
+      ) return;
+
+      event.preventDefault();
+      event.stopPropagation();
+      returnFromSettings();
+    }
+
+    window.addEventListener("keydown", handleSettingsEscape, true);
+    return () => window.removeEventListener("keydown", handleSettingsEscape, true);
+  }, [settingsOpen]);
+
   function handleMouseBack(event: MouseEvent<HTMLDivElement>) {
     if (!settingsOpen || event.button !== 3) return;
 
