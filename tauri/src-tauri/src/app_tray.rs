@@ -75,7 +75,7 @@ fn apply_visibility(app: &AppHandle, visible: bool) -> Result<(), String> {
         return Ok(());
     }
 
-    let icon = app.default_window_icon().ok_or("App icon unavailable")?;
+    let icon = tray_icon(app)?;
     let menu = MenuBuilder::new(app)
         .text("tray-open", "打开 Irio Windows")
         .separator()
@@ -89,7 +89,7 @@ fn apply_visibility(app: &AppHandle, visible: bool) -> Result<(), String> {
         eprintln!("Failed to compact the app tray menu: {error}");
     }
     TrayIconBuilder::with_id(TRAY_ID)
-        .icon(icon.clone())
+        .icon(icon)
         .tooltip(&app.package_info().name)
         .menu(&menu)
         .show_menu_on_left_click(false)
@@ -119,6 +119,26 @@ fn apply_visibility(app: &AppHandle, visible: bool) -> Result<(), String> {
         .build(app)
         .map_err(|error| error.to_string())?;
     Ok(())
+}
+
+fn tray_icon(app: &AppHandle) -> Result<tauri::image::Image<'_>, String> {
+    #[cfg(windows)]
+    {
+        use windows::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_CXSMICON};
+
+        // Use the notification area's small icon size to avoid rescaling the window icon.
+        let size = unsafe { GetSystemMetrics(SM_CXSMICON) };
+        if size > 0 {
+            match tauri::image::Image::from_app_icon_resource(size as u32) {
+                Ok(icon) => return Ok(icon),
+                Err(error) => eprintln!("Failed to load the small tray icon: {error}"),
+            }
+        }
+    }
+
+    app.default_window_icon()
+        .cloned()
+        .ok_or_else(|| "App icon unavailable".into())
 }
 
 #[cfg(windows)]
