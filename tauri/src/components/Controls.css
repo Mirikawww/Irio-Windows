@@ -6,6 +6,10 @@
   --personal-secondary: color-mix(in srgb, CanvasText 68%, Canvas);
 }
 
+svg.lucide {
+  stroke-width: 1.5;
+}
+
 .icon-button {
   display: grid;
   place-items: center;

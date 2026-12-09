@@ -157,8 +157,8 @@ main {
 .home-page {
   --composer-bottom-inset: var(--chat-composer-inset, 20px);
   --composer-button-size: 32px;
-  /* The 18px Plus icon paints 12px including the stroke. */
-  --composer-plus-ink-size: 12px;
+  /* The 18px Plus icon paints 11.625px with the 1.5-unit stroke. */
+  --composer-plus-ink-size: 11.625px;
   --composer-text-inset: calc((var(--composer-button-size) - var(--composer-plus-ink-size)) / 2);
   --composer-line-height: 20px;
   --composer-input-height: calc(var(--composer-line-height) + 2 * var(--composer-text-inset));

@@ -1,9 +1,10 @@
 import {
-  MDXEditor, codeBlockPlugin, codeMirrorPlugin, headingsPlugin, linkPlugin,
+  MDXEditor, codeBlockPlugin, codeMirrorPlugin, defaultSvgIcons, headingsPlugin, linkPlugin,
   listsPlugin, markdownShortcutPlugin, quotePlugin, thematicBreakPlugin,
 } from "@mdxeditor/editor";
 import type { MDXEditorMethods } from "@mdxeditor/editor";
 import type { Ref } from "react";
+import { ChevronDown, Trash2 } from "lucide-react";
 import "@mdxeditor/editor/style.css";
 import { hardBreakRulePlugin } from "./hardBreakRulePlugin";
 import { interfaceCopy } from "./appearance";
@@ -40,6 +41,11 @@ export function ComposerEditor({ editorRef, markdown, onChange, language }: Comp
       placeholder={copy.placeholder}
       translation={(key, fallback) => key === "contentArea.editableMarkdown" ? copy.input : fallback}
       plugins={plugins}
+      iconComponentFor={(name) => {
+        if (name === "arrow_drop_down") return <ChevronDown size={24} aria-hidden="true" />;
+        if (name === "delete_small") return <Trash2 size={24} aria-hidden="true" />;
+        return defaultSvgIcons[name];
+      }}
       suppressHtmlProcessing
     />
   );
