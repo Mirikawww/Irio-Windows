@@ -77,11 +77,10 @@ body {
   cursor: pointer;
 }
 
-/* An even-height box places the 1px line on a whole CSS pixel at 100% scale. */
 .window-minimize-mark {
   box-sizing: border-box;
   inline-size: 10px;
-  block-size: 2px;
+  block-size: 1px;
   border-block-start: 1px solid currentColor;
 }
 
