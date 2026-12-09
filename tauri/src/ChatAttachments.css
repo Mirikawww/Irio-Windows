@@ -9,6 +9,7 @@
   position-anchor: --composer-add-anchor;
   position-area: block-start span-inline-end;
   position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  transform-origin: bottom left;
   justify-self: start;
   max-inline-size: calc(100dvw - 16px);
   box-sizing: border-box;
@@ -44,12 +45,12 @@
 }
 
 .composer-add-menu .composer-add-item {
-  min-block-size: 30px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 24px;
   inline-size: 100%;
+  min-block-size: 30px;
   border: 0;
 }
 
@@ -75,8 +76,8 @@
   line-height: 1;
 }
 
-  outline-offset: -2px;
 .composer-add-item:focus-visible {
+  outline-offset: -2px;
 }
 
 .chat-attachments {
