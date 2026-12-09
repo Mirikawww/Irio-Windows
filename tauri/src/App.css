@@ -428,7 +428,7 @@ main {
 .settings-navigation {
   display: grid;
   gap: 3px;
-  padding: var(--settings-top-inset) var(--sidebar-inline-inset) 12px;
+  padding: var(--settings-top-inset) calc(var(--sidebar-inline-inset) - 4px) 12px;
 }
 
 .settings-navigation > .settings-entry {
