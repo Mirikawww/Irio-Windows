@@ -401,6 +401,10 @@ main {
   color: Canvas;
 }
 
+.composer-send > svg {
+  stroke: currentColor;
+}
+
 .icon-button.composer-send:hover:not(:disabled) {
   background: color-mix(in srgb, CanvasText 85%, Canvas);
 }
