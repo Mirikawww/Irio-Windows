@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent, MouseEvent, PointerEvent } from "react";
 import { flushSync } from "react-dom";
-import { ArrowLeft, ArrowUp, Copy, Info, Palette, PanelLeftClose, PanelLeftOpen, Server, Settings, Square, SquarePen, X } from "lucide-react";
+import { ArrowLeft, ArrowUp, Info, Palette, PanelLeftClose, PanelLeftOpen, Server, Settings, SquarePen } from "lucide-react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -432,7 +432,6 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
   }
 
   const desktop = isTauri();
-  const MaximizeIcon = maximized ? Copy : Square;
   const maximizeLabel = maximized ? copy.restoreWindow : copy.maximizeWindow;
   const ToggleIcon = collapsed ? PanelLeftOpen : PanelLeftClose;
   const toggleLabel = collapsed ? copy.expand : copy.collapse;
@@ -478,10 +477,10 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
               <span className="window-minimize-mark" aria-hidden="true" />
             </button>
             <button type="button" aria-label={maximizeLabel} data-tooltip={maximizeLabel} onClick={() => void getCurrentWindow().toggleMaximize().catch(console.error)}>
-              <MaximizeIcon size={12} aria-hidden="true" />
+              <span className="window-caption-glyph" aria-hidden="true">{maximized ? "\uE923" : "\uE922"}</span>
             </button>
             <button type="button" className="window-close" aria-label={copy.closeWindow} data-tooltip={copy.closeWindow} onClick={() => void getCurrentWindow().close().catch(console.error)}>
-              <X size={15} aria-hidden="true" />
+              <span className="window-caption-glyph" aria-hidden="true">{"\uE8BB"}</span>
             </button>
           </div>
         )}

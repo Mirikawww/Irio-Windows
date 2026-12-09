@@ -85,6 +85,10 @@ body {
   border-block-start: 1px solid currentColor;
 }
 
+.window-caption-glyph {
+  font: 10px / 1 "Segoe MDL2 Assets";
+}
+
 .window-controls button:focus-visible {
   outline: 2px solid Highlight;
   outline-offset: -2px;
