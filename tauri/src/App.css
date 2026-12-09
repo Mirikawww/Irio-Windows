@@ -401,6 +401,7 @@ main {
   color: Canvas;
 }
 
+.composer-add > svg,
 .composer-send > svg {
   stroke: currentColor;
 }
