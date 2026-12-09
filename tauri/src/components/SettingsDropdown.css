@@ -32,7 +32,7 @@
   --dropdown-menu-edge: calc(var(--dropdown-menu-border-width) + var(--dropdown-menu-padding));
   --dropdown-option-height: 30px;
   --dropdown-check-width: 14px;
-  --dropdown-option-gap: 4px;
+  --dropdown-option-gap: 6px;
   --dropdown-option-padding-start: 7px;
   /* Subtract the trigger border and padding (10px) to align the labels. */
   --dropdown-trigger-overhang: calc(var(--dropdown-menu-edge) + var(--dropdown-option-padding-start) + var(--dropdown-check-width) + var(--dropdown-option-gap) - 10px);
