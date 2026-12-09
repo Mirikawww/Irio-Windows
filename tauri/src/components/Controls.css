@@ -19,6 +19,10 @@ svg.lucide {
   .settings-entry > span:last-child {
     color: var(--muted-foreground-color);
   }
+
+  .settings-entry:enabled:hover {
+    --muted-foreground-color: CanvasText;
+  }
 }
 
 .icon-button {
