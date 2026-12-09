@@ -35,7 +35,7 @@ body {
   block-size: var(--window-titlebar-height);
   align-items: stretch;
   padding-inline-start: calc(
-    var(--sidebar-inline-inset) + var(--settings-entry-leading-padding)
+    var(--navigation-inline-inset) + var(--settings-entry-leading-padding)
     - (var(--titlebar-button-width) - var(--navigation-icon-size)) / 2
   );
 }
@@ -99,6 +99,7 @@ body {
   --content-corner-radius: 12px;
   --settings-top-inset: 12px;
   --sidebar-inline-inset: 12px;
+  --navigation-inline-inset: calc(var(--sidebar-inline-inset) - 4px);
   --settings-entry-leading-padding: 10px;
   --navigation-icon-size: 16px;
   --sidebar-content-padding: 12px;
@@ -428,7 +429,7 @@ main {
 .settings-navigation {
   display: grid;
   gap: 3px;
-  padding: var(--settings-top-inset) calc(var(--sidebar-inline-inset) - 4px) 12px;
+  padding: var(--settings-top-inset) var(--navigation-inline-inset) 12px;
 }
 
 .settings-navigation > .settings-entry {
