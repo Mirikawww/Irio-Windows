@@ -2,8 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { File, Plus, X } from "lucide-react";
 import type { Language } from "./appearance";
 import { interfaceCopy } from "./appearance";
-import { maxChatAttachments } from "./attachmentSelection";
-import type { AttachmentFeedback } from "./attachmentSelection";
+import { attachmentCopy } from "./attachmentCopy";
 import { Button } from "./components";
 import "./ChatAttachments.css";
 // File icons from Material Icon Theme 5.41.0. The Kotlin mark is from kotlinlang.org/docs/kotlin-brand-assets.html.
@@ -115,20 +114,6 @@ const fileIcons: Record<string, string> = {
   '7z': zipIcon,
 };
 
-const labels = {
-  zh: {
-    upload: "上传附件", attachments: "附件", remove: "移除附件",
-    limit: `每条消息最多添加 ${maxChatAttachments} 个附件`, overflow: `每条消息最多添加 ${maxChatAttachments} 个附件，超出的文件未添加`,
-    duplicate: "已跳过内容相同的附件", readError: "无法读取部分附件，已跳过",
-  },
-  en: {
-    upload: "Upload attachments", attachments: "Attachments", remove: "Remove attachment",
-    limit: `You can attach up to ${maxChatAttachments} files per message`,
-    overflow: `You can attach up to ${maxChatAttachments} files per message, so extra files were skipped`,
-    duplicate: "Attachments with identical contents were skipped", readError: "Some attachments could not be read and were skipped",
-  },
-};
-
 export function ComposerAddMenu({ language, atLimit, checking, onFilesSelected }: {
   language: Language;
   atLimit: boolean;
@@ -152,7 +137,7 @@ export function ComposerAddMenu({ language, atLimit, checking, onFilesSelected }
           trigger.current?.focus();
           picker.current?.click();
         }}>
-          {labels[language].upload}
+          {attachmentCopy[language].upload}
         </Button>
       </div>
       <input ref={picker} type="file" multiple hidden onChange={(event) => {
@@ -164,17 +149,13 @@ export function ComposerAddMenu({ language, atLimit, checking, onFilesSelected }
   );
 }
 
-export function attachmentFeedbackMessage(language: Language, kind: keyof AttachmentFeedback) {
-  return labels[language][kind];
-}
-
 export function DraftAttachments({ attachments, language, checking, onRemove }: {
   attachments: ChatAttachment[];
   language: Language;
   checking: boolean;
   onRemove: (id: number) => void;
 }) {
-  const copy = labels[language];
+  const copy = attachmentCopy[language];
 
   return (
     <ul className="chat-attachments draft-attachments" aria-label={copy.attachments}>
@@ -196,7 +177,7 @@ export function DraftAttachments({ attachments, language, checking, onRemove }: 
 
 export function MessageAttachments({ attachments, language }: { attachments: ChatAttachment[]; language: Language }) {
   return (
-    <ul className="chat-attachments" aria-label={labels[language].attachments}>
+    <ul className="chat-attachments" aria-label={attachmentCopy[language].attachments}>
       {attachments.map(({ id, file }) => isImage(file)
         ? <MessageImage key={id} file={file} />
         : <AttachmentLink key={id} file={file} />)}
@@ -212,7 +193,7 @@ function DraftImage({ id, file, language, checking, onRemove }: {
   onRemove: (id: number) => void;
 }) {
   const src = useObjectUrl(file);
-  const label = labels[language].remove;
+  const label = attachmentCopy[language].remove;
 
   return (
     <li className="draft-image-attachment">
