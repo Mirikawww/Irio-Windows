@@ -29,14 +29,14 @@ body {
 }
 
 .window-titlebar {
-  --titlebar-button-width: 32px;
+  --titlebar-button-size: 26px;
   grid-column: 1 / -1;
   display: flex;
   block-size: var(--window-titlebar-height);
   align-items: stretch;
   padding-inline-start: calc(
     var(--navigation-inline-inset) + var(--settings-entry-leading-padding)
-    - (var(--titlebar-button-width) - var(--navigation-icon-size)) / 2
+    - (var(--titlebar-button-size) - var(--navigation-icon-size)) / 2
   );
 }
 
@@ -47,8 +47,8 @@ body {
 
 .window-titlebar > .icon-button {
   align-self: center;
-  inline-size: var(--titlebar-button-width);
-  block-size: 26px;
+  inline-size: var(--titlebar-button-size);
+  block-size: var(--titlebar-button-size);
 }
 
 .window-titlebar > .icon-button > svg,
