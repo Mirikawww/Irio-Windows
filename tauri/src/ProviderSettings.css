@@ -21,6 +21,7 @@
   grid-template-rows: auto minmax(0, 1fr);
   min-inline-size: 0;
   min-block-size: 0;
+  background: color-mix(in srgb, var(--chrome-surface) 50%, var(--content-surface));
   border-inline-end: 1px solid color-mix(in srgb, CanvasText 10%, transparent);
 }
 
