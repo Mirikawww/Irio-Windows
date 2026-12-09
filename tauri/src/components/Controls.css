@@ -15,6 +15,10 @@ svg.lucide {
   svg.lucide {
     stroke: var(--muted-foreground-color);
   }
+
+  .settings-entry > span:last-child {
+    color: var(--muted-foreground-color);
+  }
 }
 
 .icon-button {
