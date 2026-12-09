@@ -344,10 +344,6 @@ main {
   background: color-mix(in srgb, CanvasText 5%, Canvas);
 }
 
-.home-composer:focus-within {
-  border-color: color-mix(in srgb, CanvasText 45%, Canvas);
-}
-
 .home-composer[data-empty-conversation="true"] {
   align-self: center;
   margin-block-end: 0;
