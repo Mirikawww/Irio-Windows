@@ -496,63 +496,6 @@ main {
   pointer-events: none;
 }
 
-.personal-enter-key {
-  position: relative;
-  display: grid;
-  flex: none;
-  inline-size: 22px;
-  block-size: 20px;
-  translate: 0 1.5px;
-}
-
-.personal-enter-key::before {
-  content: "";
-  position: absolute;
-  inset: 3px 0 0;
-  border: 1px solid var(--personal-control-border);
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--personal-fill), black 28%);
-  box-shadow: 0 1px 2px color-mix(in srgb, black 22%, transparent);
-}
-
-.personal-enter-key-face {
-  position: relative;
-  display: grid;
-  place-items: center;
-  align-self: start;
-  box-sizing: border-box;
-  block-size: 17px;
-  border: 1px solid var(--personal-control-border);
-  border-radius: 4px;
-  background: linear-gradient(Canvas, var(--personal-fill));
-  color: CanvasText;
-}
-
-.personal-enter-key-face > svg {
-  /* Center the painted return arrow within the key face. */
-  translate: -0.15px -0.65px;
-}
-
-:where([data-motion="full"]) .personal-enter-key-face {
-  animation: personal-enter-key-press 2.8s 0.65s infinite;
-}
-
-@keyframes personal-enter-key-press {
-  0% {
-    translate: 0 0;
-    animation-timing-function: cubic-bezier(0.4, 0, 0.8, 1);
-  }
-
-  4%, 7% {
-    translate: 0 3px;
-    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  16%, 100% {
-    translate: 0 0;
-  }
-}
-
 .personal-text-form input::placeholder {
   color: var(--personal-secondary);
   opacity: 1;

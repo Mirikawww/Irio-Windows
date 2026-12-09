@@ -1,15 +1,14 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import { Check, CornerDownLeft } from "lucide-react";
+import { Check } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import type { FormEvent } from "react";
 import { Button, SettingsCard, SettingsDropdown, SettingsRow, UserAvatar } from "./components";
 import type { Language } from "./appearance";
 
 export const personalSettingsTitle = { zh: "个人", en: "Personal" };
 
 const labels = {
-  zh: { name: "名称", email: "个人邮箱", occupation: "职业", gender: "性别", male: "男", female: "女", blank: "留空", saveHint: "保存", change: "更换头像", remove: "移除头像", avatar: "头像", saved: "已保存", failed: "保存失败，请重试。", invalid: "请选择不超过 32 MB 的有效 PNG、JPEG 或 WebP 图片。", desktop: "请在桌面客户端中修改个人资料。", hint: "留空将使用默认名称。" },
-  en: { name: "Name", email: "Personal email", occupation: "Occupation", gender: "Gender", male: "Male", female: "Female", blank: "Leave blank", saveHint: "to save", change: "Change avatar", remove: "Remove avatar", avatar: "Avatar", saved: "Saved", failed: "Could not save. Try again.", invalid: "Choose a valid PNG, JPEG, or WebP image up to 32 MB.", desktop: "Open the desktop app to edit your profile.", hint: "Leave blank to use the default name." },
+  zh: { name: "名称", email: "个人邮箱", occupation: "职业", gender: "性别", male: "男", female: "女", blank: "留空", change: "更换头像", remove: "移除头像", avatar: "头像", saving: "正在保存…", saved: "已保存", failed: "保存失败，请重试。", invalid: "请选择不超过 32 MB 的有效 PNG、JPEG 或 WebP 图片。", desktop: "请在桌面客户端中修改个人资料。", hint: "留空将使用默认名称。" },
+  en: { name: "Name", email: "Personal email", occupation: "Occupation", gender: "Gender", male: "Male", female: "Female", blank: "Leave blank", change: "Change avatar", remove: "Remove avatar", avatar: "Avatar", saving: "Saving…", saved: "Saved", failed: "Could not save. Try again.", invalid: "Choose a valid PNG, JPEG, or WebP image up to 32 MB.", desktop: "Open the desktop app to edit your profile.", hint: "Leave blank to use the default name." },
 };
 
 const genderOptions = ["male", "female", ""] as const;
@@ -56,12 +55,28 @@ export function PersonalSettings({ language, name, email, occupation, gender, de
   const copy = labels[language];
   const [drafts, setDrafts] = useState<Partial<Record<TextField, string>>>({});
   const [busy, setBusy] = useState(false);
+  const [savingFields, setSavingFields] = useState<Partial<Record<TextField, boolean>>>({});
   const [notice, setNotice] = useState<SaveNotice | null>(null);
   const picker = useRef<HTMLInputElement>(null);
+  const revisions = useRef<Record<TextField, number>>({ name: 0, email: 0, occupation: 0 });
+  const writeQueues = useRef<Partial<Record<TextField, Promise<void>>>>({});
+  const activeWrites = useRef(0);
+  const writeStateChange = useRef(onWriteStateChange);
+  writeStateChange.current = onWriteStateChange;
   const desktop = isTauri();
   const normalizedGender = gender?.toLowerCase();
   const genderOption = normalizedGender === "male" || normalizedGender === "男" ? "male"
     : normalizedGender === "female" || normalizedGender === "女" ? "female" : "";
+
+  function beginProfileWrite() {
+    activeWrites.current++;
+    if (activeWrites.current === 1) writeStateChange.current(true);
+  }
+
+  function endProfileWrite() {
+    activeWrites.current = Math.max(0, activeWrites.current - 1);
+    if (activeWrites.current === 0) writeStateChange.current(false);
+  }
 
   useEffect(() => {
     if (notice?.result !== "saved" || notice.field === "avatar") return;
@@ -72,17 +87,68 @@ export function PersonalSettings({ language, name, email, occupation, gender, de
     return () => window.clearTimeout(timeout);
   }, [notice]);
 
+  useEffect(() => {
+    if (!desktop) return;
+
+    const timers: number[] = [];
+    const fields: Array<[TextField, (value: string | null) => void]> = [
+      ["name", onNameChange],
+      ["email", onEmailChange],
+      ["occupation", onOccupationChange],
+    ];
+
+    for (const [field, onChange] of fields) {
+      const value = drafts[field];
+      if (value === undefined) continue;
+
+      const revision = revisions.current[field];
+      timers.push(window.setTimeout(() => {
+        setSavingFields((current) => ({ ...current, [field]: true }));
+        setNotice(null);
+        const previous = writeQueues.current[field] ?? Promise.resolve();
+        const write = previous.then(async () => {
+          if (revisions.current[field] !== revision) return;
+
+          beginProfileWrite();
+          try {
+            const savedValue = await invoke<string | null>(`save_profile_${field}`, { [field]: value });
+            if (revisions.current[field] !== revision) return;
+
+            onChange(savedValue);
+            setDrafts((current) => {
+              if (revisions.current[field] !== revision) return current;
+              const next = { ...current };
+              delete next[field];
+              return next;
+            });
+            setNotice({ field, result: "saved" });
+          } catch {
+            if (revisions.current[field] === revision) setNotice({ field, result: "failed" });
+          } finally {
+            endProfileWrite();
+            if (revisions.current[field] === revision) {
+              setSavingFields((current) => ({ ...current, [field]: false }));
+            }
+          }
+        });
+        writeQueues.current[field] = write;
+      }, 400));
+    }
+
+    return () => timers.forEach(window.clearTimeout);
+  }, [desktop, drafts, onEmailChange, onNameChange, onOccupationChange]);
+
   async function save(field: SaveNotice["field"], operation: () => Promise<void | "invalid">) {
     setBusy(true);
     setNotice(null);
-    onWriteStateChange(true);
+    beginProfileWrite();
     try {
       const result = (await operation()) ?? "saved";
       if (field !== "gender" || result !== "saved") setNotice({ field, result });
     } catch {
       setNotice({ field, result: "failed" });
     } finally {
-      onWriteStateChange(false);
+      endProfileWrite();
       setBusy(false);
     }
   }
@@ -101,33 +167,19 @@ export function PersonalSettings({ language, name, email, occupation, gender, de
     });
   }
 
-  function renderTextField(field: TextField, savedValue: string | null, onChange: (value: string | null) => void) {
+  function renderTextField(field: TextField, savedValue: string | null) {
     const isName = field === "name";
     const isEmail = field === "email";
     const inputId = `personal-${field}`;
     const labelId = `${inputId}-label`;
-    const statusId = `${inputId}-save-hint`;
+    const statusId = `${inputId}-save-status`;
     const value = drafts[field] ?? savedValue ?? "";
-    const changed = value !== (savedValue ?? "");
-    const showSaveHint = desktop && changed && !busy;
-    const showSaved = notice?.field === field && notice.result === "saved" && !changed;
-    const description = [isName && "personal-name-hint", showSaveHint && statusId].filter(Boolean).join(" ");
-
-    function submit(event: FormEvent<HTMLFormElement>) {
-      event.preventDefault();
-      if (!showSaveHint) return;
-      void save(field, async () => {
-        onChange(await invoke<string | null>(`save_profile_${field}`, { [field]: value }));
-        setDrafts((current) => {
-          const next = { ...current };
-          delete next[field];
-          return next;
-        });
-      });
-    }
+    const showSaving = savingFields[field] === true;
+    const showSaved = notice?.field === field && notice.result === "saved" && drafts[field] === undefined;
+    const description = [isName && "personal-name-hint", (showSaving || showSaved) && statusId].filter(Boolean).join(" ");
 
     return (
-      <form className="personal-row personal-text-form" autoComplete="off" onSubmit={submit}>
+      <div className="personal-row personal-text-form">
         <div>
           <span id={labelId} className="personal-field-label">{copy[field]}</span>
           {isName && <p id="personal-name-hint" className="personal-hint">{copy.hint}</p>}
@@ -143,39 +195,26 @@ export function PersonalSettings({ language, name, email, occupation, gender, de
             placeholder={isName ? defaultName : undefined}
             aria-describedby={description || undefined}
             disabled={!desktop}
-            readOnly={busy}
             onChange={(event) => {
               const nextValue = event.target.value;
+              revisions.current[field]++;
               setDrafts((current) => ({ ...current, [field]: nextValue }));
+              setSavingFields((current) => ({ ...current, [field]: false }));
               setNotice((current) => current?.field === field ? null : current);
             }}
-            onKeyDown={(event) => {
-              if (event.key !== "Enter" || event.nativeEvent.isComposing || event.keyCode === 229) return;
-              event.preventDefault();
-              if (!event.repeat && showSaveHint) event.currentTarget.form?.requestSubmit();
-            }}
           />
-          {(showSaveHint || showSaved) && (
+          {(showSaving || showSaved) && (
             <span id={statusId} className="personal-name-save-hint" role="status">
-              {showSaved ? (
+              {showSaving ? copy.saving : showSaved ? (
                 <>
                   <Check size={14} aria-hidden="true" />
                   {copy.saved}
                 </>
-              ) : (
-                <>
-                  <kbd className="personal-enter-key">
-                    <span className="personal-enter-key-face">
-                      <CornerDownLeft size={13} role="img" aria-label="Enter" />
-                    </span>
-                  </kbd>
-                  {copy.saveHint}
-                </>
-              )}
+              ) : null}
             </span>
           )}
         </div>
-      </form>
+      </div>
     );
   }
 
@@ -202,9 +241,9 @@ export function PersonalSettings({ language, name, email, occupation, gender, de
             onImageError={() => onAvatarChange(null)}
           />
         </SettingsRow>
-        {renderTextField("name", name, onNameChange)}
-        {renderTextField("email", email, onEmailChange)}
-        {renderTextField("occupation", occupation, onOccupationChange)}
+        {renderTextField("name", name)}
+        {renderTextField("email", email)}
+        {renderTextField("occupation", occupation)}
         <div className="personal-row personal-text-form">
           <span id="personal-gender-label" className="personal-field-label">{copy.gender}</span>
           <SettingsDropdown
