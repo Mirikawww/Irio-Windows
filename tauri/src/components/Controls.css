@@ -20,8 +20,13 @@ svg.lucide {
     color: var(--muted-foreground-color);
   }
 
-  .settings-entry:enabled:hover {
-    --muted-foreground-color: CanvasText;
+  .settings-entry:enabled:hover > svg.lucide {
+    color: CanvasText;
+    stroke: CanvasText;
+  }
+
+  .settings-entry:enabled:hover > span:last-child {
+    color: CanvasText;
   }
 }
 
