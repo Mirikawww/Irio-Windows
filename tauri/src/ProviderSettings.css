@@ -39,8 +39,8 @@
   grid-area: 1 / 1;
   padding-inline-end: 32px;
 }
-.provider-sidebar-item:has(> .provider-more-button:is(:hover, :focus-visible):not(:disabled), > .provider-more-menu:popover-open) > .settings-entry {
-  background: color-mix(in srgb, CanvasText 14%, transparent);
+.provider-sidebar-item:not(:has(> .settings-entry[aria-current="page"])):has(> .provider-more-button:is(:hover, :focus-visible):not(:disabled), > .provider-more-menu:popover-open) > .settings-entry {
+  background: color-mix(in srgb, CanvasText 9%, transparent);
 }
 .provider-more-button.icon-button {
   grid-area: 1 / 1;

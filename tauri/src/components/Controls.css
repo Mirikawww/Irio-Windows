@@ -113,13 +113,13 @@ svg.lucide {
   cursor: pointer;
 }
 
-.settings-entry[aria-current="page"] {
-  background: color-mix(in srgb, CanvasText 9%, transparent);
-}
-
-.settings-entry:hover,
+.settings-entry[aria-current="page"],
 .settings-entry[aria-current="page"]:hover {
   background: color-mix(in srgb, CanvasText 14%, transparent);
+}
+
+.settings-entry:enabled:hover:not([aria-current="page"]) {
+  background: color-mix(in srgb, CanvasText 9%, transparent);
 }
 
 .settings-entry:focus-visible {
