@@ -20,6 +20,15 @@ svg.lucide {
     color: var(--muted-foreground-color);
   }
 
+  .settings-entry[aria-current="page"] > svg.lucide {
+    color: CanvasText;
+    stroke: CanvasText;
+  }
+
+  .settings-entry[aria-current="page"] > span:last-child {
+    color: CanvasText;
+  }
+
   .settings-entry:enabled:hover > svg.lucide {
     color: CanvasText;
     stroke: CanvasText;
