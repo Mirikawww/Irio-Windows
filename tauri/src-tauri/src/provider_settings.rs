@@ -332,6 +332,146 @@ async fn fetch_models_for_key(
     }
 }
 
+fn model_catalog_metadata(
+    body: &Value,
+    requested: &HashSet<String>,
+) -> HashMap<String, ModelMetadata> {
+    let rows = body
+        .get("data")
+        .and_then(Value::as_array)
+        .map(Vec::as_slice)
+        .unwrap_or_default();
+    let metadata: HashMap<String, ModelMetadata> = requested
+        .iter()
+        .filter_map(|requested_id| {
+            let exact = rows
+                .iter()
+                .find(|model| model.get("id").and_then(Value::as_str) == Some(requested_id));
+            let model = if exact.is_some() || requested_id.contains('/') {
+                exact
+            } else {
+                let mut matches = rows.iter().filter(|model| {
+                    model
+                        .get("id")
+                        .and_then(Value::as_str)
+                        .and_then(|id| id.split_once('/').map(|(_, slug)| slug))
+                        == Some(requested_id)
+                });
+                let first = matches.next();
+                if matches.next().is_none() {
+                    first
+                } else {
+                    None
+                }
+            }?;
+            Some((requested_id.clone(), model))
+        })
+        .map(|(id, model)| {
+            let architecture = model.get("architecture");
+            let input_modalities = architecture
+                .and_then(|value| value.get("input_modalities"))
+                .and_then(Value::as_array)
+                .map(|values| {
+                    values
+                        .iter()
+                        .filter_map(Value::as_str)
+                        .map(str::to_owned)
+                        .collect()
+                })
+                .unwrap_or_default();
+            let output_modalities = architecture
+                .and_then(|value| value.get("output_modalities"))
+                .and_then(Value::as_array)
+                .map(|values| {
+                    values
+                        .iter()
+                        .filter_map(Value::as_str)
+                        .map(str::to_owned)
+                        .collect()
+                })
+                .unwrap_or_default();
+            let parameters = model
+                .get("supported_parameters")
+                .and_then(Value::as_array)
+                .map(|values| {
+                    values
+                        .iter()
+                        .filter_map(Value::as_str)
+                        .collect::<HashSet<_>>()
+                })
+                .unwrap_or_default();
+            let mut capabilities = Vec::new();
+            if parameters.contains("tools") || parameters.contains("tool_choice") {
+                capabilities.push("tools".into());
+            }
+            if parameters.contains("reasoning") || parameters.contains("include_reasoning") {
+                capabilities.push("reasoning".into());
+            }
+            if parameters.contains("structured_outputs") || parameters.contains("response_format") {
+                capabilities.push("structuredOutputs".into());
+            }
+            let context_length = model
+                .get("context_length")
+                .and_then(Value::as_u64)
+                .or_else(|| model.get("top_provider")?.get("context_length")?.as_u64());
+            let name = model.get("name").and_then(Value::as_str).map(str::to_owned);
+            (
+                id,
+                ModelMetadata {
+                    name,
+                    context_length,
+                    input_modalities,
+                    output_modalities,
+                    capabilities,
+                },
+            )
+        })
+        .collect();
+
+    metadata
+}
+
+async fn request_model_catalog_metadata(
+    client: &reqwest::Client,
+    model_ids: &[String],
+) -> HashMap<String, ModelMetadata> {
+    let requested: HashSet<String> = model_ids.iter().cloned().collect();
+    if requested.is_empty() {
+        return HashMap::new();
+    }
+    let url = reqwest::Url::parse("https://api.relithy.space/models").unwrap();
+    let response = client
+        .get(url)
+        .timeout(Duration::from_secs(20))
+        .send()
+        .await;
+    let Ok(response) = response else {
+        return HashMap::new();
+    };
+    if !response.status().is_success() {
+        return HashMap::new();
+    }
+    let Ok(body) = response.json::<Value>().await else {
+        return HashMap::new();
+    };
+    model_catalog_metadata(&body, &requested)
+}
+
+fn apply_model_catalog_metadata(groups: &mut [KeyModels], catalog: &HashMap<String, ModelMetadata>) {
+    for group in groups {
+        if matches!(group.status, ModelListStatus::Loaded) {
+            group
+                .metadata
+                .retain(|model, _| group.models.iter().any(|fetched| fetched == model));
+        }
+        for model in &group.models {
+            if let Some(metadata) = catalog.get(model) {
+                group.metadata.insert(model.clone(), metadata.clone());
+            }
+        }
+    }
+}
+
 async fn request_key_models(
     client: &reqwest::Client,
     provider: &Provider,
@@ -430,6 +570,14 @@ pub(crate) async fn fetch_provider_models(
             .map(|key| fetch_models_for_key(&client, &provider, key)),
     )
     .await;
+    let model_ids: Vec<String> = groups
+        .iter()
+        .filter(|group| matches!(group.status, ModelListStatus::Loaded))
+        .flat_map(|group| group.models.iter().cloned())
+        .collect();
+    let catalog_metadata = request_model_catalog_metadata(&client, &model_ids).await;
+    let mut groups = groups;
+    apply_model_catalog_metadata(&mut groups, &catalog_metadata);
     let _guard = PROVIDER_SETTINGS_LOCK
         .lock()
         .map_err(|_| "Provider settings unavailable")?;
@@ -565,6 +713,71 @@ mod tests {
         provider.protocol = Protocol::GeminiInteractions;
         provider.endpoint = "https://example.com/v1beta/models/gemini:generateContent".into();
         assert_eq!(model_list_url(&provider).unwrap().path(), "/v1beta/models");
+    }
+
+    #[test]
+    fn model_catalog_metadata_matches_fetched_ids_and_extracts_capabilities() {
+        let requested = HashSet::from(["openai/gpt-4".to_owned()]);
+        let catalog = json!({"data": [
+            {
+                "id": "openai/gpt-4", "name": "GPT-4", "context_length": 8192,
+                "architecture": {"input_modalities": ["text", "image"], "output_modalities": ["text"]},
+                "supported_parameters": ["tools", "reasoning", "structured_outputs"]
+            },
+            {"id": "anthropic/claude", "name": "Claude", "context_length": 200000}
+        ]});
+        let metadata = model_catalog_metadata(&catalog, &requested);
+        let model = metadata.get("openai/gpt-4").unwrap();
+        assert_eq!(model.name.as_deref(), Some("GPT-4"));
+        assert_eq!(model.context_length, Some(8192));
+        assert_eq!(model.input_modalities, ["text", "image"]);
+        assert_eq!(model.output_modalities, ["text"]);
+        assert_eq!(
+            model.capabilities,
+            ["tools", "reasoning", "structuredOutputs"]
+        );
+        assert_eq!(metadata.len(), 1);
+    }
+
+    #[test]
+    fn codex_auto_review_metadata_is_read_from_the_shared_catalog() {
+        let requested = HashSet::from(["codex-auto-review".to_owned()]);
+        let catalog = json!({"data": [{
+            "id": "codex-auto-review",
+            "name": "Codex Auto Review",
+            "context_length": 272000
+        }]});
+        let metadata = model_catalog_metadata(&catalog, &requested);
+        let model = metadata.get("codex-auto-review").unwrap();
+        assert_eq!(model.name.as_deref(), Some("Codex Auto Review"));
+        assert_eq!(model.context_length, Some(272_000));
+        assert!(model.input_modalities.is_empty());
+    }
+
+    #[test]
+    fn matches_unqualified_ids_only_when_catalog_slug_is_unique() {
+        let catalog = json!({"data": [
+            {"id": "openai/gpt-6.2-sol", "name": "OpenAI: GPT-6.2 Sol"},
+            {"id": "first/shared", "name": "First: Shared"},
+            {"id": "second/shared", "name": "Second: Shared"}
+        ]});
+        let requested = HashSet::from([
+            "gpt-6.2-sol".to_owned(),
+            "shared".to_owned(),
+            "first/shared".to_owned(),
+            "other/gpt-6.2-sol".to_owned(),
+        ]);
+        let metadata = model_catalog_metadata(&catalog, &requested);
+        assert_eq!(
+            metadata["gpt-6.2-sol"].name.as_deref(),
+            Some("OpenAI: GPT-6.2 Sol")
+        );
+        assert_eq!(
+            metadata["first/shared"].name.as_deref(),
+            Some("First: Shared")
+        );
+        assert!(!metadata.contains_key("shared"));
+        assert!(!metadata.contains_key("other/gpt-6.2-sol"));
     }
 
     #[test]
