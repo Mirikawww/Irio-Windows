@@ -42,6 +42,18 @@ const attachmentNoticeKinds = ["limit", "duplicate", "readError"] as const;
 const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
 const conversationFadeDuration = 160;
 
+function welcomeText(language: Language, hour: number) {
+  if (hour < 5) return language === "zh" ? "夜深了" : "Hello";
+  if (language === "zh") {
+    if (hour < 9) return "早上好";
+    if (hour < 11) return "上午好";
+    if (hour < 13) return "中午好";
+    return hour < 18 ? "下午好" : "晚上好";
+  }
+  if (hour < 12) return "Good morning";
+  return hour < 18 ? "Good afternoon" : "Good evening";
+}
+
 function WelcomeGreeting({ language, name }: { language: Language; name: string | null }) {
   const [hour, setHour] = useState(() => new Date().getHours());
   useEffect(() => {
@@ -54,10 +66,7 @@ function WelcomeGreeting({ language, name }: { language: Language; name: string 
     };
   }, []);
 
-  const period = hour < 5 ? "night" : hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
-  const greeting = language === "zh"
-    ? { night: "夜深了", morning: "早上好", afternoon: "下午好", evening: "晚上好" }[period]
-    : { night: "Hello", morning: "Good morning", afternoon: "Good afternoon", evening: "Good evening" }[period];
+  const greeting = welcomeText(language, hour);
   const displayName = name?.trim();
   return (
     <h1 className="chat-welcome">
