@@ -547,7 +547,6 @@ function ProviderModelGroups({ provider, copy, onModelsFetched, onModelEnabledCh
   async function fetchModels() {
     if (!canQuery || fetching) return;
     setFetching(true);
-    setLastQuery(null);
     const noticeId = String(++refreshSequence.current);
     const query = pendingWrite.catch(() => {}).then(async () => {
       const groups = await invoke<KeyModels[]>("fetch_provider_models", { providerId, endpoint, protocol });
@@ -601,6 +600,7 @@ function ProviderModelGroups({ provider, copy, onModelsFetched, onModelEnabledCh
         </div>
       </header>
       <Alert closeLabel={copy.close} notices={currentQuery?.noticeId ? [{
+        kind: "modelRequestFailed",
         id: currentQuery.noticeId,
         message: failedKeys.length && apiKeys.length > 1
           ? `${copy.modelRequestFailed} (${failedKeys.join(", ")})`
@@ -1073,7 +1073,6 @@ function AddProviderDialog({ language, saving, onDismiss, onSave }: {
       setError({ id: crypto.randomUUID(), kind: "invalidUrl" });
       return;
     }
-    setError(null);
     const saved = await onSave({
       id: crypto.randomUUID(), name: name.trim(), protocol, endpoint: resolvedEndpoint,
       apiKeys, headers: normalizedHeaders, enabled: true,
@@ -1127,7 +1126,7 @@ function AddProviderDialog({ language, saving, onDismiss, onSave }: {
           <Button type="submit" className="provider-add-save" disabled={!complete || saving}>{copy.save}</Button>
         </div>
       </form>
-      <Alert topLayer closeLabel={copy.close} notices={error ? [{ id: error.id, message: copy[error.kind] }] : []}
+      <Alert topLayer closeLabel={copy.close} notices={error ? [{ ...error, message: copy[error.kind] }] : []}
         onDismiss={(id) => setError((current) => current?.id === id ? null : current)} />
       {managingKeys && (
         <ManageProviderKeysDialog copy={copy} initialKeys={apiKeys}

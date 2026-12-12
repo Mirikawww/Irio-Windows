@@ -4,7 +4,8 @@ import type { CSSProperties } from "react";
 import { Button } from "./Button";
 import "./Alert.css";
 
-type Notice = { id: string; message: string; variant?: "warning" };
+// A kind identifies the card, while each trigger gets a fresh dismissal id.
+type Notice = { kind: string; id: string; message: string; variant?: "warning" };
 type Props = {
   topLayer?: boolean;
   notices: Notice[];
@@ -35,12 +36,20 @@ export function Alert({ notices, closeLabel, onDismiss, topLayer = false }: Prop
 
   if (previousNotices !== notices) {
     setPreviousNotices(notices);
-    // Keep a copy of each revealed notice so dismissed cards can animate out.
-    setDisplayed((current) => current.map((card) => notices.find(({ id }) => id === card.id) ?? card));
+    setDisplayed((current) => {
+      const repeated: Notice[] = [];
+      const rest: Notice[] = [];
+      for (const card of current) {
+        const next = notices.find(({ kind }) => kind === card.kind);
+        if (next && next.id !== card.id) repeated.push(next);
+        else rest.push(next ?? card); // Retain dismissed cards through their exit animation.
+      }
+      return [...repeated, ...rest];
+    });
   }
 
   useLayoutEffect(() => {
-    const next = notices.find((notice) => !displayed.some(({ id }) => id === notice.id));
+    const next = notices.find((notice) => !displayed.some(({ kind }) => kind === notice.kind));
     if (!next) return;
 
     const timer = window.setTimeout(() => {
@@ -87,7 +96,7 @@ class AlertStack extends Component<StackProps, StackState> {
     const { hovered, focused } = this.state;
     const layoutChanged = displayed.length !== previousProps.displayed.length || displayed.some((notice, index) => {
       const before = previousProps.displayed[index];
-      return before?.id !== notice.id || before.message !== notice.message;
+      return before?.kind !== notice.kind || before.message !== notice.message;
     });
     const expandedChanged = (hovered || focused) !== (previousState.hovered || previousState.focused);
     if (!layoutChanged && !expandedChanged) return null;
@@ -146,7 +155,7 @@ class AlertStack extends Component<StackProps, StackState> {
         onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) this.setState({ focused: false }); }}>
         <div ref={this.cards} className="snackbar-stack-cards">
           {displayed.map((notice, index) => (
-            <div key={notice.id} className="snackbar-slot" data-behind={index > 0 || undefined}
+            <div key={notice.kind} className="snackbar-slot" data-behind={index > 0 || undefined}
               data-hidden-in-stack={index > 2 || undefined}
               style={{
                 "--snackbar-depth": Math.min(index, 2),
@@ -173,6 +182,20 @@ function AlertCard({ notice, closing, counting, covered, closeLabel, onDismiss, 
   const { id, message, variant } = notice;
   const Icon = variant === "warning" ? TriangleAlert : CircleAlert;
   const remaining = useRef(displayDuration);
+  const card = useRef<HTMLDivElement>(null);
+  const previousId = useRef(id);
+
+  useLayoutEffect(() => {
+    if (previousId.current === id) return;
+    previousId.current = id;
+    const element = card.current;
+    if (!element?.closest('[data-motion="full"]')) return;
+    const shake = element.animate(
+      [0, -5, 4, -3, 2, 0].map((x) => ({ translate: x + "px 0" })),
+      { duration: 280, easing: "ease-out" },
+    );
+    return () => shake.cancel();
+  }, [id]);
 
   useEffect(() => {
     if (!closing) return;
@@ -182,7 +205,7 @@ function AlertCard({ notice, closing, counting, covered, closeLabel, onDismiss, 
 
   useLayoutEffect(() => {
     remaining.current = displayDuration;
-  }, [message]);
+  }, [id, message]);
 
   useLayoutEffect(() => {
     if (closing || !counting) return;
@@ -195,7 +218,7 @@ function AlertCard({ notice, closing, counting, covered, closeLabel, onDismiss, 
   }, [closing, counting, id, message, onDismiss]);
 
   return (
-    <div className="snackbar-card" data-variant={variant} data-closing={closing || undefined} inert={closing || covered}>
+    <div ref={card} className="snackbar-card" data-variant={variant} data-closing={closing || undefined} inert={closing || covered}>
       <Icon size={18} className="snackbar-icon" aria-hidden="true" />
       <span className="snackbar-message" aria-hidden="true">{message}</span>
       <Button variant="icon" className="snackbar-close" aria-label={closeLabel} onClick={() => onDismiss(id)}>

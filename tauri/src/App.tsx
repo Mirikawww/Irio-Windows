@@ -220,9 +220,9 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
         const attachments = [...current.attachments, ...added];
         const feedback = { limit: attachments.length >= maxChatAttachments, duplicate, readError };
         const newNotices: AttachmentNotice[] = attachmentNoticeKinds
-          .filter((kind) => feedback[kind] && !current.notices.some((notice) => notice.kind === kind))
+          .filter((kind) => feedback[kind])
           .map((kind) => ({ id: `${batchId}-${kind}`, kind }));
-        const notices = [...current.notices, ...newNotices];
+        const notices = [...current.notices.filter(({ kind }) => !feedback[kind]), ...newNotices];
         return {
           attachments,
           notices: overflow ? notices.map((notice) => notice.kind === "limit" ? { ...notice, overflow: true } : notice) : notices,
@@ -649,7 +649,7 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
         />
       )}
       <Alert notices={notices.map(({ id, kind, overflow }) => ({
-        id,
+        id, kind,
         message: attachmentFeedbackMessage(language, overflow ? "overflow" : kind),
         variant: kind === "limit" || kind === "duplicate" ? "warning" : undefined,
       }))}
