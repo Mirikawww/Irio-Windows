@@ -74,6 +74,7 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
   const messageList = useRef<HTMLDivElement>(null);
   const draftEditor = useRef<MDXEditorMethods>(null);
   const composerForm = useRef<HTMLFormElement>(null);
+  const newChatStartTop = useRef<number | null>(null);
   const sendOrigin = useRef<ReturnType<typeof captureDraft> | null>(null);
   const settingsTrigger = useRef<HTMLButtonElement>(null);
   const [avatar, setAvatar] = useState<string | null>(null);
@@ -179,6 +180,8 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
   useLayoutEffect(() => {
     const source = sendOrigin.current;
     sendOrigin.current = null;
+    const startTop = newChatStartTop.current;
+    newChatStartTop.current = null;
     const composer = composerForm.current;
     const list = messageList.current;
     if (!composer || !list || settingsOpen) return;
@@ -186,6 +189,15 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
     list.style.setProperty("--composer-height", composer.offsetHeight + "px");
     list.scrollTop = list.scrollHeight;
     if (source) return flyMessage(source, composer, list);
+    if (startTop === null) return;
+
+    const offset = startTop - composer.getBoundingClientRect().top;
+    if (Math.abs(offset) < 1) return;
+    const motion = composer.animate([
+      { translate: "0 " + offset + "px" },
+      { translate: "0 0" },
+    ], { duration: 420, easing: "cubic-bezier(0.22, 0.78, 0.18, 1)" });
+    return () => motion.cancel();
   }, [messages, settingsOpen]);
 
   useEffect(() => {
@@ -226,6 +238,9 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
       drafts.current.set(conversation.id, { text: draftEditor.current?.getMarkdown() ?? draft, attachments });
     }
     const saved = drafts.current.get(next.id);
+    if (!reducedMotion && !next.messages.length && composerForm.current) {
+      newChatStartTop.current = composerForm.current.getBoundingClientRect().top;
+    }
     if (emptyConversation || !next.messages.length) {
       playListMotion.current = captureConversationList(conversationList.current);
     }
