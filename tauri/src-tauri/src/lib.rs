@@ -1,5 +1,7 @@
 mod app_tray;
 mod provider_settings;
+#[cfg(windows)]
+mod window_preview;
 
 use std::path::PathBuf;
 
@@ -374,6 +376,7 @@ pub fn run() {
                 let window = _app
                     .get_webview_window("main")
                     .ok_or("main webview window is missing")?;
+                window_preview::watch(&window);
 
                 window.with_webview(|webview| {
                     // Tauri provides the controller on the WebView2 UI thread.

@@ -1996,6 +1996,7 @@ dependencies = [
  "tauri-plugin-clipboard-manager",
  "tauri-plugin-opener",
  "tauri-plugin-window-state",
+ "tokio",
  "webview2-com",
  "windows",
 ]
