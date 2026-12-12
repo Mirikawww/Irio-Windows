@@ -159,6 +159,29 @@ body {
   inset-block-start: 0;
   inset-inline-end: 0;
   box-sizing: border-box;
+  max-block-size: 100%;
+}
+
+/* Let wheel input over clipped row contents reach the sidebar scrollport. */
+:is(.sidebar-background, .provider-sidebar) .settings-entry,
+:is(.sidebar-background, .provider-sidebar) .settings-entry * {
+  overscroll-behavior: auto;
+}
+
+.sidebar-background > nav.settings-navigation,
+.conversation-list,
+.provider-sidebar-list {
+  min-block-size: 0;
+  min-inline-size: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+@media (forced-colors: none) {
+  :is(.sidebar-background > nav.settings-navigation, .conversation-list, .provider-sidebar-list) {
+    scrollbar-color: color-mix(in srgb, CanvasText 35%, transparent) transparent;
+  }
 }
 
 main {
@@ -489,7 +512,6 @@ main {
   grid-template-columns: minmax(0, 1fr);
   gap: 3px;
   overflow-anchor: none;
-  overflow-y: auto;
 }
 
 .conversation-list > .conversation-exit {
@@ -511,7 +533,8 @@ main {
 }
 
 .conversation-list > .settings-entry > span {
-  overflow: hidden;
+  min-inline-size: 0;
+  overflow: clip;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -613,7 +636,7 @@ main {
   grid-row: 2 / 3;
   inset-inline-start: 100%;
   inset-block: 0;
-  width: 12px;
+  width: min(12px, 2 * var(--navigation-inline-inset));
   transform: translateX(-50%);
   cursor: col-resize;
   touch-action: none;
