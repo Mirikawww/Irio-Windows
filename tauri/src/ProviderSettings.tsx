@@ -5,7 +5,7 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { ModelIcon, modelMappings } from "@lobehub/icons";
-import { Braces, Check, Copy, EllipsisVertical, Eye, EyeOff, List, Plus, RefreshCw, Trash2, X } from "lucide-react";
+import { Braces, Check, ChevronDown, Copy, EllipsisVertical, Eye, EyeOff, List, Plus, RefreshCw, Trash2, X } from "lucide-react";
 import { Alert, Button, LoadingBar, SettingsCard, SettingsDropdown, SettingsEntry, SettingsRow, Switch } from "./components";
 import type { Language } from "./appearance";
 import "./ProviderSettings.css";
@@ -501,6 +501,32 @@ function ModelRow({ modelId, metadata, copy, disabled, onToggle }: {
   );
 }
 
+function ModelKeyGroup({ name, index, renderModels }: {
+  name: string;
+  index: number;
+  renderModels: (index: number) => React.ReactNode;
+}) {
+  const [expanded, setExpanded] = useState(index === 0);
+  const [hasOpened, setHasOpened] = useState(index === 0);
+  return (
+    <section className="provider-model-key-group">
+      <h3>
+        <button type="button" className="provider-model-key-heading" aria-expanded={expanded}
+          onClick={() => {
+            setHasOpened(true);
+            setExpanded((open) => !open);
+          }}>
+          <span>{name}</span>
+          <ChevronDown size={16} aria-hidden="true" />
+        </button>
+      </h3>
+      <div className="provider-model-key-panel" inert={!expanded}>
+        <div>{hasOpened && renderModels(index)}</div>
+      </div>
+    </section>
+  );
+}
+
 function ProviderModelGroups({ provider, copy, onModelsFetched, onModelEnabledChange }: {
   provider: Provider;
   copy: (typeof copyByLanguage)[Language];
@@ -585,11 +611,10 @@ function ProviderModelGroups({ provider, copy, onModelsFetched, onModelEnabledCh
         <p className="personal-hint">{copy.noKeys}</p>
       ) : (
         <div className="provider-model-key-groups">
-          {apiKeys.map(({ name }, index) => (
-            <section className="provider-model-key-group" key={index}>
-              {apiKeys.length > 1 && <h3>{name || copy.defaultKey}</h3>}
-              {renderModels(index)}
-            </section>
+          {apiKeys.length === 1 ? (
+            <section className="provider-model-key-group">{renderModels(0)}</section>
+          ) : apiKeys.map(({ name }, index) => (
+            <ModelKeyGroup key={index + ":" + name} name={name || copy.defaultKey} index={index} renderModels={renderModels} />
           ))}
         </div>
       )}
