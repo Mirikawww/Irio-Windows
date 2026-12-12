@@ -8,6 +8,20 @@
   pointer-events: none;
 }
 
+.snackbar-layer[popover] {
+  inset-block-end: auto;
+  inline-size: auto;
+  block-size: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  overflow: visible;
+}
+
+.snackbar-layer[popover]:not(:popover-open) { display: none; }
+
 .snackbar-stack {
   --snackbar-peek: 6px;
   inline-size: min(100%, 440px);

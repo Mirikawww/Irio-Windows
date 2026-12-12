@@ -6,6 +6,7 @@ import "./Alert.css";
 
 type Notice = { id: string; message: string; variant?: "warning" };
 type Props = {
+  topLayer?: boolean;
   notices: Notice[];
   closeLabel: string;
   onDismiss: (id: string) => void;
@@ -15,10 +16,22 @@ const exitDuration = 160;
 const revealInterval = 220;
 const displayDuration = 5000;
 
-export function Alert({ notices, closeLabel, onDismiss }: Props) {
+export function Alert({ notices, closeLabel, onDismiss, topLayer = false }: Props) {
+  const layer = useRef<HTMLDivElement>(null);
   const [previousNotices, setPreviousNotices] = useState(notices);
   const [displayed, setDisplayed] = useState<Notice[]>([]);
   const nextRevealAt = useRef(0);
+  const visible = displayed.length > 0;
+
+  // Keep modal alerts interactive while positioning them relative to the viewport.
+  useLayoutEffect(() => {
+    const element = layer.current;
+    if (!topLayer || !visible || !element) return;
+    element.showPopover();
+    return () => {
+      if (element.matches(":popover-open")) element.hidePopover();
+    };
+  }, [topLayer, visible]);
 
   if (previousNotices !== notices) {
     setPreviousNotices(notices);
@@ -42,7 +55,8 @@ export function Alert({ notices, closeLabel, onDismiss }: Props) {
   }, []);
 
   return (
-    <div className="snackbar-layer" style={{ "--snackbar-exit-duration": `${exitDuration}ms` } as CSSProperties}>
+    <div ref={layer} popover={topLayer ? "manual" : undefined} className="snackbar-layer"
+      style={{ "--snackbar-exit-duration": `${exitDuration}ms` } as CSSProperties}>
       <div className="snackbar-announcement" aria-live="polite" aria-relevant="additions text">
         {displayed.filter((card) => notices.some(({ id }) => id === card.id))
           .map(({ id, message }) => <div key={id}>{message}</div>)}
