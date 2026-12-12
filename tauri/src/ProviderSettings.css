@@ -219,7 +219,7 @@
   cursor: pointer;
 }
 .provider-model-key-heading:hover { background: color-mix(in srgb, CanvasText 6%, transparent); }
-.provider-model-key-heading:focus-visible { outline: 2px solid Highlight; outline-offset: -2px; }
+.provider-model-key-heading:focus-visible { outline: 2px solid var(--focus-ring-color); outline-offset: -2px; }
 .provider-model-key-heading > svg { flex: none; }
 .provider-model-key-heading[aria-expanded="false"] > svg { transform: rotate(-90deg); }
 :where([data-motion="full"]) .provider-model-key-heading > svg { transition: transform 160ms ease-out; }
@@ -336,7 +336,7 @@
   font-size: 13px;
 }
 .provider-fields .provider-input { min-block-size: 34px; }
-.provider-input:focus-visible { outline: 2px solid CanvasText; outline-offset: 2px; }
+.provider-input:focus-visible { outline: 2px solid var(--focus-ring-color); outline-offset: 2px; }
 .provider-header input { inline-size: 100%; }
 .provider-key-field { position: relative; }
 .provider-key-field .provider-input { inline-size: 100%; max-inline-size: none; padding-inline-end: 32px; }
@@ -358,7 +358,7 @@
 }
 .provider-key-field:focus-within .provider-key-reveal { visibility: visible; }
 .provider-key-reveal:hover:not(:disabled) { background: color-mix(in srgb, CanvasText 9%, Canvas); }
-.provider-key-reveal:focus-visible { outline: 2px solid CanvasText; outline-offset: -2px; }
+.provider-key-reveal:focus-visible { outline: 2px solid var(--focus-ring-color); outline-offset: -2px; }
 .provider-keys-dialog .provider-add-heading { margin-block-end: 0; }
 .provider-keys-dialog > .provider-keys-status { margin-block: 0 20px; }
 .provider-keys-list { display: grid; gap: 12px; }
@@ -440,7 +440,7 @@
   cursor: pointer;
 }
 .provider-delete-item:hover { background: color-mix(in srgb, CanvasText 9%, transparent); }
-.provider-delete-item:focus-visible { outline: 2px solid Highlight; outline-offset: -2px; }
+.provider-delete-item:focus-visible { outline: 2px solid var(--focus-ring-color); outline-offset: -2px; }
 .provider-delete-item > svg { flex: none; }
 /* The provider sidebar narrows this form even at the default window size. */
 @container personal-settings (245px < width <= 310px) {

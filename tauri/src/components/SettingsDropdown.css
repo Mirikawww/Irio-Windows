@@ -121,7 +121,7 @@
 
 .settings-dropdown-menu:popover-open button:focus-visible,
 .settings-dropdown-menu button[data-exit-focus] {
-  outline: 1px solid var(--personal-control-border);
+  outline: 1px solid var(--focus-ring-color);
   outline-offset: -1px;
 }
 
@@ -132,6 +132,6 @@
 }
 
 .settings-dropdown-trigger:focus-visible {
-  outline: 2px solid CanvasText;
+  outline: 2px solid var(--focus-ring-color);
   outline-offset: 2px;
 }

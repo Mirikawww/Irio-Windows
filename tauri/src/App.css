@@ -93,7 +93,7 @@ body {
 }
 
 .window-controls button:focus-visible {
-  outline: 2px solid Highlight;
+  outline: 2px solid var(--focus-ring-color);
   outline-offset: -2px;
 }
 
@@ -503,7 +503,7 @@ main {
 }
 
 .personal-text-actions:has(input:focus-visible) {
-  outline: 2px solid CanvasText;
+  outline: 2px solid var(--focus-ring-color);
   outline-offset: 2px;
 }
 
@@ -552,7 +552,7 @@ main {
 }
 
 .sidebar-resizer:focus-visible {
-  outline: 2px solid Highlight;
+  outline: 2px solid var(--focus-ring-color);
   outline-offset: -2px;
 }
 
