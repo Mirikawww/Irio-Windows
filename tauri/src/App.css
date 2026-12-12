@@ -403,8 +403,38 @@ main {
 }
 
 .home-composer[data-empty-conversation="true"] {
+  position: relative;
   align-self: center;
   margin-block-end: 0;
+}
+
+.chat-welcome {
+  position: absolute;
+  inset-inline: calc(-1 * var(--composer-border-width));
+  inset-block-end: calc(100% + var(--composer-border-width) + 16px);
+  margin: 0;
+  overflow: clip;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: clamp(22px, 2.4vw, 28px);
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  color: color-mix(in srgb, CanvasText 78%, Canvas);
+}
+
+.chat-welcome bdi {
+  color: CanvasText;
+  font-weight: 600;
+}
+
+:where([data-motion="full"]) .chat-welcome {
+  animation: welcome-appear 240ms ease-out 130ms both;
+}
+
+@keyframes welcome-appear {
+  from { opacity: 0; translate: 0 5px; }
+  to { opacity: 1; translate: 0 0; }
 }
 
 .composer-editor {

@@ -42,6 +42,55 @@ const attachmentNoticeKinds = ["limit", "duplicate", "readError"] as const;
 const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
 const conversationFadeDuration = 160;
 
+function WelcomeGreeting({ language, name }: { language: Language; name: string | null }) {
+  const [hour, setHour] = useState(() => new Date().getHours());
+  useEffect(() => {
+    const update = () => setHour(new Date().getHours());
+    const timer = window.setInterval(update, 60_000);
+    window.addEventListener("focus", update);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", update);
+    };
+  }, []);
+
+  const period = hour < 5 ? "night" : hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
+  const greeting = language === "zh"
+    ? { night: "夜深了", morning: "早上好", afternoon: "下午好", evening: "晚上好" }[period]
+    : { night: "Hello", morning: "Good morning", afternoon: "Good afternoon", evening: "Good evening" }[period];
+  const displayName = name?.trim();
+  return (
+    <h1 className="chat-welcome">
+      {greeting}{displayName && <>{language === "zh" ? "，" : ", "}<bdi>{displayName}</bdi></>}
+    </h1>
+  );
+}
+
+function fadeWelcome(composer: HTMLElement, signal: AbortSignal) {
+  const greeting = composer.querySelector<HTMLElement>(".chat-welcome");
+  if (!greeting) return;
+  const opacity = Number(getComputedStyle(greeting).opacity);
+  if (!opacity) return;
+
+  // Keep the greeting at its current screen position as the composer moves down.
+  const bounds = greeting.getBoundingClientRect();
+  const copy = greeting.cloneNode(true) as HTMLElement;
+  copy.setAttribute("aria-hidden", "true");
+  Object.assign(copy.style, {
+    position: "fixed", inset: "auto", left: bounds.left + "px", top: bounds.top + "px",
+    width: bounds.width + "px", animation: "none", pointerEvents: "none",
+  });
+  composer.before(copy);
+  const fade = copy.animate([{ opacity }, { opacity: 0 }], { duration: 180, easing: "ease-out", fill: "forwards" });
+  const remove = () => {
+    signal.removeEventListener("abort", remove);
+    copy.remove();
+    fade.cancel();
+  };
+  fade.onfinish = remove;
+  signal.addEventListener("abort", remove, { once: true });
+}
+
 function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
   const [collapsed, setCollapsed] = useState(false);
   const [settingsPage, setSettingsPage] = useState<SettingsPage | null>(null);
@@ -314,6 +363,7 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
     if (!text && !attachments.length) return;
     if (!reducedMotion && composerForm.current && messageList.current) {
       sendOrigin.current = captureDraft(composerForm.current, messageList.current);
+      if (emptyConversation && sendLifetime.current) fadeWelcome(composerForm.current, sendLifetime.current.signal);
     }
     const message: Message = { role: "user", text, attachments, sentAt: Date.now() };
     const updated = appendMessage(conversation, message);
@@ -758,6 +808,7 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
                 if (!event.repeat) event.currentTarget.requestSubmit();
               }}
             >
+              {emptyConversation && <WelcomeGreeting language={language} name={profileName} />}
               {attachments.length > 0 && (
                 <DraftAttachments attachments={attachments} language={language} checking={checkingAttachments}
                   onRemove={(id) => {
