@@ -473,14 +473,30 @@ main {
 }
 
 .conversation-list {
+  position: relative;
   margin-block-start: 12px;
   display: grid;
   align-content: start;
   grid-auto-rows: max-content;
   grid-template-columns: minmax(0, 1fr);
   gap: 3px;
+  overflow-anchor: none;
   overflow-y: auto;
 }
+
+.conversation-list > .conversation-exit {
+  position: absolute;
+  inset-inline-start: 0;
+  box-sizing: border-box;
+  pointer-events: none;
+  background: color-mix(in srgb, CanvasText 14%, transparent);
+}
+
+:where([data-motion="full"]) .conversation-list > button {
+  transition: background-color 160ms ease-out;
+}
+
+.conversation-list > [aria-current="page"] { z-index: 1; }
 
 .conversation-list > .settings-entry {
   grid-template-columns: minmax(0, 1fr);

@@ -7,6 +7,7 @@ import { getVersion } from "@tauri-apps/api/app";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { version as packageVersion } from "../package.json";
 import { captureDraft, flyMessage } from "./messageSendMotion";
+import { captureConversationList } from "./conversationListMotion";
 import { ChatMessage } from "./ChatMessage";
 import { appendMessage, loadConversations, newConversation, saveConversation } from "./conversations";
 import type { Conversation } from "./conversations";
@@ -67,6 +68,7 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
   const [storageError, setStorageError] = useState<"load" | "save" | null>(null);
   const drafts = useRef(new Map<string, { text: string; attachments: ChatAttachment[] }>());
   const conversationList = useRef<HTMLElement>(null);
+  const playListMotion = useRef<ReturnType<typeof captureConversationList>>(undefined);
   const { messages } = conversation;
   const emptyConversation = messages.length === 0;
   const messageList = useRef<HTMLDivElement>(null);
@@ -200,6 +202,8 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
 
   useLayoutEffect(() => {
     conversationList.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" });
+    playListMotion.current?.();
+    playListMotion.current = undefined;
   }, [conversation, collapsed, settingsOpen]);
 
   function startConversation() {
@@ -215,6 +219,9 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
       drafts.current.set(conversation.id, { text: draftEditor.current?.getMarkdown() ?? draft, attachments });
     }
     const saved = drafts.current.get(next.id);
+    if (emptyConversation || !next.messages.length) {
+      playListMotion.current = captureConversationList(conversationList.current);
+    }
     drafts.current.delete(next.id);
     attachmentCheckInProgress.current = null;
     sendOrigin.current = null;
@@ -238,6 +245,9 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
     }
     const message: Message = { role: "user", text, attachments, sentAt: Date.now() };
     const updated = appendMessage(conversation, message);
+    if (emptyConversation || history[0]?.id !== conversation.id) {
+      playListMotion.current = captureConversationList(conversationList.current);
+    }
     setConversation(updated);
     setHistory((current) => [updated, ...current.filter((chat) => chat.id !== updated.id)]);
     void saveConversation(updated).catch(() => setStorageError("save"));
