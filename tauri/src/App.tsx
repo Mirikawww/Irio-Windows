@@ -72,6 +72,8 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
   const { messages } = conversation;
   const emptyConversation = messages.length === 0;
   const messageList = useRef<HTMLDivElement>(null);
+  const exitingList = useRef<HTMLDivElement>(null);
+  const [exitingChat, setExitingChat] = useState<Conversation | null>(null);
   const draftEditor = useRef<MDXEditorMethods>(null);
   const composerForm = useRef<HTMLFormElement>(null);
   const newChatStartTop = useRef<number | null>(null);
@@ -175,7 +177,25 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
     });
     observer.observe(composer);
     return () => observer.disconnect();
-  }, [settingsOpen]);
+  }, [conversation.id, settingsOpen]);
+
+  useLayoutEffect(() => {
+    if (!exitingChat) return;
+    const list = exitingList.current;
+    if (!list || reducedMotion) {
+      setExitingChat(null);
+      return;
+    }
+
+    const fade = list.animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: 160, easing: "ease-out", fill: "forwards",
+    });
+    fade.onfinish = () => setExitingChat(null);
+    return () => {
+      fade.onfinish = null;
+      fade.cancel();
+    };
+  }, [exitingChat, reducedMotion, settingsOpen]);
 
   useLayoutEffect(() => {
     const source = sendOrigin.current;
@@ -249,6 +269,7 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
     sendOrigin.current = null;
     flushSync(() => {
       setCheckingAttachments(false);
+      setExitingChat(!reducedMotion && !settingsOpen && !next.messages.length ? conversation : null);
       setConversation(next);
       setDraft(saved?.text ?? "");
       setAttachmentDraft({ attachments: saved?.attachments ?? [], notices: [] });
@@ -267,6 +288,7 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
     }
     const message: Message = { role: "user", text, attachments, sentAt: Date.now() };
     const updated = appendMessage(conversation, message);
+    setExitingChat(null);
     if (emptyConversation || history[0]?.id !== conversation.id) {
       playListMotion.current = captureConversationList(conversationList.current);
     }
@@ -683,11 +705,17 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
           </section>
         ) : (
           <>
-            <div key={conversation.id} className="home-messages" ref={messageList} role="log" aria-label={copy.messages}>
-              {messages.map((message, index) => (
-                <ChatMessage key={index} {...message} language={language} />
-              ))}
-            </div>
+            {(exitingChat ? [exitingChat, conversation] : [conversation]).map((chat) => {
+              const leaving = chat === exitingChat;
+              return (
+                <div key={chat.id} className="home-messages" ref={leaving ? exitingList : messageList}
+                  inert={leaving} aria-hidden={leaving || undefined} role={leaving ? undefined : "log"} aria-label={copy.messages}>
+                  {chat.messages.map((message, index) => (
+                    <ChatMessage key={index} {...message} language={language} />
+                  ))}
+                </div>
+              );
+            })}
             <form
               ref={composerForm}
               className="home-composer"

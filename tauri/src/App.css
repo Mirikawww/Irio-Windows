@@ -231,6 +231,11 @@ main {
   overflow-y: auto;
 }
 
+.home-messages[inert] {
+  overflow: hidden;
+  pointer-events: none;
+}
+
 .message-markdown {
   box-sizing: border-box;
   flex: none;
