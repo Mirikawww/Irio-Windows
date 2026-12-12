@@ -68,11 +68,14 @@ svg.lucide {
 }
 
 .switch-track {
+  --switch-width: 38px;
+  --switch-height: 22px;
+  --switch-travel: calc(var(--switch-width) - var(--switch-height));
   display: flex;
   align-items: center;
   flex: none;
-  inline-size: 38px;
-  block-size: 22px;
+  inline-size: var(--switch-width);
+  block-size: var(--switch-height);
   padding-inline: 3px;
   box-sizing: border-box;
   border-radius: 999px;
@@ -92,11 +95,11 @@ svg.lucide {
 }
 
 .switch-button[aria-checked="true"] > .switch-track::before {
-  transform: translateX(16px);
+  transform: translateX(var(--switch-travel));
 }
 
 .switch-button[aria-checked="true"]:dir(rtl) > .switch-track::before {
-  transform: translateX(-16px);
+  transform: translateX(calc(-1 * var(--switch-travel)));
 }
 
 :where([data-motion="full"]) .switch-track {
