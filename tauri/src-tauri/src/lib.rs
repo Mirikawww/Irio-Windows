@@ -378,6 +378,15 @@ pub fn run() {
                     .ok_or("main webview window is missing")?;
                 window_preview::watch(&window);
 
+                // Keep startup failures visible even if the frontend never mounts.
+                let startup_window = window.clone();
+                tauri::async_runtime::spawn(async move {
+                    tokio::time::sleep(std::time::Duration::from_secs(8)).await;
+                    if matches!(startup_window.is_visible(), Ok(false)) {
+                        let _ = startup_window.show();
+                    }
+                });
+
                 // Older saved sizes may predate the configured minimum or use a different DPI.
                 if let Some(config) = _app.config().app.windows.iter().find(|w| w.label == window.label()) {
                     if !window.is_maximized()? && !window.is_minimized()? {

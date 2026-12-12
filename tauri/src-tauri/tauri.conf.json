@@ -13,6 +13,8 @@
     "windows": [
       {
         "title": "Irio Windows",
+        "visible": false,
+        "backgroundColor": "#080808",
         "width": 800,
         "height": 600,
         "minWidth": 800,

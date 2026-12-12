@@ -184,14 +184,25 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
     return () => query.removeEventListener("change", update);
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.style.colorScheme = dark ? "dark" : "light";
     document.documentElement.classList.toggle("dark-theme", dark);
   }, [dark]);
 
+  const startupComplete = useRef(false);
   useEffect(() => {
-    const nativeTheme = theme === "system" ? null : theme;
-    if (isTauri()) void getCurrentWindow().setTheme(nativeTheme).catch(console.error);
+    if (!isTauri()) return;
+    const main = getCurrentWindow();
+    let active = true;
+    // Hidden WebViews can suspend animation frames. Reveal after the themed DOM commits.
+    void main.setTheme(theme === "system" ? null : theme).catch(console.error).then(async () => {
+      if (!active || startupComplete.current) return;
+      const visible = await main.isVisible();
+      if (!active) return;
+      if (!visible) await main.show();
+      startupComplete.current = true;
+    }).catch(console.error);
+    return () => { active = false; };
   }, [theme]);
 
   useEffect(() => {
