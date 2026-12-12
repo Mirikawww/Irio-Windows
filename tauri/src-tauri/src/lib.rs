@@ -436,7 +436,8 @@ pub fn run() {
             save_profile_avatar,
             remove_profile_avatar,
             provider_settings::load_provider_settings,
-            provider_settings::save_provider_settings
+            provider_settings::save_provider_settings,
+            provider_settings::fetch_provider_models
         ])
         .run(tauri::generate_context!())
         .expect("failed to start Irio Windows");
