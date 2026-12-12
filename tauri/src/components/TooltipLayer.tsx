@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import "./TooltipLayer.css";
 
 const triggerSelector = "[data-tooltip]";
-const hoverDelay = 450;
+const hoverDelay = 500;
 const leaveDelay = 150;
 const inset = 8;
 const gap = 6;
@@ -84,16 +84,17 @@ export function TooltipLayer() {
       position();
     });
 
-    function open() {
+    function open(instant = false) {
       if (!trigger?.isConnected || !trigger.dataset.tooltip || trigger.getClientRects().length === 0) {
         dismiss();
         return;
       }
 
+      const parent = trigger.closest("dialog[open]") ?? host;
+      bubble.toggleAttribute("data-instant", instant);
       updateTooltip(bubble, trigger);
-      const dialog = trigger.closest("dialog[open]");
-      (dialog ?? host).append(bubble);
-      bubble.showPopover();
+      if (bubble.parentElement !== parent) parent.append(bubble);
+      if (!visible || !bubble.matches(":popover-open")) bubble.showPopover();
       visible = true;
       position();
       if (visible) {
@@ -113,6 +114,15 @@ export function TooltipLayer() {
         return;
       }
 
+      // Keep the open popover through short gaps between adjacent controls.
+      if (visible) {
+        window.clearTimeout(closeTimer);
+        observer.disconnect();
+        textObserver.disconnect();
+        trigger = next;
+        open(true);
+        return;
+      }
       dismiss();
       trigger = next;
       if (delay === 0) open();
@@ -121,7 +131,7 @@ export function TooltipLayer() {
 
     function onPointerOver(event: PointerEvent) {
       if (event.pointerType === "touch" || event.buttons !== 0) return;
-      if (event.target === bubble) {
+      if (event.target instanceof Node && bubble.contains(event.target)) {
         window.clearTimeout(closeTimer);
         return;
       }
@@ -130,8 +140,9 @@ export function TooltipLayer() {
     }
 
     function onPointerOut(event: PointerEvent) {
-      if (event.target !== bubble && findTrigger(event.target) !== trigger) return;
-      if (!trigger || findTrigger(event.relatedTarget) === trigger || event.relatedTarget === bubble) return;
+      if (!(event.target instanceof Node && bubble.contains(event.target)) && findTrigger(event.target) !== trigger) return;
+      if (!trigger || findTrigger(event.relatedTarget) === trigger) return;
+      if (event.relatedTarget instanceof Node && bubble.contains(event.relatedTarget)) return;
       if (trigger === document.activeElement && trigger.matches(":focus-visible")) return;
       if (!visible) dismiss();
       else closeTimer = window.setTimeout(dismiss, leaveDelay);

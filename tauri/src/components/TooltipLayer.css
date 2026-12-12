@@ -49,7 +49,7 @@
   white-space: nowrap;
 }
 
-:where([data-motion="full"]) .tooltip-bubble:popover-open {
+:where([data-motion="full"]) .tooltip-bubble:popover-open:not([data-instant]) {
   animation: tooltip-appear 120ms ease-out;
 }
 
