@@ -40,6 +40,7 @@ type SettingsPage = (typeof settingsEntries)[number]["id"];
 type AttachmentNotice = { id: string; kind: Exclude<keyof AttachmentFeedback, "overflow">; overflow?: boolean };
 const attachmentNoticeKinds = ["limit", "duplicate", "readError"] as const;
 const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
+const conversationFadeDuration = 160;
 
 function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
   const [collapsed, setCollapsed] = useState(false);
@@ -76,7 +77,8 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
   const [exitingChat, setExitingChat] = useState<Conversation | null>(null);
   const draftEditor = useRef<MDXEditorMethods>(null);
   const composerForm = useRef<HTMLFormElement>(null);
-  const newChatStartTop = useRef<number | null>(null);
+  const chatTransition = useRef<{ top: number; opacity: number } | null>(null);
+  const exitOpacity = useRef(1);
   const sendOrigin = useRef<ReturnType<typeof captureDraft> | null>(null);
   const sendLifetime = useRef<AbortController | null>(null);
   const settingsTrigger = useRef<HTMLButtonElement>(null);
@@ -188,8 +190,8 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
       return;
     }
 
-    const fade = list.animate([{ opacity: 1 }, { opacity: 0 }], {
-      duration: 160, easing: "ease-out", fill: "forwards",
+    const fade = list.animate([{ opacity: exitOpacity.current }, { opacity: 0 }], {
+      duration: conversationFadeDuration, easing: "ease-out", fill: "forwards",
     });
     fade.onfinish = () => setExitingChat(null);
     return () => {
@@ -211,8 +213,8 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
   useLayoutEffect(() => {
     const source = sendOrigin.current;
     sendOrigin.current = null;
-    const startTop = newChatStartTop.current;
-    newChatStartTop.current = null;
+    const transition = chatTransition.current;
+    chatTransition.current = null;
     const composer = composerForm.current;
     const list = messageList.current;
     if (!composer || !list || settingsOpen) return;
@@ -223,15 +225,20 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
       flyMessage(source, composer, list, sendLifetime.current.signal);
       return;
     }
-    if (startTop === null) return;
+    if (!transition) return;
 
-    const offset = startTop - composer.getBoundingClientRect().top;
-    if (Math.abs(offset) < 1) return;
-    const motion = composer.animate([
+    const fade = messages.length ? list.animate([{ opacity: transition.opacity }, { opacity: 1 }], {
+      duration: conversationFadeDuration, easing: "ease-out",
+    }) : null;
+    const offset = transition.top - composer.getBoundingClientRect().top;
+    const motion = Math.abs(offset) < 1 ? null : composer.animate([
       { translate: "0 " + offset + "px" },
       { translate: "0 0" },
     ], { duration: 420, easing: "cubic-bezier(0.22, 0.78, 0.18, 1)" });
-    return () => motion.cancel();
+    return () => {
+      motion?.cancel();
+      fade?.cancel();
+    };
   }, [messages, settingsOpen]);
 
   useEffect(() => {
@@ -272,8 +279,16 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
       drafts.current.set(conversation.id, { text: draftEditor.current?.getMarkdown() ?? draft, attachments });
     }
     const saved = drafts.current.get(next.id);
-    if (!reducedMotion && !next.messages.length && composerForm.current) {
-      newChatStartTop.current = composerForm.current.getBoundingClientRect().top;
+    const switchingEmptyState = emptyConversation !== (next.messages.length === 0);
+    if (!reducedMotion && switchingEmptyState && composerForm.current) {
+      const returning = next.id === exitingChat?.id ? exitingList.current : null;
+      chatTransition.current = {
+        top: composerForm.current.getBoundingClientRect().top,
+        opacity: returning ? Number(getComputedStyle(returning).opacity) : 0,
+      };
+      if (!emptyConversation && messageList.current) {
+        exitOpacity.current = Number(getComputedStyle(messageList.current).opacity);
+      }
     }
     if (emptyConversation || !next.messages.length) {
       playListMotion.current = captureConversationList(conversationList.current);
