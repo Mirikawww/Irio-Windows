@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent, MouseEvent, PointerEvent } from "react";
 import { flushSync } from "react-dom";
 import { ArrowLeft, ArrowUp, Info, Palette, PanelLeftClose, PanelLeftOpen, Server, Settings, SquarePen } from "lucide-react";
@@ -207,6 +207,13 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
   }, [conversation, collapsed, settingsOpen]);
 
   function startConversation() {
+    if (settingsOpen) {
+      flushSync(() => {
+        setSettingsPage(null);
+        setProviderEditor(null);
+        setCreditsOpen(false);
+      });
+    }
     openConversation(emptyConversation ? conversation : newConversation());
   }
 
@@ -343,17 +350,23 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
     setCollapsed((value) => !value);
   }, []);
 
+  const startConversationFromShortcut = useEffectEvent(startConversation);
+
   useEffect(() => {
     function handleSidebarShortcut(event: globalThis.KeyboardEvent) {
       if (
         event.defaultPrevented || event.isComposing || !event.ctrlKey ||
-        event.altKey || event.metaKey || event.shiftKey || event.key.toLowerCase() !== "b"
+        event.altKey || event.metaKey || event.shiftKey
       ) return;
+      const key = event.key.toLowerCase();
+      if (key !== "b" && key !== "t") return;
+      if (key === "t" && document.querySelector("dialog[open]")) return;
 
       event.preventDefault();
       event.stopPropagation();
       if (event.repeat) return;
-      toggleSidebar();
+      if (key === "t") startConversationFromShortcut();
+      else toggleSidebar();
     }
 
     window.addEventListener("keydown", handleSidebarShortcut, true);
@@ -580,6 +593,7 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
         {!settingsOpen && !collapsed && (
           <div className="settings-navigation chat-navigation">
             <SettingsEntry leading={<SquarePen aria-hidden="true" />}
+              aria-keyshortcuts="Control+T" data-tooltip={copy.newChat} data-tooltip-shortcut="Ctrl+T"
               onClick={startConversation}>
               {copy.newChat}
             </SettingsEntry>
