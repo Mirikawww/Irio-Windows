@@ -1,7 +1,7 @@
 :root {
   --settings-control-radius: 7px;
   --muted-foreground-color: color-mix(in srgb, CanvasText 60%, Canvas);
-  --personal-fill: color-mix(in srgb, CanvasText 4%, Canvas);
+  --personal-fill: light-dark(#fff, color-mix(in srgb, CanvasText 4%, Canvas));
   --personal-divider: color-mix(in srgb, CanvasText 10%, Canvas);
   --personal-control-border: color-mix(in srgb, CanvasText 45%, Canvas);
   --personal-secondary: color-mix(in srgb, CanvasText 68%, Canvas);
