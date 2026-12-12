@@ -621,7 +621,7 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
             <nav className="conversation-list" ref={conversationList} aria-label={copy.conversations}>
               {(emptyConversation ? [conversation, ...history] : history).map((chat) => (
                 <SettingsEntry key={chat.id} leading={null} aria-current={chat.id === conversation.id ? "page" : undefined}
-                  onClick={() => openConversation(chat)} data-tooltip={chat.title || undefined}>
+                  onClick={() => openConversation(chat)}>
                   {chat.title || copy.untitledChat}
                 </SettingsEntry>
               ))}
