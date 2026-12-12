@@ -1,5 +1,6 @@
 export { Alert } from "./Alert";
 export { Button } from "./Button";
+export { LoadingBar } from "./LoadingBar";
 export { SettingsDropdown } from "./SettingsDropdown";
 export { SettingsEntry } from "./SettingsEntry";
 export { SettingsCard, SettingsRow } from "./SettingsLayout";

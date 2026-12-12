@@ -1,0 +1,31 @@
+.loading-bar {
+  display: block;
+  block-size: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, CanvasText 16%, Canvas);
+  opacity: 0;
+}
+.loading-bar > span {
+  display: block;
+  inline-size: 33.333333%;
+  block-size: 100%;
+  margin-inline: auto;
+  border-radius: inherit;
+  background: currentColor;
+}
+.loading-bar[data-active="true"] {
+  opacity: 1;
+}
+:where([data-motion="full"]) .loading-bar {
+  transition: opacity 80ms ease-out;
+}
+:where([data-motion="full"]) .loading-bar[data-active="true"] {
+  transition: opacity 120ms ease-out 80ms;
+}
+:where([data-motion="full"]) .loading-bar[data-active="true"] > span {
+  animation: loading-bar-slide 560ms ease-in-out 100ms infinite alternate both;
+}
+@keyframes loading-bar-slide {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
