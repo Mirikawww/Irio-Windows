@@ -78,6 +78,7 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
   const composerForm = useRef<HTMLFormElement>(null);
   const newChatStartTop = useRef<number | null>(null);
   const sendOrigin = useRef<ReturnType<typeof captureDraft> | null>(null);
+  const sendLifetime = useRef<AbortController | null>(null);
   const settingsTrigger = useRef<HTMLButtonElement>(null);
   const [avatar, setAvatar] = useState<string | null>(null);
   const [profileName, setProfileName] = useState<string | null>(null);
@@ -198,6 +199,16 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
   }, [exitingChat, reducedMotion, settingsOpen]);
 
   useLayoutEffect(() => {
+    if (settingsOpen || reducedMotion) return;
+    const lifetime = new AbortController();
+    sendLifetime.current = lifetime;
+    return () => {
+      lifetime.abort();
+      sendLifetime.current = null;
+    };
+  }, [conversation.id, settingsOpen, reducedMotion]);
+
+  useLayoutEffect(() => {
     const source = sendOrigin.current;
     sendOrigin.current = null;
     const startTop = newChatStartTop.current;
@@ -208,7 +219,10 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
 
     list.style.setProperty("--composer-height", composer.offsetHeight + "px");
     list.scrollTop = list.scrollHeight;
-    if (source) return flyMessage(source, composer, list);
+    if (source && sendLifetime.current) {
+      flyMessage(source, composer, list, sendLifetime.current.signal);
+      return;
+    }
     if (startTop === null) return;
 
     const offset = startTop - composer.getBoundingClientRect().top;

@@ -9,7 +9,7 @@ export function captureDraft(composer: HTMLElement, list: HTMLElement) {
   };
 }
 
-export function flyMessage(source: ReturnType<typeof captureDraft>, composer: HTMLElement, list: HTMLElement) {
+export function flyMessage(source: ReturnType<typeof captureDraft>, composer: HTMLElement, list: HTMLElement, signal: AbortSignal) {
   const row = list.lastElementChild;
   const bubble = row?.querySelector<HTMLElement>(".user-bubble");
   if (!row || !bubble) return;
@@ -23,7 +23,9 @@ export function flyMessage(source: ReturnType<typeof captureDraft>, composer: HT
   const previous = row.previousElementSibling;
   const shift = previous && source.previousTop !== undefined
     ? source.previousTop - previous.getBoundingClientRect().top : 0;
-  const timing = { duration: previous ? 420 : 480, easing: "cubic-bezier(0.22, 0.78, 0.18, 1)" };
+  const timing: KeyframeAnimationOptions = {
+    duration: previous ? 420 : 480, easing: "cubic-bezier(0.22, 0.78, 0.18, 1)", composite: "add",
+  };
   const animations: Animation[] = [];
   const move = (element: Element, x: number, y: number) => {
     if (Math.abs(x) + Math.abs(y) < 0.5) return;
@@ -36,7 +38,17 @@ export function flyMessage(source: ReturnType<typeof captureDraft>, composer: HT
     const distance = Math.min(shift, list.clientHeight);
     for (let item = previous; item; item = item.previousElementSibling) {
       if (item.getBoundingClientRect().bottom + Math.max(0, distance) < top) break;
-      move(item, 0, distance);
+      // A transformed row would become the containing block of its fixed flying bubble.
+      // Move its children instead, adding each scroll delta to any unfinished flight.
+      if (item.classList.contains("user-message")) {
+        const older = item.querySelector<HTMLElement>(".user-bubble");
+        if (older && item.classList.contains("is-sending")) {
+          older.style.top = parseFloat(older.style.top) - shift + "px";
+        }
+        for (const child of item.children) move(child, 0, distance);
+      } else {
+        move(item, 0, distance);
+      }
     }
   }
   move(composer, 0, source.frame.top - composerTop);
@@ -57,11 +69,14 @@ export function flyMessage(source: ReturnType<typeof captureDraft>, composer: HT
   row.classList.add("is-sending");
   move(bubble, startX - frame.left, startY - frame.top);
   const cleanup = () => {
+    signal.removeEventListener("abort", cleanup);
     slot.remove();
     bubble.style.left = bubble.style.top = bubble.style.width = "";
     row.classList.remove("is-sending");
     for (const animation of animations) animation.cancel();
   };
-  Promise.allSettled(animations.map((animation) => animation.finished)).then(cleanup);
-  return cleanup;
+  signal.addEventListener("abort", cleanup, { once: true });
+  Promise.allSettled(animations.map((animation) => animation.finished)).then(() => {
+    if (!signal.aborted) cleanup();
+  });
 }
