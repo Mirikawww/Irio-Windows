@@ -378,6 +378,24 @@ pub fn run() {
                     .ok_or("main webview window is missing")?;
                 window_preview::watch(&window);
 
+                // Older saved sizes may predate the configured minimum or use a different DPI.
+                if let Some(config) = _app.config().app.windows.iter().find(|w| w.label == window.label()) {
+                    if !window.is_maximized()? && !window.is_minimized()? {
+                        let size = window.inner_size()?;
+                        let minimum = tauri::LogicalSize::new(
+                            config.min_width.unwrap_or_default(),
+                            config.min_height.unwrap_or_default(),
+                        ).to_physical::<u32>(window.scale_factor()?);
+                        let adjusted = tauri::PhysicalSize::new(
+                            size.width.max(minimum.width),
+                            size.height.max(minimum.height),
+                        );
+                        if size != adjusted {
+                            window.set_size(adjusted)?;
+                        }
+                    }
+                }
+
                 window.with_webview(|webview| {
                     // Tauri provides the controller on the WebView2 UI thread.
                     if let Err(error) = block_webview_shortcuts(&webview.controller()) {
