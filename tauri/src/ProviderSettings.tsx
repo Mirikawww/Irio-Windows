@@ -6,7 +6,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { ModelIcon, modelMappings } from "@lobehub/icons";
 import { Braces, Check, Copy, EllipsisVertical, Eye, EyeOff, List, Plus, RefreshCw, Trash2, X } from "lucide-react";
-import { Alert, Button, SettingsCard, SettingsDropdown, SettingsEntry, SettingsRow, Switch } from "./components";
+import { Alert, Button, LoadingBar, SettingsCard, SettingsDropdown, SettingsEntry, SettingsRow, Switch } from "./components";
 import type { Language } from "./appearance";
 import "./ProviderSettings.css";
 
@@ -64,6 +64,7 @@ const copyByLanguage = {
     invalidUrl: "请输入有效的 HTTP 或 HTTPS 端点。", invalidName: "请输入提供商名称。",
     invalidHeaders: "请求头名称必须有效且不能重复，值不能包含换行符。",
     models: "模型", noKeys: "请先添加 API 密钥。", queryModels: "获取模型", refreshModels: "刷新模型",
+    enableModel: (name: string) => `启用 ${name}`, disableModel: (name: string) => `停用 ${name}`,
     notFetched: "尚未获取模型列表。", noModels: "此密钥没有可用模型。", modelRequestFailed: "刷新模型列表失败。", disabledKey: "此密钥已停用。",
     providerDisabled: "此提供商已停用。", desktopModels: "请在桌面客户端查询模型。",
     unsupportedModels: "此协议暂不支持查询模型列表。",
@@ -85,6 +86,7 @@ const copyByLanguage = {
     invalidUrl: "Enter a valid HTTP or HTTPS endpoint.", invalidName: "Enter a provider name.",
     invalidHeaders: "Use valid, unique header names and values without line breaks.",
     models: "Models", noKeys: "Add an API key to view its models.", queryModels: "Get models", refreshModels: "Refresh models",
+    enableModel: (name: string) => `Enable ${name}`, disableModel: (name: string) => `Disable ${name}`,
     notFetched: "The model list hasn't been fetched yet.", noModels: "No models are available for this key.", modelRequestFailed: "Couldn't refresh the model list.", disabledKey: "This key is disabled.",
     providerDisabled: "This provider is disabled.", desktopModels: "Open the desktop app to load models.",
     unsupportedModels: "Model listing is not supported for this protocol.",
@@ -312,6 +314,36 @@ export function ProviderSettings({ language, editor, onEditorChange, headingRef 
     });
   }
 
+  async function setModelEnabled(queried: Provider, keyIndex: number, modelId: string, enabled: boolean) {
+    const write = pendingWrite.catch(() => {}).then(async () => {
+      const current = latestProviders.current.find(({ id }) => id === queried.id);
+      if (!current || modelQueryIdentity(current) !== modelQueryIdentity(queried)) return false;
+      const key = current.apiKeys[keyIndex];
+      if (!key?.modelCache?.models.includes(modelId)) return false;
+      const disabledModels = new Set(key.modelCache.disabledModels ?? []);
+      if (enabled) disabledModels.delete(modelId);
+      else disabledModels.add(modelId);
+      const apiKeys = current.apiKeys.map((item, index) => index === keyIndex
+        ? { ...item, modelCache: { ...item.modelCache!, disabledModels: [...disabledModels] } }
+        : item);
+      const next = latestProviders.current.map((item) => item.id === current.id ? { ...item, apiKeys } : item);
+      if (isTauri()) await invoke("save_provider_settings", { providers: next });
+      else previewProviders = next;
+      latestProviders.current = savedProviders.current = next;
+      if (mounted.current) {
+        setProviders(next);
+        setDraft((draft) => draft?.id === current.id ? { ...draft, apiKeys } : draft);
+      }
+      return true;
+    });
+    pendingWrite = write;
+    try {
+      return await write;
+    } catch {
+      return false;
+    }
+  }
+
   async function remove() {
     if (!deleteTarget || !providers || saving) return false;
     const removed = await persist(latestProviders.current.filter(({ id }) => id !== deleteTarget.id));
@@ -402,7 +434,7 @@ export function ProviderSettings({ language, editor, onEditorChange, headingRef 
               </SettingsCard>
               {errorText && !deleteTarget && <p className="personal-hint" role="alert">{errorText}</p>}
               {selectedProvider && <ProviderModelGroups key={selectedProvider.id} provider={selectedProvider} copy={copy}
-                onModelsFetched={saveModelCache} />}
+                onModelsFetched={saveModelCache} onModelEnabledChange={setModelEnabled} />}
             </form>
           ) : (
             <>
@@ -436,12 +468,18 @@ function modelDisplayName(name: string) {
   return separator >= 0 ? name.slice(separator + 2) : name;
 }
 
-function ModelRow({ modelId, metadata }: {
+function ModelRow({ modelId, metadata, copy, disabled, onToggle }: {
   modelId: string;
   metadata?: ModelMetadata;
+  copy: (typeof copyByLanguage)[Language];
+  disabled: boolean;
+  onToggle: (enabled: boolean) => Promise<boolean>;
 }) {
+  const [saving, setSaving] = useState(false);
   const hasModelIcon = modelMappings.some(({ keywords }) =>
     keywords.some((keyword) => new RegExp(keyword, "i").test(modelId)));
+  const enabled = !disabled;
+  const displayName = modelDisplayName(metadata?.name ?? modelId);
   return (
     <li className="provider-model-item" data-has-logo={hasModelIcon ? "true" : "false"}>
       {hasModelIcon && <span className="provider-model-logo" aria-hidden="true">
@@ -453,14 +491,21 @@ function ModelRow({ modelId, metadata }: {
           <code>{modelId}</code>
         </div>
       </div>
+      <Switch className="provider-model-toggle" label={enabled ? copy.disableModel(displayName) : copy.enableModel(displayName)}
+        checked={enabled} disabled={saving} onToggle={async () => {
+          setSaving(true);
+          await onToggle(!enabled);
+          setSaving(false);
+        }} />
     </li>
   );
 }
 
-function ProviderModelGroups({ provider, copy, onModelsFetched }: {
+function ProviderModelGroups({ provider, copy, onModelsFetched, onModelEnabledChange }: {
   provider: Provider;
   copy: (typeof copyByLanguage)[Language];
   onModelsFetched: (provider: Provider, groups: KeyModels[]) => void;
+  onModelEnabledChange: (provider: Provider, keyIndex: number, modelId: string, enabled: boolean) => Promise<boolean>;
 }) {
   const { id: providerId, endpoint, protocol, enabled, apiKeys } = provider;
   const identity = modelQueryIdentity(provider);
@@ -500,6 +545,7 @@ function ProviderModelGroups({ provider, copy, onModelsFetched }: {
     const cache = apiKeys[index].modelCache;
     const models = liveGroup?.status === "loaded" ? liveGroup.models : cache?.models;
     const metadata = { ...cache?.metadata, ...liveGroup?.metadata };
+    const disabledModels = new Set(cache?.disabledModels ?? []);
     let status: string | null = null;
     if (!enabled) status = copy.providerDisabled;
     else if (!apiKeys[index].enabled) status = copy.disabledKey;
@@ -509,7 +555,8 @@ function ProviderModelGroups({ provider, copy, onModelsFetched }: {
       <>
         {status && <p role="status">{status}</p>}
         {models && (models.length ? <ul>{models.map((model) => <ModelRow key={model} modelId={model}
-          metadata={metadata[model]} />)}</ul> : <p>{copy.noModels}</p>)}
+          metadata={metadata[model]} copy={copy} disabled={disabledModels.has(model)}
+          onToggle={(enabled) => onModelEnabledChange(provider, index, model, enabled)} />)}</ul> : <p>{copy.noModels}</p>)}
       </>
     );
   }
@@ -523,7 +570,7 @@ function ProviderModelGroups({ provider, copy, onModelsFetched }: {
             data-tooltip={fetching ? undefined : copy.refreshModels} aria-busy={fetching}
             disabled={fetching} onClick={() => void fetchModels()}>
             <RefreshCw size={14} aria-hidden="true" />
-            <span className="provider-model-refresh-progress" aria-hidden="true"><span /></span>
+            <LoadingBar active={fetching} />
           </Button>}
         </div>
       </header>
