@@ -709,6 +709,7 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
           <div className="settings-navigation chat-navigation" style={{ width: sidebarWidth }}>
             <SettingsEntry leading={<SquarePen aria-hidden="true" />}
               aria-keyshortcuts="Control+T" data-tooltip={copy.newChat} data-tooltip-shortcut="Ctrl+T"
+              data-tooltip-side="right"
               onClick={startConversation}>
               {copy.newChat}
             </SettingsEntry>

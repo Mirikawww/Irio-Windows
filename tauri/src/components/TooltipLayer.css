@@ -25,6 +25,19 @@
   overflow-wrap: anywhere;
 }
 
+@supports (left: anchor(right)) {
+  [data-tooltip-side="right"] {
+    anchor-name: --tooltip-right-trigger;
+  }
+
+  .tooltip-bubble[data-anchor-right] {
+    position-anchor: --tooltip-right-trigger;
+    left: calc(anchor(right) + 6px);
+    top: anchor(center);
+    translate: 0 -50%;
+  }
+}
+
 .tooltip-shortcut {
   display: inline-flex;
   flex: none;

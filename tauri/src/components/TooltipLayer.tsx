@@ -69,10 +69,17 @@ export function TooltipLayer() {
       const width = bubble.offsetWidth;
       const height = bubble.offsetHeight;
       const { clientWidth, clientHeight } = document.documentElement;
+      const right = trigger.dataset.tooltipSide === "right";
+      bubble.toggleAttribute("data-anchor-right", right);
+      if (right && CSS.supports("left", "anchor(right)")) {
+        bubble.style.removeProperty("left");
+        bubble.style.removeProperty("top");
+        return;
+      }
       const above = bounds.top - height - gap;
-      const below = bounds.bottom + gap;
-      const y = above < inset ? below : above;
-      const x = bounds.left + (bounds.width - width) / 2;
+      const x = right ? bounds.right + gap : bounds.left + (bounds.width - width) / 2;
+      const y = right ? bounds.top + (bounds.height - height) / 2
+        : above < inset ? bounds.bottom + gap : above;
       bubble.style.left = `${Math.max(inset, Math.min(x, clientWidth - width - inset))}px`;
       bubble.style.top = `${Math.max(inset, Math.min(y, clientHeight - height - inset))}px`;
     }
@@ -100,7 +107,9 @@ export function TooltipLayer() {
       if (visible) {
         observer.observe(trigger);
         observer.observe(bubble);
-        textObserver.observe(trigger, { attributes: true, attributeFilter: ["data-tooltip", "data-tooltip-shortcut"] });
+        textObserver.observe(trigger, {
+          attributes: true, attributeFilter: ["data-tooltip", "data-tooltip-shortcut", "data-tooltip-side"],
+        });
       }
     }
 
