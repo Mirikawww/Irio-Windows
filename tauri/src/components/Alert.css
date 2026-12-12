@@ -105,16 +105,6 @@
   color: var(--personal-secondary);
 }
 
-.snackbar-card[data-variant="warning"] {
-  --snackbar-warning-color: light-dark(#8a5000, #ffca70);
-  border-color: color-mix(in srgb, var(--snackbar-warning-color) 35%, Canvas);
-  background: color-mix(in srgb, var(--snackbar-warning-color) 9%, Canvas);
-}
-
-.snackbar-card[data-variant="warning"] .snackbar-icon {
-  color: var(--snackbar-warning-color);
-}
-
 .snackbar-message {
   overflow-wrap: anywhere;
   /* Align the visible text with the icons rather than the font's line box. */
@@ -154,6 +144,5 @@
 }
 
 @media (forced-colors: active) {
-  .snackbar-card,
-  .snackbar-card[data-variant="warning"] { border-color: CanvasText; }
+  .snackbar-card { border-color: CanvasText; }
 }

@@ -651,7 +651,6 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
       <Alert notices={notices.map(({ id, kind, overflow }) => ({
         id, kind,
         message: attachmentFeedbackMessage(language, overflow ? "overflow" : kind),
-        variant: kind === "limit" || kind === "duplicate" ? "warning" : undefined,
       }))}
         closeLabel={language === "zh" ? "关闭提示" : "Dismiss notification"} onDismiss={dismissAttachmentNotice} />
       <TooltipLayer />

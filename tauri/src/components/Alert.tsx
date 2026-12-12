@@ -1,11 +1,11 @@
-import { CircleAlert, TriangleAlert, X } from "lucide-react";
+import { CircleAlert, X } from "lucide-react";
 import { Component, createRef, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { Button } from "./Button";
 import "./Alert.css";
 
 // A kind identifies the card, while each trigger gets a fresh dismissal id.
-type Notice = { kind: string; id: string; message: string; variant?: "warning" };
+type Notice = { kind: string; id: string; message: string };
 type Props = {
   topLayer?: boolean;
   notices: Notice[];
@@ -179,8 +179,7 @@ function AlertCard({ notice, closing, counting, covered, closeLabel, onDismiss, 
   covered: boolean;
   onExit: (id: string) => void;
 }) {
-  const { id, message, variant } = notice;
-  const Icon = variant === "warning" ? TriangleAlert : CircleAlert;
+  const { id, message } = notice;
   const remaining = useRef(displayDuration);
   const card = useRef<HTMLDivElement>(null);
   const previousId = useRef(id);
@@ -218,8 +217,8 @@ function AlertCard({ notice, closing, counting, covered, closeLabel, onDismiss, 
   }, [closing, counting, id, message, onDismiss]);
 
   return (
-    <div ref={card} className="snackbar-card" data-variant={variant} data-closing={closing || undefined} inert={closing || covered}>
-      <Icon size={18} className="snackbar-icon" aria-hidden="true" />
+    <div ref={card} className="snackbar-card" data-closing={closing || undefined} inert={closing || covered}>
+      <CircleAlert size={18} className="snackbar-icon" aria-hidden="true" />
       <span className="snackbar-message" aria-hidden="true">{message}</span>
       <Button variant="icon" className="snackbar-close" aria-label={closeLabel} onClick={() => onDismiss(id)}>
         <X size={16} aria-hidden="true" />
