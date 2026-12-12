@@ -113,7 +113,7 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
   const maxWidth = Math.min(480, Math.floor(windowWidth / 2));
   const minWidth = Math.min(144, maxWidth);
   const clampWidth = (width: number) => Math.max(minWidth, Math.min(maxWidth, Math.round(width)));
-  const sidebarWidth = collapsed ? 0 : clampWidth(preferredWidth);
+  const sidebarWidth = clampWidth(preferredWidth);
 
   useEffect(() => {
     const query = matchMedia("(prefers-color-scheme: dark)");
@@ -216,7 +216,7 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
     conversationList.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" });
     playListMotion.current?.();
     playListMotion.current = undefined;
-  }, [conversation, collapsed, settingsOpen]);
+  }, [conversation, settingsOpen]);
 
   function startConversation() {
     if (settingsOpen) {
@@ -544,7 +544,7 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
       data-density={density}
       data-resizing={resizing}
       data-sidebar-collapsed={collapsed}
-      style={{ gridTemplateColumns: `${sidebarWidth}px minmax(0, 1fr)` }}
+      style={{ gridTemplateColumns: `${collapsed ? 0 : sidebarWidth}px minmax(0, 1fr)` }}
       onMouseUpCapture={handleMouseBack}
     >
       <header className="window-titlebar">
@@ -590,8 +590,8 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
         )}
       </header>
       <div className="sidebar-background" id="sidebar-background" inert={collapsed}>
-        {settingsOpen && !collapsed && (
-          <nav className="settings-navigation" aria-label={copy.settings}>
+        {settingsOpen ? (
+          <nav className="settings-navigation" style={{ width: sidebarWidth }} aria-label={copy.settings}>
             {settingsEntries.map(({ id, title, icon: Icon }) => (
               <SettingsEntry
                 key={id}
@@ -604,9 +604,8 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
               </SettingsEntry>
             ))}
           </nav>
-        )}
-        {!settingsOpen && !collapsed && (
-          <div className="settings-navigation chat-navigation">
+        ) : (
+          <div className="settings-navigation chat-navigation" style={{ width: sidebarWidth }}>
             <SettingsEntry leading={<SquarePen aria-hidden="true" />}
               aria-keyshortcuts="Control+T" data-tooltip={copy.newChat} data-tooltip-shortcut="Ctrl+T"
               onClick={startConversation}>
