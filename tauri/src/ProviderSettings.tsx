@@ -4,8 +4,9 @@ import { flushSync } from "react-dom";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
-import { Braces, Check, Copy, EllipsisVertical, Eye, EyeOff, List, Plus, Trash2, X } from "lucide-react";
-import { Button, SettingsCard, SettingsDropdown, SettingsEntry, SettingsRow, Switch } from "./components";
+import { ModelIcon, modelMappings } from "@lobehub/icons";
+import { Braces, Check, Copy, EllipsisVertical, Eye, EyeOff, List, Plus, RefreshCw, Trash2, X } from "lucide-react";
+import { Alert, Button, SettingsCard, SettingsDropdown, SettingsEntry, SettingsRow, Switch } from "./components";
 import type { Language } from "./appearance";
 import "./ProviderSettings.css";
 
@@ -27,7 +28,11 @@ const protocolLabel = (protocol: Protocol) => protocols[protocol][0];
 type ProviderError = "saveError" | "invalidName" | "invalidUrl";
 type Header = { name: string; value: string };
 type HeadersDraft = { mode: "list"; rows: Header[] } | { mode: "json"; text: string };
-type ApiKey = { name: string; value: string; enabled: boolean };
+type ModelMetadata = {
+  name?: string;
+};
+type ModelListCache = { models: string[]; metadata?: Record<string, ModelMetadata>; disabledModels?: string[] };
+type ApiKey = { name: string; value: string; enabled: boolean; modelCache?: ModelListCache };
 const maxProviderKeys = 10;
 type Provider = {
   id: string;
@@ -58,6 +63,10 @@ const copyByLanguage = {
     select: "请先添加或选择一个提供商", loading: "正在读取提供商…", loadError: "无法读取提供商配置。", saveError: "无法保存提供商配置。", retry: "重试",
     invalidUrl: "请输入有效的 HTTP 或 HTTPS 端点。", invalidName: "请输入提供商名称。",
     invalidHeaders: "请求头名称必须有效且不能重复，值不能包含换行符。",
+    models: "模型", noKeys: "请先添加 API 密钥。", queryModels: "获取模型", refreshModels: "刷新模型",
+    notFetched: "尚未获取模型列表。", noModels: "此密钥没有可用模型。", modelRequestFailed: "刷新模型列表失败。", disabledKey: "此密钥已停用。",
+    providerDisabled: "此提供商已停用。", desktopModels: "请在桌面客户端查询模型。",
+    unsupportedModels: "此协议暂不支持查询模型列表。",
   },
   en: {
     moreActions: "More actions", providerActions: (name: string) => `${name}: More actions`,
@@ -75,12 +84,28 @@ const copyByLanguage = {
     select: "Add or select a provider first", loading: "Loading providers…", loadError: "Couldn’t load provider settings.", saveError: "Couldn’t save provider settings.", retry: "Retry",
     invalidUrl: "Enter a valid HTTP or HTTPS endpoint.", invalidName: "Enter a provider name.",
     invalidHeaders: "Use valid, unique header names and values without line breaks.",
+    models: "Models", noKeys: "Add an API key to view its models.", queryModels: "Get models", refreshModels: "Refresh models",
+    notFetched: "The model list hasn't been fetched yet.", noModels: "No models are available for this key.", modelRequestFailed: "Couldn't refresh the model list.", disabledKey: "This key is disabled.",
+    providerDisabled: "This provider is disabled.", desktopModels: "Open the desktop app to load models.",
+    unsupportedModels: "Model listing is not supported for this protocol.",
   },
 };
 
 // Browser previews keep credentials in memory for the current session.
 let previewProviders: Provider[] = [];
 let pendingWrite: Promise<unknown> = Promise.resolve();
+
+function preserveModelCaches(keys: ApiKey[], savedKeys: ApiKey[]) {
+  return keys.map(({ modelCache: _cache, ...key }) => {
+    const modelCache = savedKeys.find((saved) => saved.value === key.value)?.modelCache;
+    return modelCache ? { ...key, modelCache } : key;
+  });
+}
+
+function modelQueryIdentity(provider: Provider) {
+  return JSON.stringify([provider.endpoint, provider.protocol, provider.headers, provider.enabled,
+    provider.apiKeys.map(({ name, value, enabled }) => [name, value, enabled])]);
+}
 
 const avatarHueSteps = 360_000;
 const avatarPalette = Array.from({ length: 24 }, (_, index) => index * 15_000);
@@ -170,16 +195,26 @@ export function ProviderSettings({ language, editor, onEditorChange, headingRef 
       setSaving(true);
     }
     latestProviders.current = next;
+    let savedSnapshot = next;
     // Serialize full-list snapshots so edits cannot race with each other, addition or deletion.
     const write = pendingWrite.catch(() => {}).then(async () => {
-      if (isTauri()) await invoke("save_provider_settings", { providers: next });
-      else previewProviders = next;
-      savedProviders.current = next;
+      savedSnapshot = next.map((provider) => ({ ...provider, apiKeys: preserveModelCaches(provider.apiKeys,
+        savedProviders.current.find(({ id }) => id === provider.id)?.apiKeys ?? []) }));
+      if (isTauri()) await invoke("save_provider_settings", { providers: savedSnapshot });
+      else previewProviders = savedSnapshot;
+      savedProviders.current = savedSnapshot;
+      if (latestProviders.current === next) latestProviders.current = savedSnapshot;
     });
     pendingWrite = write;
     try {
       await write;
-      if (mounted.current) setProviders(next);
+      if (mounted.current) {
+        setProviders(savedSnapshot);
+        setDraft((current) => {
+          const saved = savedSnapshot.find(({ id }) => id === current?.id);
+          return current && saved ? { ...current, apiKeys: preserveModelCaches(current.apiKeys, saved.apiKeys) } : current;
+        });
+      }
       return true;
     } catch {
       if (latestProviders.current === next) {
@@ -226,12 +261,55 @@ export function ProviderSettings({ language, editor, onEditorChange, headingRef 
     // Saving keys is independent of any incomplete edits in the detail form.
     const current = latestProviders.current;
     if (!current.some((provider) => provider.id === id)) return false;
+    apiKeys = preserveModelCaches(apiKeys, current.find((provider) => provider.id === id)!.apiKeys);
     const saved = await persist(current.map((provider) => provider.id === id ? { ...provider, apiKeys } : provider), false);
     if (saved && mounted.current) {
       setDraft((provider) => provider?.id === id ? { ...provider, apiKeys } : provider);
       setError((currentError) => currentError === "saveError" ? null : currentError);
     }
     return saved;
+  }
+
+  function saveModelCache(queried: Provider, groups: KeyModels[]) {
+    const { id, apiKeys: queriedKeys } = queried;
+    const updateCache = (keys: ApiKey[]) => {
+      if (keys.length !== queriedKeys.length) return null;
+      const unchanged = keys.every((key, index) => {
+        const queried = queriedKeys[index];
+        return key.name === queried.name && key.value === queried.value && key.enabled === queried.enabled;
+      });
+      if (!unchanged) return null;
+      let changed = false;
+      const apiKeys = keys.map((key, index) => {
+        const group = groups[index];
+        if (group.status !== "loaded") return key;
+        changed = true;
+        return {
+          ...key,
+          modelCache: {
+            models: group.models,
+            metadata: group.metadata,
+            disabledModels: (key.modelCache?.disabledModels ?? []).filter((model) => group.models.includes(model)),
+          },
+        };
+      });
+      return changed ? apiKeys : null;
+    };
+
+    const updateProvider = (provider: Provider) => {
+      if (provider.id !== id || modelQueryIdentity(provider) !== modelQueryIdentity(queried)) return provider;
+      const apiKeys = updateCache(provider.apiKeys);
+      return apiKeys ? { ...provider, apiKeys } : provider;
+    };
+    latestProviders.current = latestProviders.current.map(updateProvider);
+    savedProviders.current = savedProviders.current.map(updateProvider);
+    if (!mounted.current) return;
+    setProviders(savedProviders.current);
+    setDraft((current) => {
+      if (current?.id !== id) return current;
+      const apiKeys = updateCache(current.apiKeys);
+      return apiKeys ? { ...current, apiKeys } : current;
+    });
   }
 
   async function remove() {
@@ -242,7 +320,8 @@ export function ProviderSettings({ language, editor, onEditorChange, headingRef 
   }
 
   const errorText = error ? copy[error] : "";
-  const titleName = draft?.name.trim() || providers?.find(({ id }) => id === draft?.id)?.name;
+  const selectedProvider = providers?.find(({ id }) => id === draft?.id);
+  const titleName = draft?.name.trim() || selectedProvider?.name;
 
   return (
     <div className="provider-layout">
@@ -322,6 +401,8 @@ export function ProviderSettings({ language, editor, onEditorChange, headingRef 
                 </div>
               </SettingsCard>
               {errorText && !deleteTarget && <p className="personal-hint" role="alert">{errorText}</p>}
+              {selectedProvider && <ProviderModelGroups key={selectedProvider.id} provider={selectedProvider} copy={copy}
+                onModelsFetched={saveModelCache} />}
             </form>
           ) : (
             <>
@@ -341,6 +422,131 @@ export function ProviderSettings({ language, editor, onEditorChange, headingRef 
         </div>
       </div>
     </div>
+  );
+}
+
+type KeyModels = {
+  status: "loaded" | "error" | "disabled" | "unsupported";
+  models: string[];
+  metadata: Record<string, ModelMetadata>;
+};
+
+function modelDisplayName(name: string) {
+  const separator = name.indexOf(": ");
+  return separator >= 0 ? name.slice(separator + 2) : name;
+}
+
+function ModelRow({ modelId, metadata }: {
+  modelId: string;
+  metadata?: ModelMetadata;
+}) {
+  const hasModelIcon = modelMappings.some(({ keywords }) =>
+    keywords.some((keyword) => new RegExp(keyword, "i").test(modelId)));
+  return (
+    <li className="provider-model-item" data-has-logo={hasModelIcon ? "true" : "false"}>
+      {hasModelIcon && <span className="provider-model-logo" aria-hidden="true">
+        <ModelIcon model={modelId} type="color" size={16} />
+      </span>}
+      <div className="provider-model-copy">
+        <div className="provider-model-name">
+          {metadata?.name && <strong>{modelDisplayName(metadata.name)}</strong>}
+          <code>{modelId}</code>
+        </div>
+      </div>
+    </li>
+  );
+}
+
+function ProviderModelGroups({ provider, copy, onModelsFetched }: {
+  provider: Provider;
+  copy: (typeof copyByLanguage)[Language];
+  onModelsFetched: (provider: Provider, groups: KeyModels[]) => void;
+}) {
+  const { id: providerId, endpoint, protocol, enabled, apiKeys } = provider;
+  const identity = modelQueryIdentity(provider);
+  const [lastQuery, setLastQuery] = useState<{ identity: string; groups: KeyModels[] | null; noticeId: string | null } | null>(null);
+  const [fetching, setFetching] = useState(false);
+  const desktop = isTauri();
+  const canQuery = desktop && enabled && protocol !== "MINIMAX_VIDEO" && apiKeys.some((key) => key.enabled);
+  const currentQuery = lastQuery?.identity === identity ? lastQuery : null;
+  const refreshSequence = useRef(0);
+  const failedKeys = apiKeys.flatMap((key, index) =>
+    currentQuery?.groups?.[index]?.status === "error" ? [key.name || copy.defaultKey] : []);
+
+  async function fetchModels() {
+    if (!canQuery || fetching) return;
+    setFetching(true);
+    setLastQuery(null);
+    const noticeId = String(++refreshSequence.current);
+    const query = pendingWrite.catch(() => {}).then(async () => {
+      const groups = await invoke<KeyModels[]>("fetch_provider_models", { providerId, endpoint, protocol });
+      if (groups.length !== apiKeys.length) throw new Error("Model response did not match API keys");
+      onModelsFetched(provider, groups);
+      return groups;
+    });
+    pendingWrite = query;
+    try {
+      const groups = await query;
+      setLastQuery({ identity, groups, noticeId: groups.some((group) => group.status === "error") ? noticeId : null });
+    } catch {
+      setLastQuery({ identity, groups: null, noticeId });
+    } finally {
+      setFetching(false);
+    }
+  }
+
+  function renderModels(index: number) {
+    const liveGroup = currentQuery?.groups?.[index];
+    const cache = apiKeys[index].modelCache;
+    const models = liveGroup?.status === "loaded" ? liveGroup.models : cache?.models;
+    const metadata = { ...cache?.metadata, ...liveGroup?.metadata };
+    let status: string | null = null;
+    if (!enabled) status = copy.providerDisabled;
+    else if (!apiKeys[index].enabled) status = copy.disabledKey;
+    else if (protocol === "MINIMAX_VIDEO") status = copy.unsupportedModels;
+    else if (!cache && liveGroup?.status !== "loaded") status = desktop ? copy.notFetched : copy.desktopModels;
+    return (
+      <>
+        {status && <p role="status">{status}</p>}
+        {models && (models.length ? <ul>{models.map((model) => <ModelRow key={model} modelId={model}
+          metadata={metadata[model]} />)}</ul> : <p>{copy.noModels}</p>)}
+      </>
+    );
+  }
+
+  return (
+    <section className="provider-model-groups" aria-labelledby="provider-models-title">
+      <header className="provider-model-heading">
+        <div className="provider-model-heading-title">
+          <h2 id="provider-models-title">{copy.models}</h2>
+          {canQuery && <Button variant="icon" className="provider-model-refresh" aria-label={copy.refreshModels}
+            data-tooltip={fetching ? undefined : copy.refreshModels} aria-busy={fetching}
+            disabled={fetching} onClick={() => void fetchModels()}>
+            <RefreshCw size={14} aria-hidden="true" />
+            <span className="provider-model-refresh-progress" aria-hidden="true"><span /></span>
+          </Button>}
+        </div>
+      </header>
+      <Alert closeLabel={copy.close} notices={currentQuery?.noticeId ? [{
+        id: currentQuery.noticeId,
+        message: failedKeys.length && apiKeys.length > 1
+          ? `${copy.modelRequestFailed} (${failedKeys.join(", ")})`
+          : copy.modelRequestFailed,
+      }] : []} onDismiss={(id) => setLastQuery((query) =>
+        query?.noticeId === id ? { ...query, noticeId: null } : query)} />
+      {apiKeys.length === 0 ? (
+        <p className="personal-hint">{copy.noKeys}</p>
+      ) : (
+        <div className="provider-model-key-groups">
+          {apiKeys.map(({ name }, index) => (
+            <section className="provider-model-key-group" key={index}>
+              {apiKeys.length > 1 && <h3>{name || copy.defaultKey}</h3>}
+              {renderModels(index)}
+            </section>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }
 
