@@ -223,6 +223,11 @@ main {
   background: color-mix(in srgb, CanvasText 9%, Canvas);
 }
 
+.user-message.is-sending {
+  z-index: 2;
+  pointer-events: none;
+}
+
 .home-messages > .user-message:not(:first-child) {
   margin-block-start: var(--chat-turn-spacing, 8px);
 }

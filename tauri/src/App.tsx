@@ -6,6 +6,7 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { version as packageVersion } from "../package.json";
+import { captureDraft, flyMessage } from "./messageSendMotion";
 import { ChatMessage } from "./ChatMessage";
 import type { Message } from "./ChatMessage";
 import { ComposerAddMenu, DraftAttachments } from "./ChatAttachments";
@@ -64,7 +65,7 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
   const messageList = useRef<HTMLDivElement>(null);
   const draftEditor = useRef<MDXEditorMethods>(null);
   const composerForm = useRef<HTMLFormElement>(null);
-  const composerStartTop = useRef<number | null>(null);
+  const sendOrigin = useRef<ReturnType<typeof captureDraft> | null>(null);
   const settingsTrigger = useRef<HTMLButtonElement>(null);
   const [avatar, setAvatar] = useState<string | null>(null);
   const [profileName, setProfileName] = useState<string | null>(null);
@@ -153,11 +154,6 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
   }, []);
 
   useEffect(() => {
-    const list = messageList.current;
-    if (list) list.scrollTop = list.scrollHeight;
-  }, [messages, settingsOpen]);
-
-  useEffect(() => {
     const composer = composerForm.current;
     const list = messageList.current;
     if (!composer || !list) return;
@@ -172,21 +168,16 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
   }, [settingsOpen]);
 
   useLayoutEffect(() => {
-    const startTop = composerStartTop.current;
-    composerStartTop.current = null;
+    const source = sendOrigin.current;
+    sendOrigin.current = null;
     const composer = composerForm.current;
-    if (emptyConversation || settingsOpen || reducedMotion || startTop === null || !composer) return;
+    const list = messageList.current;
+    if (!composer || !list || settingsOpen) return;
 
-    const offset = startTop - composer.getBoundingClientRect().top;
-    if (Math.abs(offset) < 1) return;
-
-    // The message list uses the final layout while the composer slides into place.
-    const animation = composer.animate([
-      { transform: `translateY(${offset}px)` },
-      { transform: "translateY(0)" },
-    ], { duration: 320, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
-    return () => animation.cancel();
-  }, [emptyConversation, reducedMotion, settingsOpen]);
+    list.style.setProperty("--composer-height", composer.offsetHeight + "px");
+    list.scrollTop = list.scrollHeight;
+    if (source) return flyMessage(source, composer, list);
+  }, [messages, settingsOpen]);
 
   function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -194,8 +185,8 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
     const markdown = draftEditor.current?.getMarkdown().trim() ?? "";
     const text = hasComposerContent(markdown) ? markdown : "";
     if (!text && !attachments.length) return;
-    if (emptyConversation && !reducedMotion && composerForm.current) {
-      composerStartTop.current = composerForm.current.getBoundingClientRect().top;
+    if (!reducedMotion && composerForm.current && messageList.current) {
+      sendOrigin.current = captureDraft(composerForm.current, messageList.current);
     }
     const message: Message = { role: "user", text, attachments, sentAt: Date.now() };
     setMessages((previous) => [...previous, message]);

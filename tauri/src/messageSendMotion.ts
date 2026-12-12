@@ -1,0 +1,57 @@
+// Capture the draft before the editor clears it. All coordinates are viewport pixels.
+export function captureDraft(composer: HTMLElement, list: HTMLElement) {
+  const editor = composer.querySelector(".composer-editable");
+  return {
+    frame: composer.getBoundingClientRect(),
+    content: composer.querySelector(".draft-attachments > li")?.getBoundingClientRect()
+      ?? editor?.firstElementChild?.getBoundingClientRect() ?? editor?.getBoundingClientRect(),
+    previousTop: list.lastElementChild?.getBoundingClientRect().top,
+  };
+}
+
+export function flyMessage(source: ReturnType<typeof captureDraft>, composer: HTMLElement, list: HTMLElement) {
+  const row = list.lastElementChild;
+  const bubble = row?.querySelector<HTMLElement>(".user-bubble");
+  if (!row || !bubble) return;
+
+  // Use the final layout from the first frame. The first attachment or text line
+  // anchors the whole bubble without resizing or reflowing its contents.
+  const target = bubble.querySelector(".chat-attachments > li, .message-markdown")?.getBoundingClientRect();
+  const frame = bubble.getBoundingClientRect();
+  const viewport = list.getBoundingClientRect();
+  const composerTop = composer.getBoundingClientRect().top;
+  const previous = row.previousElementSibling;
+  const shift = previous && source.previousTop !== undefined
+    ? source.previousTop - previous.getBoundingClientRect().top : 0;
+  const timing = { duration: previous ? 420 : 480, easing: "cubic-bezier(0.22, 0.78, 0.18, 1)" };
+  const animations: Animation[] = [];
+  const move = (element: Element, x: number, y: number) => {
+    if (Math.abs(x) + Math.abs(y) < 0.5) return;
+    animations.push(element.animate([{ translate: `${x}px ${y}px` }, { translate: "0 0" }], timing));
+  };
+
+  // Scroll is already at its final position. Only move history that crosses the viewport.
+  if (Math.abs(shift) >= 0.5) {
+    const top = viewport.top;
+    const distance = Math.min(shift, list.clientHeight);
+    for (let item = previous; item; item = item.previousElementSibling) {
+      if (item.getBoundingClientRect().bottom + Math.max(0, distance) < top) break;
+      move(item, 0, distance);
+    }
+  }
+  move(composer, 0, source.frame.top - composerTop);
+
+  const x = target && source.content ? source.content.left - target.left : source.frame.left - frame.left;
+  const y = target && source.content ? source.content.top - target.top : source.frame.top - frame.top;
+  // Keep long messages inside the scroll viewport rather than extending its scroll range.
+  const startX = Math.max(viewport.left, Math.min(frame.left + x, viewport.right - frame.width));
+  const startY = Math.min(frame.top + y, viewport.bottom - frame.height);
+  move(bubble, startX - frame.left, startY - frame.top);
+  row.classList.add("is-sending");
+  const cleanup = () => {
+    row.classList.remove("is-sending");
+    for (const animation of animations) animation.cancel();
+  };
+  Promise.allSettled(animations.map((animation) => animation.finished)).then(cleanup);
+  return cleanup;
+}
