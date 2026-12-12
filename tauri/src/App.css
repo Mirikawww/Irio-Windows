@@ -197,7 +197,6 @@ main {
   gap: var(--chat-message-gap, 16px);
   padding-block: var(--message-edge-spacing) calc(var(--composer-bottom-inset) + var(--composer-height) + var(--message-edge-spacing));
   overflow-y: auto;
-  scrollbar-width: none;
 }
 
 .message-markdown {
@@ -328,7 +327,6 @@ main {
   border-radius: 8px;
   background: color-mix(in srgb, CanvasText 8%, transparent);
   overflow-x: auto;
-  scrollbar-width: none;
 }
 
 :is(.message-markdown, .composer-editor .composer-editable) img {
@@ -360,7 +358,6 @@ main {
   max-block-size: 200px;
   padding-inline: var(--composer-text-inset);
   overflow-y: auto;
-  scrollbar-width: none;
   color-scheme: light dark;
 }
 
@@ -421,7 +418,6 @@ main {
   container: settings-content / inline-size;
   max-block-size: var(--window-content-height);
   overflow-y: auto;
-  scrollbar-gutter: stable both-edges;
 }
 
 .settings-page {
