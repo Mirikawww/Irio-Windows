@@ -43,12 +43,22 @@ export function flyMessage(source: ReturnType<typeof captureDraft>, composer: HT
 
   const x = target && source.content ? source.content.left - target.left : source.frame.left - frame.left;
   const y = target && source.content ? source.content.top - target.top : source.frame.top - frame.top;
-  // Keep long messages inside the scroll viewport rather than extending its scroll range.
+  // Only the flying bubble crosses the scroll boundary at the top of the composer.
   const startX = Math.max(viewport.left, Math.min(frame.left + x, viewport.right - frame.width));
-  const startY = Math.min(frame.top + y, viewport.bottom - frame.height);
-  move(bubble, startX - frame.left, startY - frame.top);
+  const startY = Math.min(frame.top + y, source.frame.bottom - frame.height);
+  // Reserve the final slot while the real bubble flies outside the scroll clip.
+  const slot = document.createElement("div");
+  slot.style.width = frame.width + "px";
+  slot.style.height = frame.height + "px";
+  bubble.before(slot);
+  Object.assign(bubble.style, {
+    left: frame.left + "px", top: frame.top + "px", width: frame.width + "px",
+  });
   row.classList.add("is-sending");
+  move(bubble, startX - frame.left, startY - frame.top);
   const cleanup = () => {
+    slot.remove();
+    bubble.style.left = bubble.style.top = bubble.style.width = "";
     row.classList.remove("is-sending");
     for (const animation of animations) animation.cancel();
   };

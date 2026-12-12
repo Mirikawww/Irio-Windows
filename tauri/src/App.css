@@ -195,7 +195,8 @@ main {
   align-items: flex-end;
   min-block-size: 0;
   gap: var(--chat-message-gap, 16px);
-  padding-block: var(--message-edge-spacing) calc(var(--composer-bottom-inset) + var(--composer-height) + var(--message-edge-spacing));
+  padding-block: var(--message-edge-spacing);
+  margin-block-end: calc(var(--composer-bottom-inset) + var(--composer-height));
   overflow-y: auto;
 }
 
@@ -226,6 +227,15 @@ main {
 .user-message.is-sending {
   z-index: 2;
   pointer-events: none;
+}
+
+.user-message.is-sending > .user-bubble {
+  position: fixed;
+  max-inline-size: none;
+}
+
+.user-message.is-sending > .user-message-meta {
+  visibility: hidden;
 }
 
 .home-messages > .user-message:not(:first-child) {
