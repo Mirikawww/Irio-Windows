@@ -8,6 +8,8 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { version as packageVersion } from "../package.json";
 import { captureDraft, flyMessage } from "./messageSendMotion";
 import { ChatMessage } from "./ChatMessage";
+import { appendMessage, loadConversations, newConversation, saveConversation } from "./conversations";
+import type { Conversation } from "./conversations";
 import type { Message } from "./ChatMessage";
 import { ComposerAddMenu, DraftAttachments } from "./ChatAttachments";
 import { attachmentFeedbackMessage } from "./attachmentCopy";
@@ -56,11 +58,16 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
     notices: AttachmentNotice[];
   }>({ attachments: [], notices: [] });
   const [checkingAttachments, setCheckingAttachments] = useState(false);
-  const attachmentCheckInProgress = useRef(false);
+  const attachmentCheckInProgress = useRef<string | null>(null);
   const attachmentLimitReached = attachments.length >= maxChatAttachments;
   const nextAttachment = useRef(0);
   const nextAttachmentNotice = useRef(0);
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [conversation, setConversation] = useState(newConversation);
+  const [history, setHistory] = useState<Conversation[]>([]);
+  const [storageError, setStorageError] = useState<"load" | "save" | null>(null);
+  const drafts = useRef(new Map<string, { text: string; attachments: ChatAttachment[] }>());
+  const conversationList = useRef<HTMLElement>(null);
+  const { messages } = conversation;
   const emptyConversation = messages.length === 0;
   const messageList = useRef<HTMLDivElement>(null);
   const draftEditor = useRef<MDXEditorMethods>(null);
@@ -179,6 +186,47 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
     if (source) return flyMessage(source, composer, list);
   }, [messages, settingsOpen]);
 
+  useEffect(() => {
+    let active = true;
+    loadConversations().then((saved) => {
+      if (!active) return;
+      setHistory((current) => {
+        const ids = new Set(current.map((chat) => chat.id));
+        return [...current, ...saved.filter((chat) => !ids.has(chat.id))];
+      });
+    }).catch(() => { if (active) setStorageError("load"); });
+    return () => { active = false; };
+  }, []);
+
+  useLayoutEffect(() => {
+    conversationList.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" });
+  }, [conversation, collapsed, settingsOpen]);
+
+  function startConversation() {
+    openConversation(emptyConversation ? conversation : newConversation());
+  }
+
+  function openConversation(next: Conversation) {
+    if (next.id === conversation.id) {
+      draftEditor.current?.focus();
+      return;
+    }
+    if (!emptyConversation) {
+      drafts.current.set(conversation.id, { text: draftEditor.current?.getMarkdown() ?? draft, attachments });
+    }
+    const saved = drafts.current.get(next.id);
+    drafts.current.delete(next.id);
+    attachmentCheckInProgress.current = null;
+    sendOrigin.current = null;
+    flushSync(() => {
+      setCheckingAttachments(false);
+      setConversation(next);
+      setDraft(saved?.text ?? "");
+      setAttachmentDraft({ attachments: saved?.attachments ?? [], notices: [] });
+    });
+    draftEditor.current?.focus();
+  }
+
   function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (attachmentCheckInProgress.current || checkingAttachments) return;
@@ -189,7 +237,10 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
       sendOrigin.current = captureDraft(composerForm.current, messageList.current);
     }
     const message: Message = { role: "user", text, attachments, sentAt: Date.now() };
-    setMessages((previous) => [...previous, message]);
+    const updated = appendMessage(conversation, message);
+    setConversation(updated);
+    setHistory((current) => [updated, ...current.filter((chat) => chat.id !== updated.id)]);
+    void saveConversation(updated).catch(() => setStorageError("save"));
     setDraft("");
     setAttachmentDraft({ attachments: [], notices: [] });
     draftEditor.current?.setMarkdown("");
@@ -198,13 +249,15 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
 
   async function addAttachments(files: File[]) {
     if (attachmentCheckInProgress.current || checkingAttachments) return;
-    attachmentCheckInProgress.current = true;
+    const checkId = crypto.randomUUID();
+    attachmentCheckInProgress.current = checkId;
     setCheckingAttachments(true);
 
     try {
       const { accepted, overflow, duplicate, readError } = await selectAttachments(
         attachments.map(({ file }) => file), files,
       );
+      if (attachmentCheckInProgress.current !== checkId) return;
       const added = accepted.map((file) => ({ id: nextAttachment.current++, file }));
       const batchId = nextAttachmentNotice.current++;
       setAttachmentDraft((current) => {
@@ -220,8 +273,10 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
         };
       });
     } finally {
-      attachmentCheckInProgress.current = false;
-      setCheckingAttachments(false);
+      if (attachmentCheckInProgress.current === checkId) {
+        attachmentCheckInProgress.current = null;
+        setCheckingAttachments(false);
+      }
     }
   }
 
@@ -513,8 +568,9 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
           </nav>
         )}
         {!settingsOpen && !collapsed && (
-          <div className="settings-navigation">
-            <SettingsEntry leading={<SquarePen aria-hidden="true" />}>
+          <div className="settings-navigation chat-navigation">
+            <SettingsEntry leading={<SquarePen aria-hidden="true" />}
+              onClick={startConversation}>
               {copy.newChat}
             </SettingsEntry>
             <SettingsEntry
@@ -524,6 +580,14 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
             >
               {copy.settings}
             </SettingsEntry>
+            <nav className="conversation-list" ref={conversationList} aria-label={copy.conversations}>
+              {(emptyConversation ? [conversation, ...history] : history).map((chat) => (
+                <SettingsEntry key={chat.id} leading={null} aria-current={chat.id === conversation.id ? "page" : undefined}
+                  onClick={() => openConversation(chat)} data-tooltip={chat.title || undefined}>
+                  {chat.title || copy.untitledChat}
+                </SettingsEntry>
+              ))}
+            </nav>
           </div>
         )}
       </div>
@@ -581,7 +645,7 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
           </section>
         ) : (
           <>
-            <div className="home-messages" ref={messageList} role="log" aria-label={copy.messages}>
+            <div key={conversation.id} className="home-messages" ref={messageList} role="log" aria-label={copy.messages}>
               {messages.map((message, index) => (
                 <ChatMessage key={index} {...message} language={language} />
               ))}
@@ -609,7 +673,7 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
                     }));
                   }} />
               )}
-              <ComposerEditor editorRef={draftEditor} markdown={draft} onChange={setDraft} language={language} />
+              <ComposerEditor key={conversation.id} editorRef={draftEditor} markdown={draft} onChange={setDraft} language={language} />
               <div className="composer-actions">
                 <ComposerAddMenu language={language} atLimit={attachmentLimitReached} checking={checkingAttachments}
                   onFilesSelected={addAttachments} />
@@ -639,11 +703,12 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
           onKeyDown={resizeFromKeyboard}
         />
       )}
-      <Alert notices={notices.map(({ id, kind, overflow }) => ({
+      <Alert notices={storageError ? [{ id: storageError, kind: "storage", message: copy[storageError] }] : notices.map(({ id, kind, overflow }) => ({
         id, kind,
         message: attachmentFeedbackMessage(language, overflow ? "overflow" : kind),
       }))}
-        closeLabel={language === "zh" ? "关闭提示" : "Dismiss notification"} onDismiss={dismissAttachmentNotice} />
+        closeLabel={language === "zh" ? "关闭提示" : "Dismiss notification"}
+        onDismiss={storageError ? () => setStorageError(null) : dismissAttachmentNotice} />
       <TooltipLayer />
     </div>
   );
