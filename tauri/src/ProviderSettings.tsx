@@ -1051,7 +1051,7 @@ function AddProviderDialog({ language, saving, onDismiss, onSave }: {
   const [apiKeys, setApiKeys] = useState<ApiKey[]>([]);
   const [managingKeys, setManagingKeys] = useState(false);
   const [headers, setHeaders] = useState<HeadersDraft>({ mode: "list", rows: [] });
-  const [error, setError] = useState<ProviderError | null>(null);
+  const [error, setError] = useState<{ id: string; kind: "invalidUrl" | "saveError" } | null>(null);
 
   useEffect(() => {
     const element = dialog.current;
@@ -1059,10 +1059,8 @@ function AddProviderDialog({ language, saving, onDismiss, onSave }: {
     return () => { element?.close(); };
   }, []);
 
-  const resolvedEndpoint = endpoint.trim() || protocols[protocol][1];
-  const endpointValid = validProviderEndpoint(resolvedEndpoint);
   const normalizedHeaders = readHeadersDraft(headers);
-  const complete = !!name.trim() && endpointValid && normalizedHeaders !== null
+  const complete = !!name.trim() && normalizedHeaders !== null
     && (headers.mode === "json" || headers.rows.every(({ name }) => !!name.trim()));
 
   const dismiss = () => closeProviderDialog(dialog.current);
@@ -1070,13 +1068,18 @@ function AddProviderDialog({ language, saving, onDismiss, onSave }: {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!complete || !normalizedHeaders || saving || dialog.current?.dataset.closing) return;
+    const resolvedEndpoint = endpoint.trim() || protocols[protocol][1];
+    if (!validProviderEndpoint(resolvedEndpoint)) {
+      setError({ id: crypto.randomUUID(), kind: "invalidUrl" });
+      return;
+    }
     setError(null);
     const saved = await onSave({
       id: crypto.randomUUID(), name: name.trim(), protocol, endpoint: resolvedEndpoint,
       apiKeys, headers: normalizedHeaders, enabled: true,
     });
     if (saved) void dismiss();
-    else setError("saveError");
+    else setError({ id: crypto.randomUUID(), kind: "saveError" });
   }
 
   return (
@@ -1105,8 +1108,10 @@ function AddProviderDialog({ language, saving, onDismiss, onSave }: {
           <fieldset disabled={saving}>
             <legend><label htmlFor="new-provider-endpoint">{copy.endpoint}</label></legend>
             <input className="provider-input" id="new-provider-endpoint" dir="ltr" value={endpoint}
-              placeholder={protocols[protocol][1]} onChange={(event) => setEndpoint(event.target.value)} />
-            {!endpointValid && <p className="personal-hint">{copy.invalidUrl}</p>}
+              placeholder={protocols[protocol][1]} onChange={(event) => {
+                setEndpoint(event.target.value);
+                if (error?.kind === "invalidUrl") setError(null);
+              }} />
           </fieldset>
           <fieldset disabled={saving}>
             <legend>{copy.apiKey}</legend>
@@ -1117,12 +1122,13 @@ function AddProviderDialog({ language, saving, onDismiss, onSave }: {
             <ProviderHeadersEditor copy={copy} draft={headers} onChange={setHeaders} />
           </fieldset>
         </div>
-        {error && <p className="personal-hint" role="alert">{copy[error]}</p>}
         <div className="personal-actions provider-form-actions">
           <Button disabled={saving} onClick={() => void dismiss()}>{copy.cancel}</Button>
           <Button type="submit" className="provider-add-save" disabled={!complete || saving}>{copy.save}</Button>
         </div>
       </form>
+      <Alert topLayer closeLabel={copy.close} notices={error ? [{ id: error.id, message: copy[error.kind] }] : []}
+        onDismiss={(id) => setError((current) => current?.id === id ? null : current)} />
       {managingKeys && (
         <ManageProviderKeysDialog copy={copy} initialKeys={apiKeys}
           onDismiss={() => setManagingKeys(false)} onSave={(keys) => { setApiKeys(keys); return true; }} />
