@@ -97,6 +97,11 @@ const copyByLanguage = {
 let previewProviders: Provider[] = [];
 let pendingWrite: Promise<unknown> = Promise.resolve();
 
+function loadProviders() {
+  return pendingWrite.catch(() => {}).then(() =>
+    isTauri() ? invoke<Provider[]>("load_provider_settings") : previewProviders);
+}
+
 function preserveModelCaches(keys: ApiKey[], savedKeys: ApiKey[]) {
   return keys.map(({ modelCache: _cache, ...key }) => {
     const modelCache = savedKeys.find((saved) => saved.value === key.value)?.modelCache;
@@ -178,9 +183,7 @@ export function ProviderSettings({ language, editor, onEditorChange, headingRef 
 
   useEffect(() => {
     let active = true;
-    const load = pendingWrite.catch(() => {}).then(() =>
-      isTauri() ? invoke<Provider[]>("load_provider_settings") : previewProviders);
-    void load.then((items) => {
+    void loadProviders().then((items) => {
       if (!active) return;
       const loaded = fillProviderAvatarHues(items);
       latestProviders.current = savedProviders.current = loaded;
