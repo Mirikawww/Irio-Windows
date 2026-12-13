@@ -9,6 +9,7 @@ import { version as packageVersion } from "../package.json";
 import { captureDraft, flyMessage } from "./messageSendMotion";
 import { captureConversationList } from "./conversationListMotion";
 import { ChatMessage } from "./ChatMessage";
+import { ModelSelector, useModelSelection } from "./ModelSelector";
 import { appendMessage, loadConversations, newConversation, saveConversation } from "./conversations";
 import type { Conversation } from "./conversations";
 import type { Message } from "./ChatMessage";
@@ -106,6 +107,7 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
   const [creditsOpen, setCreditsOpen] = useState(false);
   const [providerEditor, setProviderEditor] = useState<"edit" | null>(null);
   const settingsOpen = settingsPage !== null;
+  const selection = useModelSelection(settingsOpen);
   const activeSettings = settingsEntries.find(({ id }) => id === settingsPage);
   const [maximized, setMaximized] = useState(false);
   const settingsTitle = useRef<HTMLHeadingElement>(null);
@@ -855,6 +857,7 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
               <div className="composer-actions">
                 <ComposerAddMenu language={language} atLimit={attachmentLimitReached} checking={checkingAttachments}
                   onFilesSelected={addAttachments} />
+                <ModelSelector language={language} selection={selection} onConfigure={() => switchSettingsPage("providers")} />
                 <Button variant="icon" className="composer-send" type="submit" aria-label={copy.send} data-tooltip={copy.send}
                   disabled={checkingAttachments || (!draftHasContent && !attachments.length)}>
                   <ArrowUp size={18} aria-hidden="true" />
