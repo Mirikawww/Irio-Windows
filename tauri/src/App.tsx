@@ -118,7 +118,7 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
     notices: AttachmentNotice[];
   }>({ attachments: [], notices: [] });
   const [checkingAttachments, setCheckingAttachments] = useState(false);
-  const attachmentCheckInProgress = useRef<string | null>(null);
+  const attachmentQueue = useRef<File[][] | null>(null);
   const attachmentLimitReached = attachments.length >= maxChatAttachments;
   const nextAttachment = useRef(0);
   const nextAttachmentNotice = useRef(0);
@@ -363,7 +363,7 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
       playListMotion.current = captureConversationList(conversationList.current);
     }
     drafts.current.delete(next.id);
-    attachmentCheckInProgress.current = null;
+    attachmentQueue.current = null;
     sendOrigin.current = null;
     flushSync(() => {
       setCheckingAttachments(false);
@@ -377,7 +377,7 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
 
   function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (attachmentCheckInProgress.current || checkingAttachments) return;
+    if (attachmentQueue.current || checkingAttachments) return;
     const markdown = draftEditor.current?.getMarkdown().trim() ?? "";
     const text = hasComposerContent(markdown) ? markdown : "";
     if (!text && !attachments.length) return;
@@ -401,33 +401,37 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
   }
 
   async function addAttachments(files: File[]) {
-    if (attachmentCheckInProgress.current || checkingAttachments) return;
-    const checkId = crypto.randomUUID();
-    attachmentCheckInProgress.current = checkId;
+    if (attachmentQueue.current) {
+      attachmentQueue.current.push(files);
+      return;
+    }
+    const queue = [files];
+    attachmentQueue.current = queue;
     setCheckingAttachments(true);
-
+    const existing = attachments.map(({ file }) => file);
     try {
-      const { accepted, overflow, duplicate, readError } = await selectAttachments(
-        attachments.map(({ file }) => file), files,
-      );
-      if (attachmentCheckInProgress.current !== checkId) return;
-      const added = accepted.map((file) => ({ id: nextAttachment.current++, file }));
-      const batchId = nextAttachmentNotice.current++;
-      setAttachmentDraft((current) => {
-        const attachments = [...current.attachments, ...added];
-        const feedback = { limit: attachments.length >= maxChatAttachments, duplicate, readError };
-        const newNotices: AttachmentNotice[] = attachmentNoticeKinds
-          .filter((kind) => feedback[kind])
-          .map((kind) => ({ id: `${batchId}-${kind}`, kind }));
-        const notices = [...current.notices.filter(({ kind }) => !feedback[kind]), ...newNotices];
-        return {
-          attachments,
-          notices: overflow ? notices.map((notice) => notice.kind === "limit" ? { ...notice, overflow: true } : notice) : notices,
-        };
-      });
+      for (const batch of queue) {
+        const { accepted, overflow, duplicate, readError } = await selectAttachments(existing, batch);
+        if (attachmentQueue.current !== queue) return;
+        existing.push(...accepted);
+        const added = accepted.map((file) => ({ id: nextAttachment.current++, file }));
+        const batchId = nextAttachmentNotice.current++;
+        setAttachmentDraft((current) => {
+          const attachments = [...current.attachments, ...added];
+          const feedback = { limit: attachments.length >= maxChatAttachments, duplicate, readError };
+          const newNotices: AttachmentNotice[] = attachmentNoticeKinds
+            .filter((kind) => feedback[kind])
+            .map((kind) => ({ id: `${batchId}-${kind}`, kind }));
+          const notices = [...current.notices.filter(({ kind }) => !feedback[kind]), ...newNotices];
+          return {
+            attachments,
+            notices: overflow ? notices.map((notice) => notice.kind === "limit" ? { ...notice, overflow: true } : notice) : notices,
+          };
+        });
+      }
     } finally {
-      if (attachmentCheckInProgress.current === checkId) {
-        attachmentCheckInProgress.current = null;
+      if (attachmentQueue.current === queue) {
+        attachmentQueue.current = null;
         setCheckingAttachments(false);
       }
     }
@@ -821,6 +825,14 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
               className="home-composer"
               data-empty-conversation={emptyConversation}
               onSubmit={sendMessage}
+              onPasteCapture={(event) => {
+                if (!(event.target instanceof Element) || !event.target.closest(".composer-editor")) return;
+                const files = Array.from(event.clipboardData.files);
+                if (!files.length) return;
+                event.preventDefault();
+                event.stopPropagation();
+                void addAttachments(files);
+              }}
               onKeyDownCapture={(event) => {
                 if (!(event.target instanceof HTMLElement) || !event.target.matches(".composer-editable[contenteditable]")) return;
                 if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
@@ -833,7 +845,7 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
               {attachments.length > 0 && (
                 <DraftAttachments attachments={attachments} language={language} checking={checkingAttachments}
                   onRemove={(id) => {
-                    if (attachmentCheckInProgress.current) return;
+                    if (attachmentQueue.current) return;
                     setAttachmentDraft((current) => ({
                       ...current,
                       attachments: current.attachments.filter((attachment) => attachment.id !== id),
