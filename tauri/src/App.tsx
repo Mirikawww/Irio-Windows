@@ -387,7 +387,11 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
       sendOrigin.current = captureDraft(composerForm.current, messageList.current);
       if (emptyConversation && sendLifetime.current) fadeWelcome(composerForm.current, sendLifetime.current.signal);
     }
-    const message: Message = { role: "user", text, attachments, sentAt: Date.now() };
+    const { selected, effort } = selection;
+    const message: Message = {
+      role: "user", text, attachments, sentAt: Date.now(),
+      model: selected && { providerId: selected.providerId, keyIndex: selected.keyIndex, modelId: selected.modelId, effort },
+    };
     const updated = appendMessage(conversation, message);
     setExitingChat(null);
     if (emptyConversation || history[0]?.id !== conversation.id) {

@@ -6,10 +6,11 @@ import Markdown from "react-markdown";
 import type { Language } from "./appearance";
 import { MessageAttachments } from "./ChatAttachments";
 import type { ChatAttachment } from "./ChatAttachments";
+import type { ModelChoice } from "./ModelSelector";
 import { Button } from "./components";
 
 export type Message = { text: string } & (
-  | { role: "user"; sentAt: number; attachments?: ChatAttachment[] }
+  | { role: "user"; sentAt: number; attachments?: ChatAttachment[]; model?: ModelChoice }
   | { role: "assistant" }
 );
 
