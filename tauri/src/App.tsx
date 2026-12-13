@@ -842,16 +842,15 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
               }}
             >
               {emptyConversation && <WelcomeGreeting language={language} name={profileName} />}
-              {attachments.length > 0 && (
-                <DraftAttachments attachments={attachments} language={language} checking={checkingAttachments}
-                  onRemove={(id) => {
-                    if (attachmentQueue.current) return;
-                    setAttachmentDraft((current) => ({
-                      ...current,
-                      attachments: current.attachments.filter((attachment) => attachment.id !== id),
-                    }));
-                  }} />
-              )}
+              <DraftAttachments key={conversation.id + ":" + messages.length}
+                attachments={attachments} language={language} checking={checkingAttachments}
+                onRemove={(id) => {
+                  if (attachmentQueue.current) return;
+                  setAttachmentDraft((current) => ({
+                    ...current,
+                    attachments: current.attachments.filter((attachment) => attachment.id !== id),
+                  }));
+                }} />
               <ComposerEditor key={conversation.id} editorRef={draftEditor} markdown={draft} onChange={setDraft} language={language} />
               <div className="composer-actions">
                 <ComposerAddMenu language={language} atLimit={attachmentLimitReached} checking={checkingAttachments}

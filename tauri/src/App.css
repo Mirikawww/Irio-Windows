@@ -393,7 +393,7 @@ main {
   align-self: end;
   z-index: 1;
   display: grid;
-  gap: var(--composer-row-gap);
+  grid-template-columns: minmax(0, 1fr);
   min-block-size: var(--composer-height);
   margin-block-end: var(--composer-bottom-inset);
   padding: var(--composer-block-padding);
@@ -461,6 +461,7 @@ main {
 
 
 .composer-actions {
+  margin-block-start: var(--composer-row-gap);
   display: flex;
   align-items: center;
   justify-content: space-between;

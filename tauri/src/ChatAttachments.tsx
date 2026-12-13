@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { File, Plus, X } from "lucide-react";
 import type { Language } from "./appearance";
 import { interfaceCopy } from "./appearance";
@@ -181,22 +181,51 @@ export function DraftAttachments({ attachments, language, checking, onRemove }: 
   onRemove: (id: number) => void;
 }) {
   const copy = attachmentCopy[language];
+  const tray = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLUListElement>(null);
+
+  useLayoutEffect(() => {
+    const panel = tray.current;
+    const list = content.current;
+    if (!panel || !list) return;
+    // Observe the natural height, not the animated wrapper, to avoid a resize loop.
+    let height = list.getBoundingClientRect().height;
+    let motion: Animation | undefined;
+    const observer = new ResizeObserver(() => {
+      const next = list.getBoundingClientRect().height;
+      if (next === height) return;
+      const from = motion?.playState === "running" ? panel.getBoundingClientRect().height : height;
+      height = next;
+      motion?.cancel();
+      if (!panel.closest('[data-motion="full"]') || Math.abs(next - from) < 1) return;
+      motion = panel.animate([{ height: from + "px" }, { height: next + "px" }], {
+        duration: next > from ? 260 : 200, easing: "cubic-bezier(0.22, 0.78, 0.18, 1)",
+      });
+    });
+    observer.observe(list, { box: "border-box" });
+    return () => {
+      observer.disconnect();
+      motion?.cancel();
+    };
+  }, []);
 
   return (
-    <ul className="chat-attachments draft-attachments" aria-label={copy.attachments}>
-      {attachments.map(({ id, file }) => isImage(file)
-        ? <DraftImage key={id} id={id} file={file} language={language} checking={checking} onRemove={onRemove} />
-        : (
-        <li key={id} className="chat-attachment">
-          <AttachmentFileIcon file={file} />
-          <span className="chat-attachment-name" data-tooltip={file.name}>{file.name}</span>
-          <Button variant="icon" className="draft-attachment-remove" aria-label={`${copy.remove} ${file.name}`}
-            data-tooltip={copy.remove} disabled={checking} onClick={() => onRemove(id)}>
-            <X size={14} aria-hidden="true" />
-          </Button>
-        </li>
-      ))}
-    </ul>
+    <div className="draft-attachment-tray" ref={tray}>
+      <ul ref={content} className="chat-attachments draft-attachments" aria-label={copy.attachments}>
+        {attachments.map(({ id, file }) => isImage(file)
+          ? <DraftImage key={id} id={id} file={file} language={language} checking={checking} onRemove={onRemove} />
+          : (
+          <li key={id} className="chat-attachment">
+            <AttachmentFileIcon file={file} />
+            <span className="chat-attachment-name" data-tooltip={file.name}>{file.name}</span>
+            <Button variant="icon" className="draft-attachment-remove" aria-label={`${copy.remove} ${file.name}`}
+              data-tooltip={copy.remove} disabled={checking} onClick={() => onRemove(id)}>
+              <X size={14} aria-hidden="true" />
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
