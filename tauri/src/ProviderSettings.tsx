@@ -102,6 +102,28 @@ function loadProviders() {
     isTauri() ? invoke<Provider[]>("load_provider_settings") : previewProviders);
 }
 
+export type ComposerModel = {
+  providerId: string; provider: string; keyIndex: number; keyName: string; modelId: string; name: string;
+};
+
+export async function loadComposerModels(): Promise<ComposerModel[]> {
+  const providers = await loadProviders();
+  return providers.filter((provider) => provider.enabled).flatMap((provider) => {
+    const models: ComposerModel[] = [];
+    for (const [keyIndex, key] of provider.apiKeys.entries()) {
+      if (!key.enabled || !key.modelCache) continue;
+      const { metadata, disabledModels } = key.modelCache;
+      const disabled = new Set(disabledModels);
+      for (const modelId of new Set(key.modelCache.models)) {
+        if (disabled.has(modelId)) continue;
+        const name = modelDisplayName(metadata?.[modelId]?.name || modelId);
+        models.push({ providerId: provider.id, provider: provider.name, keyIndex, keyName: key.name, modelId, name });
+      }
+    }
+    return models;
+  });
+}
+
 function preserveModelCaches(keys: ApiKey[], savedKeys: ApiKey[]) {
   return keys.map(({ modelCache: _cache, ...key }) => {
     const modelCache = savedKeys.find((saved) => saved.value === key.value)?.modelCache;
