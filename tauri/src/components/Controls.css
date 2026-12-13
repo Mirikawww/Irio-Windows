@@ -20,6 +20,10 @@ svg.lucide {
   stroke-width: 1;
 }
 
+svg.lucide > * {
+  vector-effect: non-scaling-stroke;
+}
+
 @media (forced-colors: none) {
   svg.lucide {
     stroke: var(--muted-foreground-color);
