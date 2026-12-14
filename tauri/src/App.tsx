@@ -6,7 +6,7 @@ import { Channel, invoke, isTauri } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { version as packageVersion } from "../package.json";
-import { captureDraft, flyMessage } from "./messageSendMotion";
+import { captureDraft, flyMessage, messageFlightDuration, shouldAnimateMessageEntry } from "./messageSendMotion";
 import { captureConversationList } from "./conversationListMotion";
 import { appendAssistantDelta, applyGenerationEvent } from "./generationState";
 import type { GenerationEvent } from "./generationState";
@@ -135,6 +135,7 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
     requestId: string; buffer: string; timer?: number; startedAt: number; modelId: string; modelName: string; effort: string; savedAt: number; outputTokens?: number; isStreamed?: boolean; firstTextAt?: number; lastTextAt?: number;
   }>());
   const [pendingConversations, setPendingConversations] = useState<Set<string>>(() => new Set());
+  const [thinkingEntry, setThinkingEntry] = useState<{ requestId: string; durationMs: number } | null>(null);
   const [storageError, setStorageError] = useState<"load" | "save" | "generation" | null>(null);
   const drafts = useRef(new Map<string, { text: string; attachments: ChatAttachment[] }>());
   const conversationList = useRef<HTMLElement>(null);
@@ -537,7 +538,7 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
     const distanceToBottom = list
       ? list.scrollHeight - list.clientHeight - list.scrollTop
       : Number.POSITIVE_INFINITY;
-    const animateMessageEntry = !reducedMotion && distanceToBottom < 40;
+    const animateMessageEntry = !reducedMotion && shouldAnimateMessageEntry(distanceToBottom);
     stickToBottom.current = true;
     smoothFollow.current = !animateMessageEntry;
     skipNextMessageScroll.current = !animateMessageEntry;
@@ -549,12 +550,17 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
     }
 
     const requestId = crypto.randomUUID();
+    const hasMessageFlight = sendOrigin.current !== null;
+    const thinkingEntryDuration = hasMessageFlight
+      ? messageFlightDuration(active.messages.length > 0)
+      : animateMessageEntry ? 180 : 0;
     const userMessage: Message = {
       role: "user", text, attachments, sentAt: Date.now(),
       model: { providerId: selected.providerId, keyIndex: selected.keyIndex, modelId: selected.modelId, effort },
     };
     const userConversation = appendMessage(active, userMessage);
     const pendingMessage: Message = { role: "assistant", text: "", requestId, streaming: true, modelId: selected.modelId, modelName: selected.name, effort };
+    setThinkingEntry({ requestId, durationMs: thinkingEntryDuration });
     const visibleConversation = { ...userConversation, messages: [...userConversation.messages, pendingMessage] };
 
     conversationRef.current = visibleConversation;
@@ -1010,7 +1016,9 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
                   }}
                   inert={leaving} aria-hidden={leaving || undefined} role={leaving ? undefined : "log"} aria-label={copy.messages}>
                   {chat.messages.map((message, index) => (
-                    <ChatMessage key={index} {...message} language={language} />
+                    <ChatMessage key={index} {...message} language={language} isLatest={index === chat.messages.length - 1}
+                      thinkingEntryDurationMs={thinkingEntry && message.role === "assistant" && message.requestId === thinkingEntry.requestId
+                        ? thinkingEntry.durationMs : undefined} />
                   ))}
                 </div>
               );

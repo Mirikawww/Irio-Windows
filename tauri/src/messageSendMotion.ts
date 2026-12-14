@@ -9,6 +9,14 @@ export function captureDraft(composer: HTMLElement, list: HTMLElement) {
   };
 }
 
+export function messageFlightDuration(hasPreviousMessage: boolean) {
+  return hasPreviousMessage ? 420 : 480;
+}
+
+export function shouldAnimateMessageEntry(distanceToBottom: number) {
+  return distanceToBottom < 40;
+}
+
 export function flyMessage(source: ReturnType<typeof captureDraft>, composer: HTMLElement, list: HTMLElement, signal: AbortSignal) {
   const row = Array.from(list.children).reverse().find((element) => element.classList.contains("user-message"));
   const bubble = row?.querySelector<HTMLElement>(".user-bubble");
@@ -24,7 +32,7 @@ export function flyMessage(source: ReturnType<typeof captureDraft>, composer: HT
   const shift = previous && source.previousTop !== undefined
     ? source.previousTop - previous.getBoundingClientRect().top : 0;
   const timing: KeyframeAnimationOptions = {
-    duration: previous ? 420 : 480, easing: "cubic-bezier(0.22, 0.78, 0.18, 1)", composite: "add",
+    duration: messageFlightDuration(Boolean(previous)), easing: "cubic-bezier(0.22, 0.78, 0.18, 1)", composite: "add",
   };
   const animations: Animation[] = [];
   const move = (element: Element, x: number, y: number) => {

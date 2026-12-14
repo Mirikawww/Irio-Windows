@@ -63,11 +63,14 @@ function useMessageCopy(text: string) {
 
 export const ChatMessage = memo(function ChatMessage(message: Message & {
   language: Language;
+  isLatest?: boolean;
+  thinkingEntryDurationMs?: number;
 }) {
   if (message.role === "user") return <UserBubble {...message} />;
   return (
     <div className="message-markdown assistant-reply" data-streaming={message.streaming || undefined}
-      >
+      data-latest={message.isLatest || undefined}
+      data-thinking-entry={message.thinkingEntryDurationMs || undefined}>
       {message.text
         ? <div className="assistant-output">
             <Markdown remarkPlugins={markdownPlugins} rehypePlugins={mathRenderers} components={markdownComponents}>
@@ -80,7 +83,7 @@ export const ChatMessage = memo(function ChatMessage(message: Message & {
   );
 });
 
-function UserBubble({ text, sentAt, attachments, language }: {
+function UserBubble({ text, sentAt, attachments, language, isLatest }: {
   text: string;
   sentAt: number;
   attachments?: ChatAttachment[];
@@ -91,7 +94,7 @@ function UserBubble({ text, sentAt, attachments, language }: {
   const labels = copyLabels[language];
 
   return (
-    <div className="user-message">
+    <div className="user-message" data-latest={isLatest || undefined}>
       <div className="user-bubble">
         {attachments && attachments.length > 0 && <MessageAttachments attachments={attachments} language={language} />}
         {text && <div className="message-markdown"><Markdown remarkPlugins={markdownPlugins} rehypePlugins={mathRenderers} components={markdownComponents}>
