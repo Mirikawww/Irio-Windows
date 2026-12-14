@@ -147,7 +147,7 @@ function MarkdownCodeBlock({ children }: ComponentProps<"pre">) {
   );
 }
 
-function AssistantMessageFooter({ text, language }: Extract<Message, { role: "assistant" }> & { language: Language }) {
+function AssistantMessageFooter({ text, modelName, effort, language }: Extract<Message, { role: "assistant" }> & { language: Language }) {
   const { status, copyMessage } = useMessageCopy(text);
   const labels = assistantCopy[language];
   return (
@@ -156,6 +156,9 @@ function AssistantMessageFooter({ text, language }: Extract<Message, { role: "as
         data-tooltip={status === "copied" ? labels.copied : status === "failed" ? labels.failed : labels.copy}>
         {status === "copied" ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />}
       </Button>
+      <span className="assistant-message-meta">
+        {(modelName || effort) && <span className="assistant-model-info">{modelName}{modelName && effort ? " " : ""}{effort}</span>}
+      </span>
       <span className="assistant-copy-status" role="status">{status === "idle" ? "" : status === "copied" ? labels.copied : labels.failed}</span>
     </div>
   );

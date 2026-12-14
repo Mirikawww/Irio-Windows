@@ -383,6 +383,10 @@ main {
 
 .assistant-message-footer { display: flex; align-items: center; gap: 5px; min-height: 24px; margin-block-start: 4px; user-select: none; }
 .assistant-copy.icon-button { inline-size: 24px; block-size: 24px; }
+.assistant-message-meta { display: none; flex-wrap: wrap; color: var(--personal-secondary); font-size: 11px; line-height: 18px; }
+.assistant-message-meta { user-select: none; }
+.assistant-reply:hover .assistant-message-meta,
+.assistant-message-footer:focus-within .assistant-message-meta { display: inline-flex; }
 .assistant-copy-status { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
 .assistant-generation-error { color: light-dark(#9b2929, #ff9292); white-space: pre-wrap; }
 
