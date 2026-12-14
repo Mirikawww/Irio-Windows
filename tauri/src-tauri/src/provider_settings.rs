@@ -472,45 +472,41 @@ fn apply_model_catalog_metadata(groups: &mut [KeyModels], catalog: &HashMap<Stri
     }
 }
 
+fn generation_headers(protocol: Protocol, provider: &Provider, key: &ApiKey, accept: &str) -> Result<reqwest::header::HeaderMap, String> {
+    use reqwest::header::{HeaderMap, HeaderName, HeaderValue, ACCEPT, AUTHORIZATION};
+    let mut headers = HeaderMap::new();
+    headers.insert(ACCEPT, HeaderValue::from_str(accept).map_err(|_| "Invalid response type")?);
+    if protocol == Protocol::Anthropic { headers.insert("anthropic-version", HeaderValue::from_static("2023-06-01")); }
+    for header in &provider.headers {
+        let name = HeaderName::try_from(&header.name).map_err(|_| "Invalid provider header")?;
+        let mut value = HeaderValue::from_str(&header.value).map_err(|_| "Invalid provider header value")?;
+        value.set_sensitive(true);
+        headers.insert(name, value);
+    }
+    if matches!(protocol, Protocol::Gemini | Protocol::GeminiInteractions) {
+        let mut value = HeaderValue::from_str(&key.value).map_err(|_| "Invalid API key")?;
+        value.set_sensitive(true);
+        headers.insert("x-goog-api-key", value);
+    } else if protocol == Protocol::Anthropic {
+        let mut value = HeaderValue::from_str(&key.value).map_err(|_| "Invalid API key")?;
+        value.set_sensitive(true);
+        headers.insert("x-api-key", value);
+    } else {
+        let mut value = HeaderValue::from_str(&format!("Bearer {}", key.value)).map_err(|_| "Invalid API key")?;
+        value.set_sensitive(true);
+        headers.insert(AUTHORIZATION, value);
+    }
+    Ok(headers)
+}
+
 async fn request_key_models(
     client: &reqwest::Client,
     provider: &Provider,
     key: &ApiKey,
 ) -> Result<Vec<String>, ()> {
-    use reqwest::header::{ACCEPT, AUTHORIZATION, HeaderMap, HeaderName, HeaderValue};
-
     let url = model_list_url(provider).ok_or(())?;
     let protocol = provider.protocol;
-    let gemini = matches!(protocol, Protocol::Gemini | Protocol::GeminiInteractions);
-    let mut headers = HeaderMap::new();
-    headers.insert(ACCEPT, HeaderValue::from_static("application/json"));
-    if protocol == Protocol::Anthropic {
-        headers.insert("anthropic-version", HeaderValue::from_static("2023-06-01"));
-    }
-    for header in &provider.headers {
-        let name = HeaderName::try_from(&header.name).map_err(|_| ())?;
-        let mut value = HeaderValue::from_str(&header.value).map_err(|_| ())?;
-        value.set_sensitive(true);
-        headers.insert(name, value);
-    }
-    // Per-key authentication takes precedence over provider-wide authentication headers.
-    if !gemini {
-        let mut value = HeaderValue::from_str(&format!("Bearer {}", key.value)).map_err(|_| ())?;
-        value.set_sensitive(true);
-        headers.insert(AUTHORIZATION, value);
-    }
-    if gemini || protocol == Protocol::Anthropic {
-        let mut value = HeaderValue::from_str(&key.value).map_err(|_| ())?;
-        value.set_sensitive(true);
-        headers.insert(
-            if gemini {
-                "x-goog-api-key"
-            } else {
-                "x-api-key"
-            },
-            value,
-        );
-    }
+    let headers = generation_headers(protocol, provider, key, "application/json").map_err(|_| ())?;
 
     let deadline = Instant::now() + Duration::from_secs(20);
     let mut models = Vec::new();
