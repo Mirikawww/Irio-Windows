@@ -1,0 +1,43 @@
+import type { Conversation } from "./conversations";
+import type { Message } from "./ChatMessage";
+
+export type GenerationEvent = {
+  conversationId: string;
+  requestId: string;
+  kind: "delta" | "done" | "error" | "usage";
+  delta?: string;
+  error?: string;
+  outputTokens?: number;
+  decodeMs?: number;
+  isStreamed?: boolean;
+};
+
+export function appendAssistantDelta(conversation: Conversation, requestId: string, delta: string): Conversation {
+  const index = conversation.messages.findIndex((message) => message.role === "assistant" && message.requestId === requestId);
+  if (index < 0) return conversation;
+  const current = conversation.messages[index];
+  if (current.role !== "assistant" || !current.streaming) return conversation;
+  const messages = conversation.messages.slice();
+  messages[index] = { ...current, text: current.text + delta };
+  return { ...conversation, messages };
+}
+
+export function applyGenerationEvent(conversation: Conversation, activeRequestId: string, event: GenerationEvent): Conversation {
+  if (event.kind === "usage") return conversation;
+  if (event.conversationId !== conversation.id || event.requestId !== activeRequestId) return conversation;
+  const index = conversation.messages.findIndex((message) =>
+    message.role === "assistant" && message.requestId === activeRequestId,
+  );
+  if (index < 0) return conversation;
+  const current = conversation.messages[index];
+  if (current.role !== "assistant") return conversation;
+  if (event.kind === "delta" && !current.streaming) return conversation;
+  const next: Message = event.kind === "delta"
+      ? { ...current, text: current.text + (event.delta ?? "") }
+      : event.kind === "error"
+        ? { ...current, streaming: false, error: event.error ?? "Model request failed" }
+      : { ...current, streaming: false };
+  const messages = conversation.messages.slice();
+  messages[index] = next;
+  return { ...conversation, messages };
+}

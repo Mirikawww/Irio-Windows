@@ -17,7 +17,7 @@ import { normalizeDisplayMathDelimiters } from "./markdownMath";
 
 export type Message = { text: string } & (
   | { role: "user"; sentAt: number; attachments?: ChatAttachment[]; model?: ModelChoice }
-  | { role: "assistant" }
+  | { role: "assistant"; requestId?: string; streaming?: boolean; error?: string; modelId?: string; modelName?: string; effort?: string; elapsedMs?: number; completedAt?: number; outputTokens?: number; decodeMs?: number; isStreamed?: boolean }
 );
 
 const sendTimeFormat = new Intl.DateTimeFormat("en-GB", {
