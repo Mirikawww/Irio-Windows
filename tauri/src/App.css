@@ -175,6 +175,7 @@ body {
   min-inline-size: 0;
   overflow-x: hidden;
   overflow-y: auto;
+  scroll-behavior: auto;
   scrollbar-width: thin;
 }
 

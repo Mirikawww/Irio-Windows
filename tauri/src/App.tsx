@@ -142,6 +142,11 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
   const { messages } = conversation;
   const emptyConversation = messages.length === 0;
   const messageList = useRef<HTMLDivElement>(null);
+  const stickToBottom = useRef(true);
+  const smoothFollow = useRef(false);
+  const skipNextMessageScroll = useRef(false);
+  const finalSmoothScroll = useRef(false);
+  const lastViewedConversation = useRef(conversation.id);
   const exitingList = useRef<HTMLDivElement>(null);
   const [exitingChat, setExitingChat] = useState<Conversation | null>(null);
   const draftEditor = useRef<MDXEditorMethods>(null);
@@ -256,6 +261,19 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
     generationRuns.current.clear();
   }, []);
 
+  useLayoutEffect(() => {
+    const list = messageList.current;
+    if (!list || !stickToBottom.current) return;
+    if (skipNextMessageScroll.current) return;
+    const behavior: ScrollBehavior = smoothFollow.current || finalSmoothScroll.current ? "smooth" : "auto";
+    list.scrollTo({ top: list.scrollHeight, behavior });
+    finalSmoothScroll.current = false;
+    const frame = requestAnimationFrame(() => {
+      if (stickToBottom.current) list.scrollTo({ top: list.scrollHeight, behavior });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [messages]);
+
   useEffect(() => {
     const composer = composerForm.current;
     const list = messageList.current;
@@ -264,9 +282,14 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
     const observer = new ResizeObserver(() => {
       const atBottom = list.scrollHeight - list.clientHeight - list.scrollTop <= 1;
       list.style.setProperty("--composer-height", `${composer.offsetHeight}px`);
-      if (atBottom) list.scrollTop = list.scrollHeight;
+      if (atBottom || smoothFollow.current || finalSmoothScroll.current) {
+        const behavior: ScrollBehavior = smoothFollow.current || finalSmoothScroll.current ? "smooth" : "auto";
+        list.scrollTo({ top: list.scrollHeight, behavior });
+        finalSmoothScroll.current = false;
+      }
     });
     observer.observe(composer);
+    observer.observe(list);
     return () => observer.disconnect();
   }, [conversation.id, settingsOpen]);
 
@@ -308,7 +331,14 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
     if (!composer || !list || settingsOpen) return;
 
     list.style.setProperty("--composer-height", composer.offsetHeight + "px");
-    list.scrollTop = list.scrollHeight;
+    const switched = lastViewedConversation.current !== conversation.id;
+    lastViewedConversation.current = conversation.id;
+    const skipScrollForSmoothSend = skipNextMessageScroll.current;
+    skipNextMessageScroll.current = false;
+    if (source || switched || stickToBottom.current) {
+      const behavior: ScrollBehavior = skipScrollForSmoothSend || smoothFollow.current ? "smooth" : "auto";
+      list.scrollTo({ top: list.scrollHeight, behavior });
+    }
     if (source && sendLifetime.current) {
       flyMessage(source, composer, list, sendLifetime.current.signal);
       return;
@@ -327,7 +357,7 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
       motion?.cancel();
       fade?.cancel();
     };
-  }, [messages, settingsOpen]);
+  }, [messages.length, settingsOpen, conversation.id]);
 
   useEffect(() => {
     let active = true;
@@ -459,6 +489,8 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
     }
 
     flushGenerationBuffer(event.conversationId, run);
+    finalSmoothScroll.current = smoothFollow.current;
+    smoothFollow.current = false;
     const completedAt = Date.now();
     const elapsedMs = completedAt - run.startedAt;
     const updated = updateConversationById(event.conversationId, (current) => {
@@ -501,10 +533,21 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
     const markdown = draftEditor.current?.getMarkdown().trim() ?? "";
     const text = hasComposerContent(markdown) ? markdown : "";
     if (!text && !attachments.length) return;
-    if (!reducedMotion && composerForm.current && messageList.current) {
-      sendOrigin.current = captureDraft(composerForm.current, messageList.current);
+    const list = messageList.current;
+    const distanceToBottom = list
+      ? list.scrollHeight - list.clientHeight - list.scrollTop
+      : Number.POSITIVE_INFINITY;
+    const animateMessageEntry = !reducedMotion && distanceToBottom < 40;
+    stickToBottom.current = true;
+    smoothFollow.current = !animateMessageEntry;
+    skipNextMessageScroll.current = !animateMessageEntry;
+    finalSmoothScroll.current = false;
+    sendOrigin.current = null;
+    if (animateMessageEntry && composerForm.current && list) {
+      sendOrigin.current = captureDraft(composerForm.current, list);
       if (active.messages.length === 0 && sendLifetime.current) fadeWelcome(composerForm.current, sendLifetime.current.signal);
     }
+
     const requestId = crypto.randomUUID();
     const userMessage: Message = {
       role: "user", text, attachments, sentAt: Date.now(),
@@ -956,6 +999,15 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
               const leaving = chat === exitingChat;
               return (
                 <div key={chat.id} className="home-messages" ref={leaving ? exitingList : messageList}
+                  onScroll={(event) => {
+                    if (leaving) return;
+                    const list = event.currentTarget;
+                    if (smoothFollow.current || finalSmoothScroll.current) {
+                      stickToBottom.current = true;
+                      return;
+                    }
+                    stickToBottom.current = list.scrollHeight - list.clientHeight - list.scrollTop < 40;
+                  }}
                   inert={leaving} aria-hidden={leaving || undefined} role={leaving ? undefined : "log"} aria-label={copy.messages}>
                   {chat.messages.map((message, index) => (
                     <ChatMessage key={index} {...message} language={language} />
