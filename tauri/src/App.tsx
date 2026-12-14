@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent, MouseEvent, PointerEvent } from "react";
 import { flushSync } from "react-dom";
-import { ArrowLeft, ArrowUp, Info, Palette, PanelLeftClose, PanelLeftOpen, Server, Settings, SquarePen } from "lucide-react";
+import { ArrowLeft, ArrowUp, Info, Palette, PanelLeftClose, PanelLeftOpen, Server, Settings, Square, SquarePen } from "lucide-react";
 import { Channel, invoke, isTauri } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -479,6 +479,14 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
     generationRuns.current.delete(event.conversationId);
     setConversationPending(event.conversationId, false);
     if (updated) void saveConversation(updated).catch(() => setStorageError("save"));
+  }
+
+  function stopCurrentGeneration() {
+    const id = conversationRef.current.id;
+    const run = generationRuns.current.get(id);
+    if (!run) return;
+    receiveGenerationEvent({ conversationId: id, requestId: run.requestId, kind: "done" });
+    void invoke("cancel_generation", { conversationId: id, requestId: run.requestId }).catch(console.error);
   }
 
   function sendMessage(event: FormEvent<HTMLFormElement>) {
@@ -991,9 +999,14 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
                 <ComposerAddMenu language={language} atLimit={attachmentLimitReached} checking={checkingAttachments}
                   onFilesSelected={addAttachments} />
                 <ModelSelector language={language} selection={selection} onConfigure={() => switchSettingsPage("providers")} />
-                <Button variant="icon" className="composer-send" type="submit" aria-label={copy.send} data-tooltip={copy.send}
-                  disabled={pendingConversations.has(conversation.id) || checkingAttachments || !selection.selected || (!draftHasContent && !attachments.length)}>
-                  <ArrowUp size={18} aria-hidden="true" />
+                <Button variant="icon" className="composer-send" type={pendingConversations.has(conversation.id) ? "button" : "submit"}
+                  onClick={() => { if (pendingConversations.has(conversation.id)) stopCurrentGeneration(); }}
+                  aria-label={pendingConversations.has(conversation.id) ? copy.stopGeneration : copy.send}
+                  data-tooltip={pendingConversations.has(conversation.id) ? copy.stopGeneration : copy.send}
+                  disabled={!pendingConversations.has(conversation.id) && (checkingAttachments || !selection.selected || (!draftHasContent && !attachments.length))}>
+                  {pendingConversations.has(conversation.id)
+                    ? <Square size={15} fill="currentColor" aria-hidden="true" />
+                    : <ArrowUp size={18} aria-hidden="true" />}
                 </Button>
               </div>
             </form>
