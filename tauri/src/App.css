@@ -364,6 +364,13 @@ main {
   background: color-mix(in srgb, CanvasText 5%, Canvas);
 }
 
+.assistant-output .katex-display {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-block: 2px;
+}
+
 :is(.message-markdown, .composer-editor .composer-editable) blockquote {
   padding-inline-start: 8px;
   border-inline-start: 2px solid color-mix(in srgb, CanvasText 30%, transparent);
