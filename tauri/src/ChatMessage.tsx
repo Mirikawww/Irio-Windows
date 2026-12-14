@@ -15,6 +15,7 @@ import type { ChatAttachment } from "./ChatAttachments";
 import type { ModelChoice } from "./ModelSelector";
 import { Button } from "./components";
 import { normalizeDisplayMathDelimiters } from "./markdownMath";
+import { responseSpeed } from "./generationMetrics";
 
 export type Message = { text: string } & (
   | { role: "user"; sentAt: number; attachments?: ChatAttachment[]; model?: ModelChoice }
@@ -153,8 +154,7 @@ function AssistantMessageFooter({ text, modelName, effort, elapsedMs, completedA
   const completedTime = completedAt === undefined ? "" : new Intl.DateTimeFormat(language === "zh" ? "zh-CN" : "en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(completedAt);
   const relativeTime = completedAt === undefined ? "" : formatRelativeTime(completedAt, language);
   const elapsedSeconds = elapsedMs === undefined ? 0 : elapsedMs / 1000;
-  const speed = outputTokens !== undefined && outputTokens > 1 && decodeMs !== undefined && decodeMs > 0
-    ? { value: ((outputTokens - 1) * 1000 / decodeMs).toFixed(1), estimated: false } : null;
+  const speed = responseSpeed({ text, outputTokens, decodeMs, elapsedMs });
 
   return (
     <div className="assistant-message-footer">
