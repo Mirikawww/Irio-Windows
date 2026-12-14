@@ -147,12 +147,14 @@ function MarkdownCodeBlock({ children }: ComponentProps<"pre">) {
   );
 }
 
-function AssistantMessageFooter({ text, modelName, effort, elapsedMs, completedAt, language }: Extract<Message, { role: "assistant" }> & { language: Language }) {
+function AssistantMessageFooter({ text, modelName, effort, elapsedMs, completedAt, outputTokens, decodeMs, language }: Extract<Message, { role: "assistant" }> & { language: Language }) {
   const { status, copyMessage } = useMessageCopy(text);
   const labels = assistantCopy[language];
   const completedTime = completedAt === undefined ? "" : new Intl.DateTimeFormat(language === "zh" ? "zh-CN" : "en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(completedAt);
   const relativeTime = completedAt === undefined ? "" : formatRelativeTime(completedAt, language);
   const elapsedSeconds = elapsedMs === undefined ? 0 : elapsedMs / 1000;
+  const speed = outputTokens !== undefined && outputTokens > 1 && decodeMs !== undefined && decodeMs > 0
+    ? { value: ((outputTokens - 1) * 1000 / decodeMs).toFixed(1), estimated: false } : null;
 
   return (
     <div className="assistant-message-footer">
@@ -168,7 +170,10 @@ function AssistantMessageFooter({ text, modelName, effort, elapsedMs, completedA
           data-tooltip={completedTime ? labels.completedAt(completedTime, relativeTime) : undefined}>
           {elapsedSeconds.toFixed(1)}s
         </time>}
-
+        {speed !== null && <span className="assistant-stat"
+          data-tooltip={speed.estimated ? (language === "zh" ? "估算速度，缺失用量时按文本估算 token，缺失流式计时时使用总耗时" : "Estimated speed using text when token usage is missing and total duration when stream timing is missing") : undefined}>
+          {speed.value} tok/s
+        </span>}
       </span>
       <span className="assistant-copy-status" role="status">{status === "idle" ? "" : status === "copied" ? labels.copied : labels.failed}</span>
     </div>
