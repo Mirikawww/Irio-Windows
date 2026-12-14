@@ -321,6 +321,8 @@ main {
   align-self: stretch;
 }
 
+.assistant-generation-error { color: light-dark(#9b2929, #ff9292); white-space: pre-wrap; }
+
 :is(.message-markdown, .composer-editor .composer-editable) p {
   white-space: pre-wrap;
 }
@@ -329,7 +331,7 @@ main {
   margin: 0;
 }
 
-:is(.message-markdown, .composer-editor .composer-editable) > * + * {
+:is(.message-markdown, .composer-editor .composer-editable, .assistant-output) > * + * {
   margin-block-start: 8px;
 }
 

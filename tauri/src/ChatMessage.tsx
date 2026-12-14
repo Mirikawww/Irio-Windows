@@ -1,4 +1,4 @@
-import { Children, isValidElement, useEffect, useState } from "react";
+import { Children, isValidElement, memo, useEffect, useState } from "react";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
 import { Check, Code2, Copy } from "lucide-react";
 import { isTauri } from "@tauri-apps/api/core";
@@ -8,6 +8,7 @@ import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import "katex/dist/katex.min.css";
+import { interfaceCopy } from "./appearance";
 import type { Language } from "./appearance";
 import { MessageAttachments } from "./ChatAttachments";
 import type { ChatAttachment } from "./ChatAttachments";
@@ -60,20 +61,31 @@ function useMessageCopy(text: string) {
   return { status: feedback?.status ?? "idle", copyMessage } as const;
 }
 
-export function ChatMessage(message: Message & { language: Language }) {
+export const ChatMessage = memo(function ChatMessage(message: Message & {
+  language: Language;
+}) {
   if (message.role === "user") return <UserBubble {...message} />;
   return (
-    <div className="message-markdown assistant-reply">
-      <Markdown remarkPlugins={markdownPlugins} rehypePlugins={mathRenderers} components={markdownComponents}>{normalizeDisplayMathDelimiters(message.text)}</Markdown>
+    <div className="message-markdown assistant-reply" data-streaming={message.streaming || undefined}
+      >
+      {message.text
+        ? <div className="assistant-output">
+            <Markdown remarkPlugins={markdownPlugins} rehypePlugins={mathRenderers} components={markdownComponents}>
+              {normalizeDisplayMathDelimiters(message.text)}
+            </Markdown>
+          </div>
+        : message.streaming ? <span className="assistant-thinking">{interfaceCopy[message.language].thinking}</span> : null}
+      {message.error && <p className="assistant-generation-error" role="alert">{message.error}</p>}
     </div>
   );
-}
+});
 
 function UserBubble({ text, sentAt, attachments, language }: {
   text: string;
   sentAt: number;
   attachments?: ChatAttachment[];
   language: Language;
+  isLatest?: boolean;
 }) {
   const { status, copyMessage } = useMessageCopy(text);
   const labels = copyLabels[language];

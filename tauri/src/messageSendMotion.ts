@@ -10,7 +10,7 @@ export function captureDraft(composer: HTMLElement, list: HTMLElement) {
 }
 
 export function flyMessage(source: ReturnType<typeof captureDraft>, composer: HTMLElement, list: HTMLElement, signal: AbortSignal) {
-  const row = list.lastElementChild;
+  const row = Array.from(list.children).reverse().find((element) => element.classList.contains("user-message"));
   const bubble = row?.querySelector<HTMLElement>(".user-bubble");
   if (!row || !bubble) return;
 

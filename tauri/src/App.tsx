@@ -2,12 +2,15 @@ import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRe
 import type { FormEvent, KeyboardEvent, MouseEvent, PointerEvent } from "react";
 import { flushSync } from "react-dom";
 import { ArrowLeft, ArrowUp, Info, Palette, PanelLeftClose, PanelLeftOpen, Server, Settings, SquarePen } from "lucide-react";
-import { invoke, isTauri } from "@tauri-apps/api/core";
+import { Channel, invoke, isTauri } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { version as packageVersion } from "../package.json";
 import { captureDraft, flyMessage } from "./messageSendMotion";
 import { captureConversationList } from "./conversationListMotion";
+import { appendAssistantDelta, applyGenerationEvent } from "./generationState";
+import type { GenerationEvent } from "./generationState";
+import { prepareGenerationMessages } from "./generationRequest";
 import { ChatMessage } from "./ChatMessage";
 import { ModelSelector, useModelSelection } from "./ModelSelector";
 import { appendMessage, loadConversations, newConversation, saveConversation } from "./conversations";
@@ -125,8 +128,14 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
   const nextAttachment = useRef(0);
   const nextAttachmentNotice = useRef(0);
   const [conversation, setConversation] = useState(newConversation);
+  const conversationRef = useRef(conversation);
   const [history, setHistory] = useState<Conversation[]>([]);
-  const [storageError, setStorageError] = useState<"load" | "save" | null>(null);
+  const historyRef = useRef<Conversation[]>([]);
+  const generationRuns = useRef(new Map<string, {
+    requestId: string; buffer: string; timer?: number; startedAt: number; modelId: string; modelName: string; effort: string; savedAt: number; outputTokens?: number; isStreamed?: boolean; firstTextAt?: number; lastTextAt?: number;
+  }>());
+  const [pendingConversations, setPendingConversations] = useState<Set<string>>(() => new Set());
+  const [storageError, setStorageError] = useState<"load" | "save" | "generation" | null>(null);
   const drafts = useRef(new Map<string, { text: string; attachments: ChatAttachment[] }>());
   const conversationList = useRef<HTMLElement>(null);
   const playListMotion = useRef<ReturnType<typeof captureConversationList>>(undefined);
@@ -239,6 +248,14 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
     if (isTauri()) void getVersion().then(setVersion).catch(console.error);
   }, []);
 
+  useEffect(() => () => {
+    for (const [id, run] of generationRuns.current) {
+      if (run.timer !== undefined) window.clearTimeout(run.timer);
+      void invoke("cancel_generation", { conversationId: id, requestId: run.requestId }).catch(() => {});
+    }
+    generationRuns.current.clear();
+  }, []);
+
   useEffect(() => {
     const composer = composerForm.current;
     const list = messageList.current;
@@ -318,7 +335,9 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
       if (!active) return;
       setHistory((current) => {
         const ids = new Set(current.map((chat) => chat.id));
-        return [...current, ...saved.filter((chat) => !ids.has(chat.id))];
+        const merged = [...current, ...saved.filter((chat) => !ids.has(chat.id))];
+        historyRef.current = merged;
+        return merged;
       });
     }).catch(() => { if (active) setStorageError("load"); });
     return () => { active = false; };
@@ -328,7 +347,7 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
     conversationList.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" });
     playListMotion.current?.();
     playListMotion.current = undefined;
-  }, [conversation, settingsOpen]);
+  }, [conversation.id, conversation.title, settingsOpen]);
 
   function startConversation() {
     if (settingsOpen) {
@@ -367,6 +386,7 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
     drafts.current.delete(next.id);
     attachmentQueue.current = null;
     sendOrigin.current = null;
+    conversationRef.current = next;
     flushSync(() => {
       setCheckingAttachments(false);
       setExitingChat(!reducedMotion && !settingsOpen && !next.messages.length ? conversation : null);
@@ -377,34 +397,143 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
     draftEditor.current?.focus();
   }
 
+  function updateConversationById(id: string, update: (current: Conversation) => Conversation) {
+    const current = conversationRef.current.id === id
+      ? conversationRef.current
+      : historyRef.current.find((chat) => chat.id === id);
+    if (!current) return null;
+    const next = update(current);
+    if (conversationRef.current.id === id) {
+      conversationRef.current = next;
+      setConversation(next);
+    }
+    const previous = historyRef.current;
+    const found = previous.some((chat) => chat.id === id);
+    const replaced = found ? previous.map((chat) => chat.id === id ? next : chat) : [next, ...previous];
+    historyRef.current = replaced;
+    setHistory(replaced);
+    return next;
+  }
+
+  function setConversationPending(id: string, pending: boolean) {
+    setPendingConversations((current) => {
+      const next = new Set(current);
+      if (pending) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }
+
+  function flushGenerationBuffer(id: string, run: NonNullable<ReturnType<typeof generationRuns.current.get>>) {
+    if (run.timer !== undefined) window.clearTimeout(run.timer);
+    run.timer = undefined;
+    const delta = run.buffer;
+    run.buffer = "";
+    if (!delta) return;
+    const updated = updateConversationById(id, (current) => appendAssistantDelta(current, run.requestId, delta));
+    if (updated && Date.now() - run.savedAt >= 800) {
+      run.savedAt = Date.now();
+      void saveConversation(updated).catch(() => setStorageError("save"));
+    }
+  }
+
+  function receiveGenerationEvent(event: GenerationEvent) {
+    const run = generationRuns.current.get(event.conversationId);
+    if (!run || run.requestId !== event.requestId) return;
+    if (event.kind === "usage") {
+      run.outputTokens = event.outputTokens;
+      return;
+    }
+    if (event.kind === "delta") {
+      run.isStreamed = event.isStreamed ?? run.isStreamed;
+      if (event.delta) {
+        const receivedAt = performance.now();
+        run.firstTextAt ??= receivedAt;
+        run.lastTextAt = receivedAt;
+      }
+      run.buffer += event.delta ?? "";
+      if (run.timer === undefined) {
+        run.timer = window.setTimeout(() => flushGenerationBuffer(event.conversationId, run), 24);
+      }
+      return;
+    }
+
+    flushGenerationBuffer(event.conversationId, run);
+    const completedAt = Date.now();
+    const elapsedMs = completedAt - run.startedAt;
+    const updated = updateConversationById(event.conversationId, (current) => {
+      const result = applyGenerationEvent(current, run.requestId, event);
+      if (event.kind !== "done" || result === current) return result;
+      return {
+        ...result,
+        messages: result.messages.map((message) => message.role === "assistant" && message.requestId === run.requestId
+          ? {
+            ...message, modelId: run.modelId, modelName: run.modelName, effort: run.effort,
+            elapsedMs, completedAt, isStreamed: event.isStreamed ?? run.isStreamed, outputTokens: event.outputTokens ?? run.outputTokens,
+            decodeMs: event.decodeMs ?? (run.lastTextAt !== undefined && run.firstTextAt !== undefined
+              ? run.lastTextAt - run.firstTextAt : undefined),
+          }
+          : message),
+      };
+    });
+    generationRuns.current.delete(event.conversationId);
+    setConversationPending(event.conversationId, false);
+    if (updated) void saveConversation(updated).catch(() => setStorageError("save"));
+  }
+
   function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (attachmentQueue.current || checkingAttachments) return;
+    const active = conversationRef.current;
+    if (attachmentQueue.current || checkingAttachments || generationRuns.current.has(active.id)) return;
+    const { selected, effort } = selection;
+    if (!selected) {
+      setStorageError("generation");
+      return;
+    }
     const markdown = draftEditor.current?.getMarkdown().trim() ?? "";
     const text = hasComposerContent(markdown) ? markdown : "";
     if (!text && !attachments.length) return;
     if (!reducedMotion && composerForm.current && messageList.current) {
       sendOrigin.current = captureDraft(composerForm.current, messageList.current);
-      if (emptyConversation && sendLifetime.current) fadeWelcome(composerForm.current, sendLifetime.current.signal);
+      if (active.messages.length === 0 && sendLifetime.current) fadeWelcome(composerForm.current, sendLifetime.current.signal);
     }
-    const { selected, effort } = selection;
-    const message: Message = {
+    const requestId = crypto.randomUUID();
+    const userMessage: Message = {
       role: "user", text, attachments, sentAt: Date.now(),
-      model: selected && { providerId: selected.providerId, keyIndex: selected.keyIndex, modelId: selected.modelId, effort },
+      model: { providerId: selected.providerId, keyIndex: selected.keyIndex, modelId: selected.modelId, effort },
     };
-    const updated = appendMessage(conversation, message);
+    const userConversation = appendMessage(active, userMessage);
+    const pendingMessage: Message = { role: "assistant", text: "", requestId, streaming: true, modelId: selected.modelId, modelName: selected.name, effort };
+    const visibleConversation = { ...userConversation, messages: [...userConversation.messages, pendingMessage] };
+
+    conversationRef.current = visibleConversation;
+    setConversation(visibleConversation);
+    historyRef.current = [visibleConversation, ...historyRef.current.filter((chat) => chat.id !== active.id)];
+    setHistory(historyRef.current);
+    void saveConversation(userConversation).catch(() => setStorageError("save"));
+    setPendingConversations((current) => new Set(current).add(active.id));
+    generationRuns.current.set(active.id, { requestId, buffer: "", startedAt: Date.now(), savedAt: Date.now(), modelId: selected.modelId, modelName: selected.name, effort });
     setExitingChat(null);
-    if (emptyConversation || history[0]?.id !== conversation.id) {
-      playListMotion.current = captureConversationList(conversationList.current);
-    }
-    setConversation(updated);
-    setHistory((current) => [updated, ...current.filter((chat) => chat.id !== updated.id)]);
-    void saveConversation(updated).catch(() => setStorageError("save"));
     setDraft("");
     setAttachmentDraft({ attachments: [], notices: [] });
     draftEditor.current?.setMarkdown("");
     draftEditor.current?.focus();
+
+    const channel = new Channel<GenerationEvent>();
+    channel.onmessage = receiveGenerationEvent;
+    void prepareGenerationMessages(userConversation.messages).then((requestMessages) => {
+      if (generationRuns.current.get(active.id)?.requestId !== requestId) return;
+      return invoke("generate_response", {
+        conversationId: active.id, requestId,
+        providerId: selected.providerId, keyIndex: selected.keyIndex, modelId: selected.modelId,
+        effort, streaming: true, messages: requestMessages, onEvent: channel,
+      });
+    }).catch((error: unknown) => receiveGenerationEvent({
+      conversationId: active.id, requestId, kind: "error",
+      error: error instanceof Error ? error.message : typeof error === "string" ? error : copy.generation,
+    }));
   }
+
 
   async function addAttachments(files: File[]) {
     if (attachmentQueue.current) {
@@ -848,7 +977,7 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
               }}
             >
               {emptyConversation && <WelcomeGreeting language={language} name={profileName} />}
-              <DraftAttachments key={conversation.id + ":" + messages.length}
+              <DraftAttachments key={conversation.id + ":" + messages.filter((message) => message.role === "user").length}
                 attachments={attachments} language={language} checking={checkingAttachments}
                 onRemove={(id) => {
                   if (attachmentQueue.current) return;
@@ -863,7 +992,7 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
                   onFilesSelected={addAttachments} />
                 <ModelSelector language={language} selection={selection} onConfigure={() => switchSettingsPage("providers")} />
                 <Button variant="icon" className="composer-send" type="submit" aria-label={copy.send} data-tooltip={copy.send}
-                  disabled={checkingAttachments || (!draftHasContent && !attachments.length)}>
+                  disabled={pendingConversations.has(conversation.id) || checkingAttachments || !selection.selected || (!draftHasContent && !attachments.length)}>
                   <ArrowUp size={18} aria-hidden="true" />
                 </Button>
               </div>
