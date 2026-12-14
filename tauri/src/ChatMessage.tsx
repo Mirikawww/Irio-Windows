@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
-import { Check, Copy } from "lucide-react";
+import { Children, isValidElement, useEffect, useState } from "react";
+import type { ComponentProps, ReactElement, ReactNode } from "react";
+import { Check, Code2, Copy } from "lucide-react";
 import { isTauri } from "@tauri-apps/api/core";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import Markdown from "react-markdown";
@@ -7,12 +8,12 @@ import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import "katex/dist/katex.min.css";
-import { normalizeDisplayMathDelimiters } from "./markdownMath";
 import type { Language } from "./appearance";
 import { MessageAttachments } from "./ChatAttachments";
 import type { ChatAttachment } from "./ChatAttachments";
 import type { ModelChoice } from "./ModelSelector";
 import { Button } from "./components";
+import { normalizeDisplayMathDelimiters } from "./markdownMath";
 
 export type Message = { text: string } & (
   | { role: "user"; sentAt: number; attachments?: ChatAttachment[]; model?: ModelChoice }
@@ -28,11 +29,42 @@ const copyLabels = {
   en: { idle: "Copy message", copied: "Copied", failed: "Couldn't copy message" },
 };
 
+const assistantCopy = {
+  zh: { copy: "复制回复", copied: "已复制回复", failed: "复制回复失败", codeCopy: "复制代码", codeCopied: "已复制代码", codeFailed: "复制代码失败", code: "代码", duration: (value: string) => `耗时 ${value}`, completedAt: (time: string, relative: string) => `${relative} · ${time}` },
+  en: { copy: "Copy response", copied: "Response copied", failed: "Couldn't copy response", codeCopy: "Copy code", codeCopied: "Code copied", codeFailed: "Couldn't copy code", code: "Code", duration: (value: string) => `Duration ${value}`, completedAt: (time: string, relative: string) => `${relative} · ${time}` },
+};
+
+const markdownPlugins = [remarkGfm, remarkMath];
+const mathRenderers = [rehypeKatex];
+const markdownComponents = { pre: MarkdownCodeBlock };
+
+function useMessageCopy(text: string) {
+  const [feedback, setFeedback] = useState<{ status: "copied" | "failed" } | null>(null);
+
+  useEffect(() => {
+    if (!feedback) return;
+    const timer = window.setTimeout(() => setFeedback(null), 1800);
+    return () => window.clearTimeout(timer);
+  }, [feedback]);
+
+  async function copyMessage() {
+    try {
+      if (isTauri()) await writeText(text);
+      else await navigator.clipboard.writeText(text);
+      setFeedback({ status: "copied" });
+    } catch {
+      setFeedback({ status: "failed" });
+    }
+  }
+
+  return { status: feedback?.status ?? "idle", copyMessage } as const;
+}
+
 export function ChatMessage(message: Message & { language: Language }) {
   if (message.role === "user") return <UserBubble {...message} />;
   return (
     <div className="message-markdown assistant-reply">
-      <Markdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>{normalizeDisplayMathDelimiters(message.text)}</Markdown>
+      <Markdown remarkPlugins={markdownPlugins} rehypePlugins={mathRenderers} components={markdownComponents}>{normalizeDisplayMathDelimiters(message.text)}</Markdown>
     </div>
   );
 }
@@ -43,29 +75,16 @@ function UserBubble({ text, sentAt, attachments, language }: {
   attachments?: ChatAttachment[];
   language: Language;
 }) {
-  const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
-  const resetTimer = useRef<number>(undefined);
+  const { status, copyMessage } = useMessageCopy(text);
   const labels = copyLabels[language];
-
-  useEffect(() => () => window.clearTimeout(resetTimer.current), []);
-
-  async function copyMessage() {
-    try {
-      if (isTauri()) await writeText(text);
-      else await navigator.clipboard.writeText(text);
-      setStatus("copied");
-    } catch {
-      setStatus("failed");
-    }
-    window.clearTimeout(resetTimer.current);
-    resetTimer.current = window.setTimeout(() => setStatus("idle"), 1800);
-  }
 
   return (
     <div className="user-message">
       <div className="user-bubble">
         {attachments && attachments.length > 0 && <MessageAttachments attachments={attachments} language={language} />}
-        {text && <div className="message-markdown"><Markdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>{normalizeDisplayMathDelimiters(text)}</Markdown></div>}
+        {text && <div className="message-markdown"><Markdown remarkPlugins={markdownPlugins} rehypePlugins={mathRenderers} components={markdownComponents}>
+          {normalizeDisplayMathDelimiters(text)}
+        </Markdown></div>}
       </div>
       <div className="user-message-meta">
         <time dateTime={new Date(sentAt).toISOString()}>{sendTimeFormat.format(sentAt)}</time>
@@ -82,6 +101,32 @@ function UserBubble({ text, sentAt, attachments, language }: {
           {status === "idle" ? "" : labels[status]}
         </span>
       </div>
+    </div>
+  );
+}
+
+function MarkdownCodeBlock({ children }: ComponentProps<"pre">) {
+  const codeElement = Children.toArray(children).find(isValidElement) as ReactElement<{
+    className?: string;
+    children?: ReactNode;
+  }> | undefined;
+  const code = codeElement ? String(codeElement.props.children ?? "") : "";
+  const languageClass = codeElement?.props.className?.split(/\s+/).find((name) => name.startsWith("language-"));
+  const language = languageClass?.slice("language-".length) || assistantCopy.en.code;
+  const { status, copyMessage } = useMessageCopy(code);
+  const labels = assistantCopy[document.documentElement.lang.startsWith("zh") ? "zh" : "en"];
+  const tooltip = status === "copied" ? labels.codeCopied : status === "failed" ? labels.codeFailed : labels.codeCopy;
+
+  return (
+    <div className="markdown-codeblock">
+      <div className="markdown-codeblock-header">
+        <span className="markdown-codeblock-language"><Code2 size={14} aria-hidden="true" />{language}</span>
+        <Button variant="icon" className="markdown-codeblock-copy" onClick={copyMessage}
+          aria-label={labels.codeCopy} data-tooltip={tooltip}>
+          {status === "copied" ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+        </Button>
+      </div>
+      <pre><code className={languageClass}>{code}</code></pre>
     </div>
   );
 }

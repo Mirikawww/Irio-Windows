@@ -416,6 +416,39 @@ main {
   overflow-x: auto;
 }
 
+.markdown-codeblock {
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, CanvasText 16%, Canvas);
+  border-radius: 8px;
+  background: color-mix(in srgb, CanvasText 5%, Canvas);
+}
+
+.markdown-codeblock-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
+  padding-inline: 8px 4px;
+  border-block-end: 1px solid color-mix(in srgb, CanvasText 12%, Canvas);
+  color: var(--personal-secondary);
+  font-size: 11px;
+}
+
+.markdown-codeblock-language {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.markdown-codeblock-copy.icon-button { inline-size: 26px; block-size: 26px; }
+
+:is(.message-markdown, .composer-editor .composer-editable) .markdown-codeblock pre {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 0;
+  background: transparent;
+}
+
 :is(.message-markdown, .composer-editor .composer-editable) img {
   max-inline-size: 100%;
   block-size: auto;
