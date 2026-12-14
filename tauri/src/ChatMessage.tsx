@@ -147,9 +147,13 @@ function MarkdownCodeBlock({ children }: ComponentProps<"pre">) {
   );
 }
 
-function AssistantMessageFooter({ text, modelName, effort, language }: Extract<Message, { role: "assistant" }> & { language: Language }) {
+function AssistantMessageFooter({ text, modelName, effort, elapsedMs, completedAt, language }: Extract<Message, { role: "assistant" }> & { language: Language }) {
   const { status, copyMessage } = useMessageCopy(text);
   const labels = assistantCopy[language];
+  const completedTime = completedAt === undefined ? "" : new Intl.DateTimeFormat(language === "zh" ? "zh-CN" : "en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(completedAt);
+  const relativeTime = completedAt === undefined ? "" : formatRelativeTime(completedAt, language);
+  const elapsedSeconds = elapsedMs === undefined ? 0 : elapsedMs / 1000;
+
   return (
     <div className="assistant-message-footer">
       <Button variant="icon" className="assistant-copy" onClick={copyMessage} aria-label={labels.copy}
@@ -158,8 +162,26 @@ function AssistantMessageFooter({ text, modelName, effort, language }: Extract<M
       </Button>
       <span className="assistant-message-meta">
         {(modelName || effort) && <span className="assistant-model-info">{modelName}{modelName && effort ? " " : ""}{effort}</span>}
+        {elapsedMs !== undefined && <time className="assistant-stat assistant-duration" tabIndex={0}
+          dateTime={completedAt === undefined ? undefined : new Date(completedAt).toISOString()}
+          aria-label={labels.duration(`${elapsedSeconds.toFixed(1)}s`)}
+          data-tooltip={completedTime ? labels.completedAt(completedTime, relativeTime) : undefined}>
+          {elapsedSeconds.toFixed(1)}s
+        </time>}
+
       </span>
       <span className="assistant-copy-status" role="status">{status === "idle" ? "" : status === "copied" ? labels.copied : labels.failed}</span>
     </div>
   );
+}
+
+function formatRelativeTime(timestamp: number, language: Language): string {
+  const secondsAgo = Math.max(0, Math.round((Date.now() - timestamp) / 1000));
+  const formatter = new Intl.RelativeTimeFormat(language === "zh" ? "zh-CN" : "en-GB", { numeric: "auto" });
+  if (secondsAgo < 60) return formatter.format(-secondsAgo, "second");
+  const minutesAgo = Math.round(secondsAgo / 60);
+  if (minutesAgo < 60) return formatter.format(-minutesAgo, "minute");
+  const hoursAgo = Math.round(minutesAgo / 60);
+  if (hoursAgo < 24) return formatter.format(-hoursAgo, "hour");
+  return formatter.format(-Math.round(hoursAgo / 24), "day");
 }
