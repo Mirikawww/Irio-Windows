@@ -3,6 +3,7 @@ import { Check, Copy } from "lucide-react";
 import { isTauri } from "@tauri-apps/api/core";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import Markdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import type { Language } from "./appearance";
 import { MessageAttachments } from "./ChatAttachments";
 import type { ChatAttachment } from "./ChatAttachments";
@@ -27,7 +28,7 @@ export function ChatMessage(message: Message & { language: Language }) {
   if (message.role === "user") return <UserBubble {...message} />;
   return (
     <div className="message-markdown assistant-reply">
-      <Markdown>{message.text}</Markdown>
+      <Markdown remarkPlugins={[remarkGfm]}>{message.text}</Markdown>
     </div>
   );
 }
@@ -60,7 +61,7 @@ function UserBubble({ text, sentAt, attachments, language }: {
     <div className="user-message">
       <div className="user-bubble">
         {attachments && attachments.length > 0 && <MessageAttachments attachments={attachments} language={language} />}
-        {text && <div className="message-markdown"><Markdown>{text}</Markdown></div>}
+        {text && <div className="message-markdown"><Markdown remarkPlugins={[remarkGfm]}>{text}</Markdown></div>}
       </div>
       <div className="user-message-meta">
         <time dateTime={new Date(sentAt).toISOString()}>{sendTimeFormat.format(sentAt)}</time>

@@ -337,6 +337,33 @@ main {
   padding-inline-start: 20px;
 }
 
+:is(.message-markdown, .composer-editor .composer-editable) table {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  overflow: auto;
+  border-collapse: collapse;
+  border: 1px solid color-mix(in srgb, CanvasText 22%, Canvas);
+  border-radius: 7px;
+  background: color-mix(in srgb, CanvasText 3%, Canvas);
+  font-size: 0.95em;
+}
+
+:is(.message-markdown, .composer-editor .composer-editable) :is(th, td) {
+  padding: 5px 9px;
+  border: 1px solid color-mix(in srgb, CanvasText 18%, Canvas);
+  text-align: start;
+}
+
+:is(.message-markdown, .composer-editor .composer-editable) th {
+  background: color-mix(in srgb, CanvasText 9%, Canvas);
+  font-weight: 650;
+}
+
+:is(.message-markdown, .composer-editor .composer-editable) tbody tr:nth-child(even) {
+  background: color-mix(in srgb, CanvasText 5%, Canvas);
+}
+
 :is(.message-markdown, .composer-editor .composer-editable) blockquote {
   padding-inline-start: 8px;
   border-inline-start: 2px solid color-mix(in srgb, CanvasText 30%, transparent);
