@@ -51,7 +51,17 @@ export async function loadConversations(): Promise<Conversation[]> {
   });
 }
 
-export async function saveConversation(chat: Conversation) {
+const writes = new Map<string, Promise<void>>();
+
+export function saveConversation(chat: Conversation): Promise<void> {
+  const previous = writes.get(chat.id) ?? Promise.resolve();
+  const current = previous.catch(() => {}).then(() => writeConversation(chat));
+  writes.set(chat.id, current);
+  void current.finally(() => { if (writes.get(chat.id) === current) writes.delete(chat.id); }).catch(() => {});
+  return current;
+}
+
+async function writeConversation(chat: Conversation) {
   if (!chat.messages.length) return;
   const db = await openDatabase();
   return new Promise<void>((resolve, reject) => {
