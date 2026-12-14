@@ -79,6 +79,7 @@ export const ChatMessage = memo(function ChatMessage(message: Message & {
           </div>
         : message.streaming ? <span className="assistant-thinking">{interfaceCopy[message.language].thinking}</span> : null}
       {message.error && <p className="assistant-generation-error" role="alert">{message.error}</p>}
+      {!message.streaming && !message.error && message.modelId && <AssistantMessageFooter {...message} language={message.language} />}
     </div>
   );
 });
@@ -142,6 +143,20 @@ function MarkdownCodeBlock({ children }: ComponentProps<"pre">) {
         </Button>
       </div>
       <pre><code className={languageClass}>{code}</code></pre>
+    </div>
+  );
+}
+
+function AssistantMessageFooter({ text, language }: Extract<Message, { role: "assistant" }> & { language: Language }) {
+  const { status, copyMessage } = useMessageCopy(text);
+  const labels = assistantCopy[language];
+  return (
+    <div className="assistant-message-footer">
+      <Button variant="icon" className="assistant-copy" onClick={copyMessage} aria-label={labels.copy}
+        data-tooltip={status === "copied" ? labels.copied : status === "failed" ? labels.failed : labels.copy}>
+        {status === "copied" ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />}
+      </Button>
+      <span className="assistant-copy-status" role="status">{status === "idle" ? "" : status === "copied" ? labels.copied : labels.failed}</span>
     </div>
   );
 }

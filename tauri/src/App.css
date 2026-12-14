@@ -381,6 +381,9 @@ main {
   to { background-position: 0 0; }
 }
 
+.assistant-message-footer { display: flex; align-items: center; gap: 5px; min-height: 24px; margin-block-start: 4px; user-select: none; }
+.assistant-copy.icon-button { inline-size: 24px; block-size: 24px; }
+.assistant-copy-status { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
 .assistant-generation-error { color: light-dark(#9b2929, #ff9292); white-space: pre-wrap; }
 
 :is(.message-markdown, .composer-editor .composer-editable) p {
