@@ -7,6 +7,8 @@ use std::{
 };
 use tauri::{AppHandle, Manager};
 
+pub(crate) mod generation;
+
 const MAX_PROVIDER_KEYS: usize = 10;
 static PROVIDER_SETTINGS_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
