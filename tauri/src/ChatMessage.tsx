@@ -148,13 +148,13 @@ function MarkdownCodeBlock({ children }: ComponentProps<"pre">) {
   );
 }
 
-function AssistantMessageFooter({ text, modelName, effort, elapsedMs, completedAt, outputTokens, decodeMs, language }: Extract<Message, { role: "assistant" }> & { language: Language }) {
+function AssistantMessageFooter({ text, modelName, effort, elapsedMs, completedAt, outputTokens, decodeMs, isStreamed, language }: Extract<Message, { role: "assistant" }> & { language: Language }) {
   const { status, copyMessage } = useMessageCopy(text);
   const labels = assistantCopy[language];
   const completedTime = completedAt === undefined ? "" : new Intl.DateTimeFormat(language === "zh" ? "zh-CN" : "en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(completedAt);
   const relativeTime = completedAt === undefined ? "" : formatRelativeTime(completedAt, language);
   const elapsedSeconds = elapsedMs === undefined ? 0 : elapsedMs / 1000;
-  const speed = responseSpeed({ text, outputTokens, decodeMs, elapsedMs });
+  const speed = isStreamed === false ? null : responseSpeed({ text, outputTokens, decodeMs, elapsedMs });
 
   return (
     <div className="assistant-message-footer">
