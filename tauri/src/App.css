@@ -335,6 +335,52 @@ main {
   to { opacity: 1; }
 }
 
+.assistant-thinking, .assistant-message-meta { color: var(--personal-secondary); }
+.assistant-thinking {
+  display: inline-block;
+  vertical-align: bottom;
+  background-image: linear-gradient(105deg,
+    var(--personal-secondary) 38%, CanvasText 50%, var(--personal-secondary) 62%);
+  background-size: 240% 100%;
+  background-position: 100% 0;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+:where([data-motion="full"]) .assistant-thinking {
+  animation: assistant-thinking-scan 1.8s ease-in-out infinite;
+}
+
+:where([data-motion="full"]) .assistant-reply[data-thinking-entry="420"] {
+  animation: assistant-reply-enter 120ms ease-out 300ms both;
+}
+
+:where([data-motion="full"]) .assistant-reply[data-thinking-entry="480"] {
+  animation: assistant-reply-enter 120ms ease-out 360ms both;
+}
+
+:where([data-motion="full"]) .assistant-reply[data-thinking-entry="180"],
+:where([data-motion="reduced"]) .assistant-reply[data-thinking-entry] {
+  animation: assistant-reply-enter 180ms ease-out both;
+}
+
+@keyframes assistant-reply-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+:where([data-motion="reduced"]) .assistant-thinking {
+  background: none;
+  color: var(--personal-secondary);
+  -webkit-text-fill-color: currentColor;
+}
+
+@keyframes assistant-thinking-scan {
+  to { background-position: 0 0; }
+}
+
 .assistant-generation-error { color: light-dark(#9b2929, #ff9292); white-space: pre-wrap; }
 
 :is(.message-markdown, .composer-editor .composer-editable) p {
