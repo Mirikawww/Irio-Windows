@@ -1111,8 +1111,8 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
                   }}
                   aria-label={pendingConversations.has(conversation.id) ? copy.stopGeneration : copy.send}
                   data-tooltip={pendingConversations.has(conversation.id) ? copy.stopGeneration : copy.send}
-                  data-tooltip-shortcut={pendingConversations.has(conversation.id) ? "Esc" : undefined}
-                  aria-keyshortcuts={pendingConversations.has(conversation.id) ? "Escape" : undefined}
+                  data-tooltip-shortcut={pendingConversations.has(conversation.id) ? "Esc" : "Enter"}
+                  aria-keyshortcuts={pendingConversations.has(conversation.id) ? "Escape" : "Enter"}
                   disabled={!pendingConversations.has(conversation.id) && (checkingAttachments || !selection.selected || (!draftHasContent && !attachments.length))}>
                   {pendingConversations.has(conversation.id)
                     ? <Square size={16} strokeWidth={0} fill="currentColor" aria-hidden="true" />
