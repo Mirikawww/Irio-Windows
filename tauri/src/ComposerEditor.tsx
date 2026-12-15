@@ -7,6 +7,8 @@ import type { Ref } from "react";
 import { ChevronDown, Trash2 } from "lucide-react";
 import "@mdxeditor/editor/style.css";
 import { hardBreakRulePlugin } from "./hardBreakRulePlugin";
+import { composerMathPlugin } from "./composerMathPlugin";
+import { composerTextHandler } from "./composerMath";
 import { interfaceCopy } from "./appearance";
 import type { Language } from "./appearance";
 
@@ -20,6 +22,7 @@ const plugins = [
   codeMirrorPlugin({ codeBlockLanguages: { "": "纯文本", js: "JavaScript", ts: "TypeScript", python: "Python" } }),
   markdownShortcutPlugin(),
   hardBreakRulePlugin(),
+  composerMathPlugin(),
 ];
 
 type ComposerEditorProps = {
@@ -38,6 +41,7 @@ export function ComposerEditor({ editorRef, markdown, onChange, language }: Comp
       contentEditableClassName="composer-editable"
       markdown={markdown}
       onChange={onChange}
+      toMarkdownOptions={{ handlers: { text: composerTextHandler } }}
       placeholder={copy.placeholder}
       translation={(key, fallback) => key === "contentArea.editableMarkdown" ? copy.input : fallback}
       plugins={plugins}
