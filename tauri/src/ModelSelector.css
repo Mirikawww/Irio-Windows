@@ -33,7 +33,6 @@
 .model-effort {
   font-size: 12px;
   font-weight: 400;
-  margin-inline-start: 2px;
   color: var(--muted-foreground-color);
 }
 .model-trigger[aria-expanded="true"] > svg:last-child { rotate: 180deg; }
