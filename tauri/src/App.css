@@ -462,6 +462,21 @@ main {
   background: color-mix(in srgb, CanvasText 5%, Canvas);
 }
 
+.message-markdown .katex-html,
+.message-markdown .katex-display > .katex > .katex-html {
+  display: inline-block;
+}
+
+.message-markdown .katex-html.math-selected {
+  background: Highlight;
+  color: HighlightText;
+}
+
+.message-markdown .katex-html.math-selected ::selection {
+  background: transparent;
+  color: inherit;
+}
+
 .assistant-output .katex-display {
   max-width: 100%;
   overflow-x: auto;

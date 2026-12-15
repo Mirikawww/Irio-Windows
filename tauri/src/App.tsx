@@ -254,6 +254,19 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
     if (isTauri()) void getVersion().then(setVersion).catch(console.error);
   }, []);
 
+  useEffect(() => {
+    function updateMathSelection() {
+      const selection = document.getSelection();
+      const ranges = selection && !selection.isCollapsed
+        ? Array.from({ length: selection.rangeCount }, (_, index) => selection.getRangeAt(index)) : [];
+      messageList.current?.querySelectorAll(".katex-html").forEach((formula) => {
+        formula.classList.toggle("math-selected", ranges.some((range) => range.intersectsNode(formula)));
+      });
+    }
+    document.addEventListener("selectionchange", updateMathSelection);
+    return () => document.removeEventListener("selectionchange", updateMathSelection);
+  }, []);
+
   useEffect(() => () => {
     for (const [id, run] of generationRuns.current) {
       if (run.timer !== undefined) window.clearTimeout(run.timer);
