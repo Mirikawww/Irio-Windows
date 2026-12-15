@@ -540,6 +540,23 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
     void invoke("cancel_generation", { conversationId: id, requestId: run.requestId }).catch(console.error);
   }
 
+  const stopGenerationFromShortcut = useEffectEvent(stopCurrentGeneration);
+  useEffect(() => {
+    function handleGenerationEscape(event: globalThis.KeyboardEvent) {
+      if (
+        settingsOpen || event.key !== "Escape" || event.defaultPrevented || event.isComposing || event.repeat ||
+        event.ctrlKey || event.altKey || event.metaKey || event.shiftKey ||
+        !generationRuns.current.has(conversationRef.current.id) ||
+        document.querySelector("dialog:modal, [popover]:popover-open")
+      ) return;
+      event.preventDefault();
+      event.stopPropagation();
+      stopGenerationFromShortcut();
+    }
+    window.addEventListener("keydown", handleGenerationEscape, true);
+    return () => window.removeEventListener("keydown", handleGenerationEscape, true);
+  }, [settingsOpen]);
+
   function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const active = conversationRef.current;
@@ -1094,6 +1111,8 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
                   }}
                   aria-label={pendingConversations.has(conversation.id) ? copy.stopGeneration : copy.send}
                   data-tooltip={pendingConversations.has(conversation.id) ? copy.stopGeneration : copy.send}
+                  data-tooltip-shortcut={pendingConversations.has(conversation.id) ? "Esc" : undefined}
+                  aria-keyshortcuts={pendingConversations.has(conversation.id) ? "Escape" : undefined}
                   disabled={!pendingConversations.has(conversation.id) && (checkingAttachments || !selection.selected || (!draftHasContent && !attachments.length))}>
                   {pendingConversations.has(conversation.id)
                     ? <Square size={15} fill="currentColor" aria-hidden="true" />
