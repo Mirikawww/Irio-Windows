@@ -381,16 +381,16 @@ main {
 }
 
 :where([data-motion="full"]) .assistant-reply[data-thinking-entry="420"] {
-  animation: assistant-reply-enter 120ms ease-out 300ms both;
+  animation: assistant-reply-enter 120ms ease-out 300ms backwards;
 }
 
 :where([data-motion="full"]) .assistant-reply[data-thinking-entry="480"] {
-  animation: assistant-reply-enter 120ms ease-out 360ms both;
+  animation: assistant-reply-enter 120ms ease-out 360ms backwards;
 }
 
 :where([data-motion="full"]) .assistant-reply[data-thinking-entry="180"],
 :where([data-motion="reduced"]) .assistant-reply[data-thinking-entry] {
-  animation: assistant-reply-enter 180ms ease-out both;
+  animation: assistant-reply-enter 180ms ease-out backwards;
 }
 
 @keyframes assistant-reply-enter {
