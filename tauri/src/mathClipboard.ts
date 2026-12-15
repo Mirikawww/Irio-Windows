@@ -11,6 +11,8 @@ export function selectedMathSource(selection: Selection, root: HTMLElement): str
     if (formula.contains(range.endContainer)) range.setEndAfter(formula);
   }
   const fragment = range.cloneContents();
+  fragment.querySelectorAll(".assistant-message-footer, .user-message-meta, .markdown-codeblock-header, button")
+    .forEach((element) => element.remove());
   fragment.querySelectorAll(".katex").forEach((formula, index) => {
     const source = formula.querySelector('annotation[encoding="application/x-tex"]')?.textContent;
     if (source === undefined || source === null) return;
