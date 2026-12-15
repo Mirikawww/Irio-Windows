@@ -21,3 +21,11 @@ const failed=out.applyGenerationEvent(next,'req-A',event('conversation-A','req-A
 assert.equal(failed.messages[1].error,'offline');
 assert.equal(failed.messages[1].streaming,false);
 console.log('PASS conversation and request isolation, ordered streaming deltas, completion and error');
+
+const connecting={...base,messages:[base.messages[0],{...base.messages[1],connecting:true}]};
+const connected=out.applyGenerationEvent(connecting,"req-A",event("conversation-A","req-A","connected"));
+assert.equal(connected.messages[1].connecting,false);
+assert.equal(connected.messages[1].streaming,true);
+assert.equal(out.applyGenerationEvent(connecting,"req-A",event("conversation-B","req-A","connected")),connecting);
+assert.equal(out.applyGenerationEvent(done,"req-A",event("conversation-A","req-A","connected")),done);
+console.log("PASS connection transition preserves active generation and request isolation");

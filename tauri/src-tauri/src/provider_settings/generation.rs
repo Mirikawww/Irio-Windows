@@ -870,6 +870,7 @@ async fn consume_generation_response(
     if !response.status().is_success() {
         return Err(read_response_error(response).await);
     }
+    send_generation_event(channel, conversation_id, request_id, "connected", None, None)?;
     let content_type = response
         .headers()
         .get(reqwest::header::CONTENT_TYPE)
@@ -1543,9 +1544,10 @@ mod tests {
             });
             server.join().unwrap();
             let values = events.lock().unwrap();
-            assert_eq!(values[0]["delta"], if streaming { "first" } else { "whole" });
+            assert_eq!(values[0]["kind"], "connected");
+            assert_eq!(values[1]["delta"], if streaming { "first" } else { "whole" });
             assert_eq!(values[0]["conversationId"], "chat-fixture");
-            assert_eq!(values[1]["kind"], "done");
+            assert_eq!(values[2]["kind"], "done");
         }
     }
 
@@ -1580,7 +1582,7 @@ mod tests {
         });
         server.join().unwrap();
         assert!(result.unwrap_err().contains("completion"));
-        assert_eq!(events.lock().unwrap()[0]["delta"], "partial");
+        assert_eq!(events.lock().unwrap()[1]["delta"], "partial");
     }
     #[test]
     fn generation_completion_errors_are_not_saved_as_success() {
@@ -1647,7 +1649,7 @@ mod tests {
             .unwrap();
         });
         server.join().unwrap();
-        assert_eq!(events.lock().unwrap()[0]["delta"], "json fallback");
+        assert_eq!(events.lock().unwrap()[1]["delta"], "json fallback");
     }
     #[test]
     fn generation_reasoning_respects_current_model_protocol_constraints() {

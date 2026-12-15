@@ -471,6 +471,10 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
   function receiveGenerationEvent(event: GenerationEvent) {
     const run = generationRuns.current.get(event.conversationId);
     if (!run || run.requestId !== event.requestId) return;
+    if (event.kind === "connected") {
+      updateConversationById(event.conversationId, (current) => applyGenerationEvent(current, run.requestId, event));
+      return;
+    }
     if (event.kind === "usage") {
       run.outputTokens = event.outputTokens;
       return;
@@ -559,7 +563,7 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
       model: { providerId: selected.providerId, keyIndex: selected.keyIndex, modelId: selected.modelId, effort },
     };
     const userConversation = appendMessage(active, userMessage);
-    const pendingMessage: Message = { role: "assistant", text: "", requestId, streaming: true, modelId: selected.modelId, modelName: selected.name, effort };
+    const pendingMessage: Message = { role: "assistant", text: "", requestId, streaming: true, connecting: true, modelId: selected.modelId, modelName: selected.name, effort };
     setThinkingEntry({ requestId, durationMs: thinkingEntryDuration });
     const visibleConversation = { ...userConversation, messages: [...userConversation.messages, pendingMessage] };
 

@@ -19,7 +19,7 @@ import { responseSpeed } from "./generationMetrics";
 
 export type Message = { text: string } & (
   | { role: "user"; sentAt: number; attachments?: ChatAttachment[]; model?: ModelChoice }
-  | { role: "assistant"; requestId?: string; streaming?: boolean; error?: string; modelId?: string; modelName?: string; effort?: string; elapsedMs?: number; completedAt?: number; outputTokens?: number; decodeMs?: number; isStreamed?: boolean }
+  | { role: "assistant"; requestId?: string; streaming?: boolean; connecting?: boolean; error?: string; modelId?: string; modelName?: string; effort?: string; elapsedMs?: number; completedAt?: number; outputTokens?: number; decodeMs?: number; isStreamed?: boolean }
 );
 
 const sendTimeFormat = new Intl.DateTimeFormat("en-GB", {
@@ -78,7 +78,7 @@ export const ChatMessage = memo(function ChatMessage(message: Message & {
               {normalizeDisplayMathDelimiters(message.text)}
             </Markdown>
           </div>
-        : message.streaming ? <span className="assistant-thinking">{interfaceCopy[message.language].thinking}</span> : null}
+        : message.streaming ? <span className="assistant-thinking">{message.connecting ? interfaceCopy[message.language].connecting : interfaceCopy[message.language].thinking}</span> : null}
       {message.error && <p className="assistant-generation-error" role="alert">{message.error}</p>}
       {!message.streaming && !message.error && message.modelId && <AssistantMessageFooter {...message} language={message.language} />}
     </div>
