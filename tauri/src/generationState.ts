@@ -4,7 +4,7 @@ import type { Message } from "./ChatMessage";
 export type GenerationEvent = {
   conversationId: string;
   requestId: string;
-  kind: "connected" | "delta" | "done" | "error" | "usage";
+  kind: "connected" | "delta" | "done" | "stopped" | "error" | "usage";
   delta?: string;
   error?: string;
   outputTokens?: number;
@@ -31,6 +31,10 @@ export function applyGenerationEvent(conversation: Conversation, activeRequestId
   if (index < 0) return conversation;
   const current = conversation.messages[index];
   if (current.role !== "assistant") return conversation;
+  if (event.kind === "stopped") {
+    if (!current.streaming) return conversation;
+    return { ...conversation, messages: conversation.messages.filter((_, messageIndex) => messageIndex !== index) };
+  }
   if (event.kind === "connected") {
     if (!current.streaming) return conversation;
     const messages = conversation.messages.slice();

@@ -29,3 +29,12 @@ assert.equal(connected.messages[1].streaming,true);
 assert.equal(out.applyGenerationEvent(connecting,"req-A",event("conversation-B","req-A","connected")),connecting);
 assert.equal(out.applyGenerationEvent(done,"req-A",event("conversation-A","req-A","connected")),done);
 console.log("PASS connection transition preserves active generation and request isolation");
+
+const stopped = out.applyGenerationEvent(next, "req-A", event("conversation-A", "req-A", "stopped"));
+assert.deepEqual(stopped.messages, [base.messages[0]]);
+assert.equal(out.applyGenerationEvent(stopped, "req-A", event("conversation-A", "req-A", "delta", "late")), stopped);
+assert.equal(out.applyGenerationEvent(stopped, "req-A", event("conversation-A", "req-A", "done")), stopped);
+assert.equal(out.applyGenerationEvent(done, "req-A", event("conversation-A", "req-A", "stopped")), done);
+assert.equal(out.applyGenerationEvent(next, "req-A", event("conversation-B", "req-A", "stopped")), next);
+assert.deepEqual(out.applyGenerationEvent(connecting, "req-A", event("conversation-A", "req-A", "stopped")).messages, [base.messages[0]]);
+console.log("PASS stopping removes the assistant reply and ignores late events while preserving user messages");

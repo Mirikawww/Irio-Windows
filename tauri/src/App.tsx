@@ -522,7 +522,7 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
     const id = conversationRef.current.id;
     const run = generationRuns.current.get(id);
     if (!run) return;
-    receiveGenerationEvent({ conversationId: id, requestId: run.requestId, kind: "done" });
+    receiveGenerationEvent({ conversationId: id, requestId: run.requestId, kind: "stopped" });
     void invoke("cancel_generation", { conversationId: id, requestId: run.requestId }).catch(console.error);
   }
 
