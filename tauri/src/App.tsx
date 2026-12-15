@@ -1115,7 +1115,7 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
                   aria-keyshortcuts={pendingConversations.has(conversation.id) ? "Escape" : undefined}
                   disabled={!pendingConversations.has(conversation.id) && (checkingAttachments || !selection.selected || (!draftHasContent && !attachments.length))}>
                   {pendingConversations.has(conversation.id)
-                    ? <Square size={15} fill="currentColor" aria-hidden="true" />
+                    ? <Square size={16} strokeWidth={0} fill="currentColor" aria-hidden="true" />
                     : <ArrowUp size={18} aria-hidden="true" />}
                 </Button>
               </div>
