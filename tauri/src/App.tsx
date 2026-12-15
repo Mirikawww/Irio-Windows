@@ -12,6 +12,7 @@ import { appendAssistantDelta, applyGenerationEvent } from "./generationState";
 import type { GenerationEvent } from "./generationState";
 import { prepareGenerationMessages } from "./generationRequest";
 import { ChatMessage } from "./ChatMessage";
+import { selectedMathSource } from "./mathClipboard";
 import { ModelSelector, useModelSelection } from "./ModelSelector";
 import { appendMessage, loadConversations, newConversation, saveConversation } from "./conversations";
 import type { Conversation } from "./conversations";
@@ -1030,6 +1031,14 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
                       return;
                     }
                     stickToBottom.current = list.scrollHeight - list.clientHeight - list.scrollTop < 40;
+                  }}
+                  onCopy={(event) => {
+                    const selection = document.getSelection();
+                    if (!selection) return;
+                    const text = selectedMathSource(selection, event.currentTarget);
+                    if (text === null) return;
+                    event.preventDefault();
+                    event.clipboardData.setData("text/plain", text);
                   }}
                   inert={leaving} aria-hidden={leaving || undefined} role={leaving ? undefined : "log"} aria-label={copy.messages}>
                   {chat.messages.map((message, index) => (
