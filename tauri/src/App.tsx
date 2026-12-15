@@ -1064,7 +1064,12 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
                   onFilesSelected={addAttachments} />
                 <ModelSelector language={language} selection={selection} onConfigure={() => switchSettingsPage("providers")} />
                 <Button variant="icon" className="composer-send" type={pendingConversations.has(conversation.id) ? "button" : "submit"}
-                  onClick={() => { if (pendingConversations.has(conversation.id)) stopCurrentGeneration(); }}
+                  onClick={(event) => {
+                    if (pendingConversations.has(conversation.id)) {
+                      event.preventDefault();
+                      stopCurrentGeneration();
+                    }
+                  }}
                   aria-label={pendingConversations.has(conversation.id) ? copy.stopGeneration : copy.send}
                   data-tooltip={pendingConversations.has(conversation.id) ? copy.stopGeneration : copy.send}
                   disabled={!pendingConversations.has(conversation.id) && (checkingAttachments || !selection.selected || (!draftHasContent && !attachments.length))}>
