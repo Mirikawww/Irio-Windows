@@ -78,7 +78,11 @@ export const ChatMessage = memo(function ChatMessage(message: Message & {
               {normalizeDisplayMathDelimiters(message.text)}
             </Markdown>
           </div>
-        : message.streaming ? <span className="assistant-thinking">{message.connecting ? interfaceCopy[message.language].connecting : interfaceCopy[message.language].thinking}</span> : null}
+        : message.streaming ? <span className="assistant-status" data-connecting={Boolean(message.connecting)}
+            role="status" aria-label={message.connecting ? interfaceCopy[message.language].connecting : interfaceCopy[message.language].thinking}>
+            <span className="assistant-thinking assistant-status-connecting" aria-hidden="true">{interfaceCopy[message.language].connecting}</span>
+            <span className="assistant-thinking assistant-status-thinking" aria-hidden="true">{interfaceCopy[message.language].thinking}</span>
+          </span> : null}
       {message.error && <p className="assistant-generation-error" role="alert">{message.error}</p>}
       {!message.streaming && !message.error && message.modelId && <AssistantMessageFooter {...message} language={message.language} />}
     </div>

@@ -335,6 +335,33 @@ main {
   to { opacity: 1; }
 }
 
+.assistant-status { display: inline-grid; vertical-align: bottom; }
+.assistant-status > .assistant-thinking { grid-area: 1 / 1; }
+.assistant-status-connecting { opacity: 0; translate: 0 -1px; }
+.assistant-status-thinking { opacity: 1; translate: 0 0; }
+.assistant-status[data-connecting="true"] > .assistant-status-connecting { opacity: 1; translate: 0 0; }
+.assistant-status[data-connecting="true"] > .assistant-status-thinking { opacity: 0; translate: 0 2px; }
+
+:where([data-motion="full"]) .assistant-status > .assistant-thinking {
+  transition: opacity 320ms cubic-bezier(0.4, 0, 0.2, 1), translate 360ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+:where([data-motion="full"]) .assistant-status > .assistant-status-connecting {
+  transition-duration: 160ms, 240ms;
+}
+
+:where([data-motion="reduced"]) .assistant-status > .assistant-thinking {
+  translate: none;
+  transition: opacity 100ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .assistant-status > .assistant-thinking {
+    translate: none;
+    transition: opacity 100ms ease-out;
+  }
+}
+
 .assistant-thinking, .assistant-message-meta { color: var(--personal-secondary); }
 .assistant-thinking {
   display: inline-block;

@@ -3,4 +3,4 @@ const measured=renderToStaticMarkup(React.createElement(ChatMessage,{...base,str
 
 const nonStreaming=renderToStaticMarkup(React.createElement(ChatMessage,{...base,streaming:false,isStreamed:false,text:"answer",outputTokens:101,decodeMs:2000,elapsedMs:3000}));assert(!nonStreaming.includes("tok/s"));assert(nonStreaming.includes("3.0s"));console.log("PASS non-streamed replies hide tok/s and retain elapsed time");
 
-const connecting=renderToStaticMarkup(React.createElement(ChatMessage,{...base,streaming:true,connecting:true,text:""}));assert(connecting.includes("Connecting"));assert(!connecting.includes("Thinking"));console.log("PASS connecting indicator before provider response");
+const connecting=renderToStaticMarkup(React.createElement(ChatMessage,{...base,streaming:true,connecting:true,text:""}));assert(connecting.includes("Connecting"));assert(connecting.includes('aria-label="Connecting"'));assert(connecting.includes('data-connecting="true"'));assert(thinking.includes('data-connecting="false"'));assert(thinking.includes('aria-label="Thinking"'));console.log("PASS connecting indicator before provider response");
