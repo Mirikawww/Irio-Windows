@@ -1,7 +1,7 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { Check } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Button, SettingsCard, SettingsDropdown, SettingsRow, UserAvatar } from "./components";
+import { Alert, Button, SettingsCard, SettingsDropdown, SettingsRow, UserAvatar } from "./components";
 import type { Language } from "./appearance";
 
 export const personalSettingsTitle = { zh: "个人", en: "Personal" };
@@ -14,7 +14,7 @@ const labels = {
 const genderOptions = ["male", "female", ""] as const;
 
 type TextField = "name" | "email" | "occupation";
-type SaveNotice = { field: TextField | "gender" | "avatar"; result: "saved" | "failed" | "invalid" };
+type SaveNotice = { id: string; field: TextField | "gender" | "avatar"; result: "saved" | "failed" | "invalid" };
 
 type Props = {
   language: Language;
@@ -121,9 +121,9 @@ export function PersonalSettings({ language, name, email, occupation, gender, de
               delete next[field];
               return next;
             });
-            setNotice({ field, result: "saved" });
+            setNotice({ id: crypto.randomUUID(), field, result: "saved" });
           } catch {
-            if (revisions.current[field] === revision) setNotice({ field, result: "failed" });
+            if (revisions.current[field] === revision) setNotice({ id: crypto.randomUUID(), field, result: "failed" });
           } finally {
             endProfileWrite();
             if (revisions.current[field] === revision) {
@@ -144,9 +144,9 @@ export function PersonalSettings({ language, name, email, occupation, gender, de
     beginProfileWrite();
     try {
       const result = (await operation()) ?? "saved";
-      if (result !== "saved") setNotice({ field, result });
+      if (result !== "saved") setNotice({ id: crypto.randomUUID(), field, result });
     } catch {
-      setNotice({ field, result: "failed" });
+      setNotice({ id: crypto.randomUUID(), field, result: "failed" });
     } finally {
       endProfileWrite();
       setBusy(false);
@@ -255,7 +255,10 @@ export function PersonalSettings({ language, name, email, occupation, gender, de
           />
         </div>
       </SettingsCard>
-      <p className="personal-hint personal-notice" role="status">{notice && notice.result !== "saved" && copy[notice.result]}</p>
+      <Alert notices={notice && notice.result !== "saved" ? [{
+        id: notice.id, kind: notice.result, message: copy[notice.result],
+      }] : []} closeLabel={language === "zh" ? "关闭提示" : "Dismiss notification"}
+        onDismiss={(id) => setNotice((current) => current?.id === id ? null : current)} />
     </div>
   );
 }
