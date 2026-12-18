@@ -8,6 +8,7 @@
 .about-resources { display: flex; flex-wrap: wrap; gap: 8px; }
 .about-resource { display: inline-flex; align-items: center; gap: 6px; min-inline-size: 0; text-decoration: none; }
 .about-resource svg { flex: none; }
+.about-resource-logo { display: block; }
 .credits-settings .credits-row { grid-template-columns: minmax(0, 1fr) auto; align-items: center; row-gap: 0; }
 .credits-info h2 { font-size: 18px; font-weight: 600; margin: 0; }
 .credits-info { display: grid; gap: 6px; overflow-wrap: anywhere; }

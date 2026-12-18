@@ -5,6 +5,7 @@ import { productName, version as bundleVersion } from "../src-tauri/tauri.conf.j
 import appIcon from "../src-tauri/icons/128x128.png";
 import type { Language } from "./appearance";
 import { Button, SettingsCard, SettingsRow } from "./components";
+import { AboutResourceLogo } from "./components/AboutResourceLogo";
 import apache from "./licenses/apache-2.0.txt?raw";
 import lexical from "./licenses/lexical.txt?raw";
 import lucide from "./licenses/lucide.txt?raw";
@@ -85,7 +86,7 @@ export function AboutSettings({ language, version = bundleVersion, onOpenCredits
                 event.preventDefault();
                 void openResource(resource);
               }}>
-              {label}<ExternalLink size={14} aria-hidden="true" />
+              <AboutResourceLogo resource={resource} />{label}<ExternalLink size={14} aria-hidden="true" />
             </a>
           ))}
         </div>
