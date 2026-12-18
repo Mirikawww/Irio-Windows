@@ -1,5 +1,4 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import { Check } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Alert, Button, SettingsCard, SettingsDropdown, SettingsRow, UserAvatar } from "./components";
 import type { Language } from "./appearance";
@@ -7,8 +6,8 @@ import type { Language } from "./appearance";
 export const personalSettingsTitle = { zh: "个人", en: "Personal" };
 
 const labels = {
-  zh: { name: "名称", email: "个人邮箱", occupation: "职业", gender: "性别", male: "男", female: "女", blank: "留空", change: "更换头像", remove: "移除头像", avatar: "头像", saving: "正在保存…", saved: "已保存", failed: "保存失败，请重试。", invalid: "请选择不超过 32 MB 的有效 PNG、JPEG 或 WebP 图片。", desktop: "请在桌面客户端中修改个人资料。", hint: "留空将使用默认名称。" },
-  en: { name: "Name", email: "Personal email", occupation: "Occupation", gender: "Gender", male: "Male", female: "Female", blank: "Leave blank", change: "Change avatar", remove: "Remove avatar", avatar: "Avatar", saving: "Saving…", saved: "Saved", failed: "Could not save. Try again.", invalid: "Choose a valid PNG, JPEG, or WebP image up to 32 MB.", desktop: "Open the desktop app to edit your profile.", hint: "Leave blank to use the default name." },
+  zh: { name: "名称", email: "个人邮箱", occupation: "职业", gender: "性别", male: "男", female: "女", blank: "留空", change: "更换头像", remove: "移除头像", avatar: "头像", failed: "保存失败，请重试。", invalid: "请选择不超过 32 MB 的有效 PNG、JPEG 或 WebP 图片。", desktop: "请在桌面客户端中修改个人资料。", hint: "留空将使用默认名称。" },
+  en: { name: "Name", email: "Personal email", occupation: "Occupation", gender: "Gender", male: "Male", female: "Female", blank: "Leave blank", change: "Change avatar", remove: "Remove avatar", avatar: "Avatar", failed: "Could not save. Try again.", invalid: "Choose a valid PNG, JPEG, or WebP image up to 32 MB.", desktop: "Open the desktop app to edit your profile.", hint: "Leave blank to use the default name." },
 };
 
 const genderOptions = ["male", "female", ""] as const;
@@ -55,7 +54,6 @@ export function PersonalSettings({ language, name, email, occupation, gender, de
   const copy = labels[language];
   const [drafts, setDrafts] = useState<Partial<Record<TextField, string>>>({});
   const [busy, setBusy] = useState(false);
-  const [savingFields, setSavingFields] = useState<Partial<Record<TextField, boolean>>>({});
   const [notice, setNotice] = useState<SaveNotice | null>(null);
   const picker = useRef<HTMLInputElement>(null);
   const revisions = useRef<Record<TextField, number>>({ name: 0, email: 0, occupation: 0 });
@@ -79,15 +77,6 @@ export function PersonalSettings({ language, name, email, occupation, gender, de
   }
 
   useEffect(() => {
-    if (notice?.result !== "saved") return;
-
-    const timeout = window.setTimeout(() => {
-      setNotice((current) => current === notice ? null : current);
-    }, 5000);
-    return () => window.clearTimeout(timeout);
-  }, [notice]);
-
-  useEffect(() => {
     if (!desktop) return;
 
     const timers: number[] = [];
@@ -103,7 +92,6 @@ export function PersonalSettings({ language, name, email, occupation, gender, de
 
       const revision = revisions.current[field];
       timers.push(window.setTimeout(() => {
-        setSavingFields((current) => ({ ...current, [field]: true }));
         setNotice(null);
         const previous = writeQueues.current[field] ?? Promise.resolve();
         const write = previous.then(async () => {
@@ -121,14 +109,10 @@ export function PersonalSettings({ language, name, email, occupation, gender, de
               delete next[field];
               return next;
             });
-            setNotice({ id: crypto.randomUUID(), field, result: "saved" });
           } catch {
             if (revisions.current[field] === revision) setNotice({ id: crypto.randomUUID(), field, result: "failed" });
           } finally {
             endProfileWrite();
-            if (revisions.current[field] === revision) {
-              setSavingFields((current) => ({ ...current, [field]: false }));
-            }
           }
         });
         writeQueues.current[field] = write;
@@ -172,11 +156,7 @@ export function PersonalSettings({ language, name, email, occupation, gender, de
     const isEmail = field === "email";
     const inputId = `personal-${field}`;
     const labelId = `${inputId}-label`;
-    const statusId = `${inputId}-save-status`;
     const value = drafts[field] ?? savedValue ?? "";
-    const showSaving = savingFields[field] === true;
-    const showSaved = notice?.field === field && notice.result === "saved" && drafts[field] === undefined;
-    const description = [isName && "personal-name-hint", (showSaving || showSaved) && statusId].filter(Boolean).join(" ");
 
     return (
       <div className="personal-row personal-text-form">
@@ -193,26 +173,15 @@ export function PersonalSettings({ language, name, email, occupation, gender, de
             maxLength={isEmail ? 254 : isName ? 32 : 64}
             value={value}
             placeholder={isName ? defaultName : undefined}
-            aria-describedby={description || undefined}
+            aria-describedby={isName ? "personal-name-hint" : undefined}
             disabled={!desktop}
             onChange={(event) => {
               const nextValue = event.target.value;
               revisions.current[field]++;
               setDrafts((current) => ({ ...current, [field]: nextValue }));
-              setSavingFields((current) => ({ ...current, [field]: false }));
               setNotice((current) => current?.field === field ? null : current);
             }}
           />
-          {(showSaving || showSaved) && (
-            <span id={statusId} className="personal-name-save-hint" role="status">
-              {showSaving ? copy.saving : showSaved ? (
-                <>
-                  <Check size={14} aria-hidden="true" />
-                  {copy.saved}
-                </>
-              ) : null}
-            </span>
-          )}
         </div>
       </div>
     );

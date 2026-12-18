@@ -772,7 +772,7 @@ main {
 
 .personal-text-actions {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
   justify-self: end;
   inline-size: 100%;
@@ -793,17 +793,6 @@ main {
   background: transparent;
   color: inherit;
   font: inherit;
-}
-
-.personal-name-save-hint {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding-inline-end: 8px;
-  color: var(--personal-secondary);
-  font-size: 12px;
-  white-space: nowrap;
-  pointer-events: none;
 }
 
 .personal-text-form input::placeholder {

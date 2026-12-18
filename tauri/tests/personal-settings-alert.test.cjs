@@ -15,6 +15,9 @@ function visit(node) {
 visit(component);
 assert.ok(alert, "Personal settings uses the shared Alert component");
 assert.ok(!source.includes("personal-notice"), "No error notice remains below the card");
+assert.ok(!source.includes("personal-name-save-hint"), "Input save status labels are removed");
+assert.ok(!source.includes("savingFields"), "Presentation-only saving state is removed");
+assert.ok(!source.includes('result: "saved" }'), "Successful text saves do not create notices");
 const attribute = (name) => alert.attributes.properties.find((node) => node.name?.text === name).initializer.expression.getText(ast);
 const noticesFor = new Function("notice", "copy", compile("return " + attribute("notices")));
 const dismissWith = new Function("setNotice", compile("return " + attribute("onDismiss")));
@@ -48,7 +51,7 @@ async function main() {
   }
   for (const field of ["name", "email", "occupation"]) {
     assert.equal(noticesFor({ id: field, field, result: "failed" }, copy)[0].kind, "failed");
-    assert.deepEqual(noticesFor({ id: field, field, result: "saved" }, copy), [], "Field success remains inline");
+    assert.deepEqual(noticesFor({ id: field, field, result: "saved" }, copy), [], "Success must not appear as an Alert");
   }
   assert.equal(busy, false);
   assert.equal(writes, 0);
