@@ -420,8 +420,7 @@
 .provider-edit-heading .provider-avatar { flex: none; inline-size: 28px; block-size: 28px; font-size: 15px; }
 .provider-edit-heading h1 > span:last-child { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .provider-edit-action:disabled { opacity: 0.6; cursor: default; }
-.provider-delete-item,
-.provider-confirm-delete.personal-button { color: light-dark(#aa2424, #ff8b8b); }
+.provider-delete-item { color: light-dark(#aa2424, #ff8b8b); }
 .provider-delete-item {
   display: flex;
   align-items: center;
@@ -538,6 +537,41 @@
 .provider-protocol-trigger span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .provider-protocol-trigger svg { flex: none; }
 
-.provider-delete-dialog.personal-settings { inline-size: min(380px, calc(100% - 32px)); }
-.provider-delete-dialog h2 { margin: 0; font-size: 17px; font-weight: 600; }
-.provider-delete-dialog p { margin-block: 10px 0; overflow-wrap: anywhere; }
+.provider-delete-dialog.personal-settings {
+  inline-size: min(380px, calc(100% - 32px));
+  text-align: start;
+  line-height: 1.5;
+}
+.provider-delete-dialog[open] { display: grid; gap: 12px; }
+.provider-delete-dialog h2 { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.4; }
+.provider-delete-dialog p { min-inline-size: 0; margin: 0; overflow-wrap: anywhere; }
+.provider-delete-dialog .provider-form-actions { margin-block-start: 8px; gap: 8px; }
+.provider-delete-dialog .personal-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 34px;
+  padding: 5px 8px;
+  line-height: 1.25;
+}
+.provider-delete-dialog .provider-confirm-delete.personal-button {
+  border-color: transparent;
+  background: light-dark(#b42318, #ff8b8b);
+  color: light-dark(#ffffff, #1b1b1b);
+}
+.provider-delete-dialog .provider-confirm-delete.personal-button:enabled:hover {
+  background: light-dark(#912018, #ffaaaa);
+}
+.provider-delete-dialog .provider-confirm-delete.personal-button:enabled:active {
+  background: light-dark(#751a13, #f97070);
+}
+.provider-delete-dialog .provider-confirm-delete.personal-button:disabled { opacity: .5; cursor: default; }
+@media (forced-colors: active) {
+  .provider-delete-dialog .provider-confirm-delete.personal-button,
+  .provider-delete-dialog .provider-confirm-delete.personal-button:enabled:is(:hover, :active) {
+    border-color: ButtonText;
+    background: ButtonFace;
+    color: ButtonText;
+  }
+  .provider-delete-dialog .provider-confirm-delete.personal-button:disabled { color: GrayText; opacity: 1; }
+}
