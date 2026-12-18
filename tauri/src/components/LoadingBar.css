@@ -1,7 +1,7 @@
 .loading-bar {
   display: block;
   block-size: 4px;
-  border-radius: 999px;
+  border-radius: var(--settings-control-radius);
   background: color-mix(in srgb, CanvasText 16%, Canvas);
   opacity: 0;
 }

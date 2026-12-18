@@ -60,7 +60,7 @@ svg.lucide > * {
   block-size: 32px;
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--settings-control-radius);
   background: transparent;
   color: inherit;
   cursor: pointer;
@@ -160,7 +160,7 @@ svg.lucide > * {
 .personal-card {
   padding-inline: var(--settings-card-padding, 16px);
   border: 1px solid var(--personal-divider);
-  border-radius: 12px;
+  border-radius: var(--settings-control-radius);
   background: var(--personal-fill);
 }
 

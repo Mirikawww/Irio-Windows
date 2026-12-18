@@ -65,7 +65,7 @@
   padding: 5px;
   overflow: auto;
   border: 1px solid color-mix(in srgb, CanvasText 16%, Canvas);
-  border-radius: 8px;
+  border-radius: var(--settings-control-radius);
   background: color-mix(in srgb, CanvasText 4%, Canvas);
   color: CanvasText;
   box-shadow: 0 6px 18px rgb(0 0 0 / 18%);
@@ -159,7 +159,7 @@
   min-inline-size: 0;
   padding: 12px;
   border: 1px solid var(--personal-divider);
-  border-radius: 10px;
+  border-radius: var(--settings-control-radius);
   background: color-mix(in srgb, CanvasText 2%, Canvas);
 }
 .provider-model-key-group:has(> ul:first-child) {
@@ -209,7 +209,7 @@
   min-block-size: 40px;
   padding: 8px 12px;
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--settings-control-radius);
   background: transparent;
   color: inherit;
   font: inherit;
@@ -349,7 +349,7 @@
   place-items: center;
   padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--settings-control-radius);
   background: transparent;
   color: CanvasText;
   cursor: pointer;
@@ -431,7 +431,7 @@
   min-block-size: 34px;
   padding: 5px 8px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--settings-control-radius);
   background: transparent;
   font: inherit;
   text-align: start;
@@ -457,7 +457,7 @@
   margin: auto;
   padding: var(--provider-dialog-padding, 20px);
   border: 1px solid var(--personal-divider);
-  border-radius: 12px;
+  border-radius: var(--settings-control-radius);
   background: Canvas;
   color: CanvasText;
   overflow: auto;

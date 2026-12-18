@@ -9,7 +9,7 @@
   /* The 12px double chevron has 3px of blank space beyond its stroke. */
   padding-inline: 9px 6px;
   border: 1px solid var(--personal-divider);
-  border-radius: 8px;
+  border-radius: var(--settings-control-radius);
   background: Canvas;
   font: inherit;
   font-size: 13px;
@@ -26,7 +26,7 @@
 }
 
 .settings-dropdown-menu {
-  --dropdown-menu-radius: 10px;
+  --dropdown-menu-radius: var(--settings-control-radius);
   --dropdown-menu-border-width: 1px;
   --dropdown-menu-padding: 4px;
   --dropdown-menu-edge: calc(var(--dropdown-menu-border-width) + var(--dropdown-menu-padding));
@@ -106,7 +106,7 @@
   padding: 5px 8px;
   padding-inline-start: var(--dropdown-option-padding-start);
   border: 0;
-  border-radius: calc(var(--dropdown-menu-radius) - var(--dropdown-menu-edge));
+  border-radius: var(--settings-control-radius);
   background: transparent;
   color: inherit;
   font: inherit;

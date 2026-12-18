@@ -524,7 +524,7 @@ main {
 
 :is(.message-markdown, .composer-editor .composer-editable) pre {
   padding: 6px 8px;
-  border-radius: 8px;
+  border-radius: var(--settings-control-radius);
   background: color-mix(in srgb, CanvasText 8%, transparent);
   overflow-x: auto;
 }
@@ -532,7 +532,7 @@ main {
 .markdown-codeblock {
   overflow: hidden;
   border: 1px solid color-mix(in srgb, CanvasText 16%, Canvas);
-  border-radius: 8px;
+  border-radius: var(--settings-control-radius);
   background: color-mix(in srgb, CanvasText 5%, Canvas);
 }
 
@@ -558,7 +558,7 @@ main {
 :is(.message-markdown, .composer-editor .composer-editable) .markdown-codeblock pre {
   margin: 0;
   padding: 10px 12px;
-  border-radius: 0;
+  border-radius: var(--settings-control-radius);
   background: transparent;
 }
 

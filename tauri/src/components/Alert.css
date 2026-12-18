@@ -91,7 +91,7 @@
   min-inline-size: 0;
   padding: 7px 7px 7px 12px;
   border: 1px solid color-mix(in srgb, CanvasText 14%, Canvas);
-  border-radius: 12px;
+  border-radius: var(--settings-control-radius);
   background: color-mix(in srgb, CanvasText 4%, Canvas);
   color: CanvasText;
   box-shadow: 0 8px 24px rgb(0 0 0 / 18%);

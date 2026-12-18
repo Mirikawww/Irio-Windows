@@ -23,7 +23,7 @@
 .theme-selector-track {
   padding: var(--theme-selector-gutter);
   border: 1px solid var(--personal-divider);
-  border-radius: calc(var(--settings-control-radius) + var(--theme-selector-gutter));
+  border-radius: var(--settings-control-radius);
   background: color-mix(in srgb, CanvasText 6%, Canvas);
   transition: transform var(--theme-selector-duration) var(--theme-selector-ease);
 }

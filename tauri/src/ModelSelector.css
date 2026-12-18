@@ -55,7 +55,7 @@
   margin: 0;
   padding: 0;
   border: 1px solid color-mix(in srgb, CanvasText 14%, Canvas);
-  border-radius: 12px;
+  border-radius: var(--settings-control-radius);
   background: var(--model-panel-surface);
   color: CanvasText;
   box-shadow: 0 8px 28px rgb(0 0 0 / 16%), 0 2px 5px rgb(0 0 0 / 6%);
