@@ -441,6 +441,7 @@
 .provider-delete-item:hover { background: color-mix(in srgb, CanvasText 9%, transparent); }
 .provider-delete-item:focus-visible { outline: 2px solid var(--focus-ring-color); outline-offset: -2px; }
 .provider-delete-item > svg { flex: none; }
+.provider-delete-item > svg.lucide { stroke: currentColor; }
 /* The provider sidebar narrows this form even at the default window size. */
 @container personal-settings (245px < width <= 310px) {
   .provider-fields .personal-row {
