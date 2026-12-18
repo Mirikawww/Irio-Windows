@@ -53,8 +53,8 @@ export function AboutSettings({ language, version = bundleVersion, onOpenCredits
   const [openFailed, setOpenFailed] = useState(false);
   const desktop = isTauri();
   const resources: { resource: Resource; label: string }[] = [
-    { resource: "changeNotes", label: "Change Notes" },
     { resource: "repository", label: "GitHub" },
+    { resource: "changeNotes", label: "Change Notes" },
   ];
 
   async function openResource(resource: Resource) {
