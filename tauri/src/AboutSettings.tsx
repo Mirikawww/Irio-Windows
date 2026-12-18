@@ -20,13 +20,12 @@ export const aboutSettingsTitle = { zh: "关于", en: "About" };
 export const creditsSettingsTitle = { zh: "鸣谢", en: "Acknowledgments" };
 
 const labels = {
-  zh: { downloads: "发布下载", viewCredits: "查看", license: "许可证", author: "作者", text: "许可证全文", openFailed: "无法打开链接，请重试。" },
-  en: { downloads: "Release downloads", viewCredits: "View", license: "License", author: "Author", text: "Full license text", openFailed: "Could not open the link. Try again." },
+  zh: { viewCredits: "查看", license: "许可证", author: "作者", text: "许可证全文", openFailed: "无法打开链接，请重试。" },
+  en: { viewCredits: "View", license: "License", author: "Author", text: "Full license text", openFailed: "Could not open the link. Try again." },
 };
 
 const resourceUrls = {
-  docs: "https://irio.relithy.space/docs/",
-  downloads: "https://irio.relithy.space/releases",
+  changeNotes: "https://irio.relithy.space/releases",
   repository: "https://github.com/Mirikawww/Irio-Windows",
 } as const;
 
@@ -54,8 +53,7 @@ export function AboutSettings({ language, version = bundleVersion, onOpenCredits
   const [openFailed, setOpenFailed] = useState(false);
   const desktop = isTauri();
   const resources: { resource: Resource; label: string }[] = [
-    { resource: "docs", label: "Irio Docs" },
-    { resource: "downloads", label: copy.downloads },
+    { resource: "changeNotes", label: "Change Notes" },
     { resource: "repository", label: "GitHub" },
   ];
 

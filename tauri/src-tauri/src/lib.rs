@@ -339,8 +339,7 @@ fn open_about_resource(app: tauri::AppHandle, resource: &str) -> Result<(), Stri
     use tauri_plugin_opener::OpenerExt;
 
     let url = match resource {
-        "docs" => "https://irio.relithy.space/docs/",
-        "downloads" => "https://irio.relithy.space/releases",
+        "changeNotes" => "https://irio.relithy.space/releases",
         "repository" => "https://github.com/Mirikawww/Irio-Windows",
         _ => return Err("Unknown About resource".into()),
     };
