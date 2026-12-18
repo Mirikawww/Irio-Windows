@@ -79,7 +79,7 @@ export function PersonalSettings({ language, name, email, occupation, gender, de
   }
 
   useEffect(() => {
-    if (notice?.result !== "saved" || notice.field === "avatar") return;
+    if (notice?.result !== "saved") return;
 
     const timeout = window.setTimeout(() => {
       setNotice((current) => current === notice ? null : current);
@@ -144,7 +144,7 @@ export function PersonalSettings({ language, name, email, occupation, gender, de
     beginProfileWrite();
     try {
       const result = (await operation()) ?? "saved";
-      if (field !== "gender" || result !== "saved") setNotice({ field, result });
+      if (result !== "saved") setNotice({ field, result });
     } catch {
       setNotice({ field, result: "failed" });
     } finally {
@@ -255,7 +255,7 @@ export function PersonalSettings({ language, name, email, occupation, gender, de
           />
         </div>
       </SettingsCard>
-      <p className="personal-hint personal-notice" role="status">{notice && (notice.field === "avatar" || notice.result !== "saved") && copy[notice.result]}</p>
+      <p className="personal-hint personal-notice" role="status">{notice && notice.result !== "saved" && copy[notice.result]}</p>
     </div>
   );
 }
