@@ -12,6 +12,8 @@ import { appendAssistantDelta, applyGenerationEvent } from "./generationState";
 import type { GenerationEvent } from "./generationState";
 import { prepareGenerationMessages } from "./generationRequest";
 import { ChatMessage } from "./ChatMessage";
+import { WhatsNewDialog } from "./WhatsNewDialog";
+import { nextReleaseState, releaseHistory, releaseStateKey } from "./whatsNew";
 import { selectedMathSource } from "./mathClipboard";
 import { ModelSelector, useModelSelection } from "./ModelSelector";
 import { appendMessage, loadConversations, newConversation, saveConversation } from "./conversations";
@@ -164,6 +166,10 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
   const [profileOccupation, setProfileOccupation] = useState<string | null>(null);
   const [profileGender, setProfileGender] = useState<string | null>(null);
   const [version, setVersion] = useState(packageVersion);
+  const [versionReady, setVersionReady] = useState(!isTauri());
+  const [previousVersion, setPreviousVersion] = useState<string>();
+  const [whatsNew, setWhatsNew] = useState<{ updated: boolean } | null>(null);
+  const currentRelease = releaseHistory.find((release) => release.version === version);
   const [languagePreference, setLanguagePreference] = useState<LanguagePreference>(() => {
     const saved = localStorage.getItem("irio.language");
     return saved === "zh" || saved === "en" ? saved : "system";
@@ -252,8 +258,35 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
   }, []);
 
   useEffect(() => {
-    if (isTauri()) void getVersion().then(setVersion).catch(console.error);
+    if (!isTauri()) return;
+    let active = true;
+    void getVersion().then((installedVersion) => {
+      if (!active) return;
+      setVersion(installedVersion);
+      setVersionReady(true);
+    }).catch(console.error);
+    return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    if (!versionReady) return;
+    try {
+      let previous: unknown = null;
+      try { previous = JSON.parse(localStorage.getItem(releaseStateKey) ?? "null"); } catch { /* Establish a new baseline for an invalid record. */ }
+      const state = nextReleaseState(previous, version);
+      setPreviousVersion(state.previousVersion);
+      localStorage.setItem(releaseStateKey, JSON.stringify(state));
+      if (state.pending && currentRelease) setWhatsNew({ updated: true });
+    } catch (error) { console.error("Could not track the installed version", error); }
+  }, [version, versionReady, currentRelease]);
+
+  function dismissWhatsNew() {
+    if (whatsNew?.updated) {
+      try { localStorage.setItem(releaseStateKey, JSON.stringify({ version, previousVersion, pending: false })); }
+      catch (error) { console.error("Could not save update tour dismissal", error); }
+    }
+    setWhatsNew(null);
+  }
 
   useEffect(() => {
     function updateMathSelection() {
@@ -999,7 +1032,8 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
             )}
             {settingsPage === "about" && (creditsOpen
               ? <CreditsSettings language={language} />
-              : <AboutSettings language={language} version={version} onOpenCredits={() => showCredits(true)} />)}
+              : <AboutSettings language={language} version={version} onOpenCredits={() => showCredits(true)}
+                onOpenWhatsNew={currentRelease ? () => setWhatsNew({ updated: false }) : undefined} />)}
             {settingsPage === "appearance" && (
               <AppearanceSettings
                 language={language}
@@ -1147,6 +1181,8 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
         closeLabel={language === "zh" ? "关闭提示" : "Dismiss notification"}
         onDismiss={storageError ? () => setStorageError(null) : dismissAttachmentNotice} />
       <TooltipLayer />
+      {whatsNew && currentRelease && <WhatsNewDialog key={version} release={currentRelease} language={language}
+        previousVersion={previousVersion} reducedMotion={reducedMotion} dark={dark} updated={whatsNew.updated} onDismiss={dismissWhatsNew} />}
     </div>
   );
 }

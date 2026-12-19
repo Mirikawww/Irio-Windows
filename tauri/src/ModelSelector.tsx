@@ -57,6 +57,14 @@ export function useModelSelection(settingsOpen: boolean) {
 
 type Props = { language: Language; selection: ReturnType<typeof useModelSelection>; onConfigure: () => void };
 
+export function ModelOptionContent({ model, selected }: { model: Pick<ComposerModel, "name" | "modelId">; selected: boolean }) {
+  return <>
+    <ModelIcon model={model.modelId} type="color" size={16} />
+    <span className="model-name">{model.name}</span>
+    {selected && <Check size={15} aria-hidden="true" />}
+  </>;
+}
+
 export function ModelSelector({ language, selection, onConfigure }: Props) {
   const { models, selected, effort, choose, status } = selection;
   const copy = labels[language];
@@ -169,9 +177,7 @@ export function ModelSelector({ language, selection, onConfigure }: Props) {
                     <button type="button" role="option" tabIndex={-1} key={model.modelId}
                       id={id + "-" + (group.start + index)} aria-selected={model === selected}
                       data-active={group.start + index === active || undefined} onClick={() => select(model)}>
-                      <ModelIcon model={model.modelId} type="color" size={16} />
-                      <span className="model-name">{model.name}</span>
-                      {model === selected && <Check size={15} aria-hidden="true" />}
+                      <ModelOptionContent model={model} selected={model === selected} />
                     </button>
                   ))}
                 </div>

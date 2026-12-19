@@ -45,10 +45,11 @@ const credits = [
   { name: "Material Icon Theme", author: "Material Extensions contributors", licenses: [mit(materialIcons)] },
 ];
 
-export function AboutSettings({ language, version = bundleVersion, onOpenCredits }: {
+export function AboutSettings({ language, version = bundleVersion, onOpenCredits, onOpenWhatsNew }: {
   language: Language;
   version?: string;
   onOpenCredits: () => void;
+  onOpenWhatsNew?: () => void;
 }) {
   const copy = labels[language];
   const [openFailed, setOpenFailed] = useState(false);
@@ -93,6 +94,9 @@ export function AboutSettings({ language, version = bundleVersion, onOpenCredits
         {openFailed && <p className="personal-hint" role="status">{copy.openFailed}</p>}
       </SettingsCard>
       <SettingsCard>
+        {onOpenWhatsNew && <SettingsRow label={<span className="personal-field-label">{language === "zh" ? "更新内容" : "What's New"}</span>}>
+          <Button onClick={onOpenWhatsNew}>{copy.viewCredits}</Button>
+        </SettingsRow>}
         <SettingsRow label={<span id="about-credits-label" className="personal-field-label">{creditsSettingsTitle[language]}</span>}>
           <Button aria-labelledby="about-credits-view about-credits-label" onClick={onOpenCredits}>
             <span id="about-credits-view">{copy.viewCredits}</span>
