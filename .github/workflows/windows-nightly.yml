@@ -45,11 +45,6 @@ jobs:
       - name: Cross-compile on VPS and stream build progress
         id: metadata
         env:
-          VPS_HOST: ${{ secrets.VPS_HOST }}
-          VPS_PORT: ${{ secrets.VPS_PORT || '22222' }}
-          VPS_USER: ${{ secrets.VPS_USER }}
-          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
-          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
           API_TOKEN: ${{ secrets.WINDOWS_BUILD_API_TOKEN }}
           GITHUB_TOKEN: ${{ github.token }}
           BUILD_ID: ${{ steps.reserve.outputs.run_id }}
@@ -171,11 +166,6 @@ jobs:
       - name: Return MSI to VPS and publish Windows update metadata
         shell: pwsh
         env:
-          VPS_HOST: ${{ secrets.VPS_HOST }}
-          VPS_PORT: ${{ secrets.VPS_PORT || '22222' }}
-          VPS_USER: ${{ secrets.VPS_USER }}
-          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
-          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
           API_TOKEN: ${{ secrets.WINDOWS_BUILD_API_TOKEN }}
           BUILD_ID: ${{ github.run_id }}-${{ github.run_attempt }}
           RUN_NUMBER: ${{ github.run_number }}
@@ -183,21 +173,12 @@ jobs:
           SOURCE_COMMIT: ${{ needs.linux-cross-build.outputs.source_commit }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $sshDir = Join-Path $env:RUNNER_TEMP 'irio-ssh'
-          New-Item -ItemType Directory -Force $sshDir | Out-Null
-          Set-Content -Encoding ascii "$sshDir/id_ed25519" $env:VPS_SSH_KEY
-          Set-Content -Encoding ascii "$sshDir/known_hosts" $env:VPS_KNOWN_HOSTS
-          $remote = "$($env:VPS_USER)@$($env:VPS_HOST)"
           $file = Get-ChildItem nightly-output/*.msi | Select-Object -First 1
-          $temporary = "/srv/irio-windows-nightly/artifacts/.$($env:BUILD_ID).msi.tmp"
-          scp -P $env:VPS_PORT -i "$sshDir/id_ed25519" -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$sshDir/known_hosts" $file.FullName "${remote}:$temporary"
-          if ($LASTEXITCODE) { throw 'MSI transfer to VPS failed' }
           $name = $file.Name
           $sha = (Get-FileHash $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
-          ssh -p $env:VPS_PORT -i "$sshDir/id_ed25519" -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$sshDir/known_hosts" $remote "echo '$sha  $temporary' | sha256sum -c - && chmod 644 '$temporary' && mv '$temporary' '/srv/irio-windows-nightly/artifacts/$name'"
-          if ($LASTEXITCODE) { throw 'Could not publish MSI on VPS' }
-          $body = @{ run_id=$env:BUILD_ID; run_number=[int]$env:RUN_NUMBER; status='success'; phase='构建成功，MSI 已发布到 VPS'; progress=100; version=$env:VERSION; artifact=$name; sha256=$sha; size_bytes=$file.Length; source_commit=$env:SOURCE_COMMIT; notes_url="https://api.relithy.space/windows-build/notes/$($env:VERSION).md"; error=$null } | ConvertTo-Json -Compress
-          Invoke-RestMethod -Method Post -Uri 'https://api.relithy.space/windows-build/api/update' -Headers @{ Authorization="Bearer $env:API_TOKEN" } -ContentType 'application/json' -Body $body | Out-Null
+          $uriName = [uri]::EscapeDataString($name)
+          $response = Invoke-WebRequest -Method Put -Uri "https://api.relithy.space/windows-build/api/upload/$uriName" -Headers @{ Authorization="Bearer $env:API_TOKEN"; 'X-Build-Id'=$env:BUILD_ID; 'X-Artifact-SHA256'=$sha; 'X-Source-Commit'=$env:SOURCE_COMMIT; 'X-Version'=$env:VERSION } -InFile $file.FullName -ContentType 'application/octet-stream' -TimeoutSec 600
+          if ($response.StatusCode -ne 200) { throw "VPS artifact upload failed with HTTP $($response.StatusCode)" }
       - name: Mark MSI packaging failure
         if: failure()
         shell: pwsh
