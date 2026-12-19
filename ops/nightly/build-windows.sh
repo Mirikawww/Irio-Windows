@@ -76,7 +76,7 @@ rm -rf src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis
 if ! command -v cargo-xwin >/dev/null 2>&1; then cargo install --locked cargo-xwin; fi
 export PATH="$HOME/.cargo/bin:$PATH"
 rustup target add x86_64-pc-windows-msvc
-update running "正在构建 Windows Release 二进制 $VERSION" 28
+update running "正在构建 Windows Release 二进制" 28
 npm run tauri -- build --runner cargo-xwin --target x86_64-pc-windows-msvc --bundles nsis
 EXE="$REPO/src-tauri/target/x86_64-pc-windows-msvc/release/irio-windows-tauri.exe"
 test -s "$EXE"
