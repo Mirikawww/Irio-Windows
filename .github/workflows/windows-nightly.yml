@@ -1,0 +1,209 @@
+name: Irio for Windows nightly
+on:
+  schedule:
+    - cron: "0 18 * * *" # 02:00 Asia/Shanghai
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: irio-windows-nightly
+  cancel-in-progress: false
+jobs:
+  linux-cross-build:
+    if: github.ref == 'refs/heads/main'
+    name: VPS Windows Release cross-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    outputs:
+      version: ${{ steps.metadata.outputs.version }}
+      source_commit: ${{ steps.metadata.outputs.source_commit }}
+      installer_build: ${{ steps.reserve.outputs.installer_build }}
+    steps:
+      - name: Checkout workflow scripts
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Reserve this day's build number
+        id: reserve
+        env:
+          API_TOKEN: ${{ secrets.WINDOWS_BUILD_API_TOKEN }}
+          RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+          RUN_NUMBER: ${{ github.run_number }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          response="$RUNNER_TEMP/windows-build-start.json"
+          curl --fail --silent --show-error --max-time 15 -H "Authorization: Bearer $API_TOKEN" -H 'Content-Type: application/json' --data "{\"run_id\":\"$RUN_ID\",\"run_number\":$RUN_NUMBER,\"run_url\":\"$RUN_URL\"}" https://api.relithy.space/windows-build/api/start > "$response"
+          python3 - "$response" >> "$GITHUB_OUTPUT" <<'PY'
+          import json,sys
+          build=json.load(open(sys.argv[1],encoding="utf-8"))["build"]
+          print("sequence_date="+build["sequence_date"])
+          print("sequence="+str(build["sequence"]))
+          print("run_id="+build["run_id"])
+          print("installer_build="+str(build["installer_build"]))
+          PY
+      - name: Cross-compile on VPS and stream build progress
+        id: metadata
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT || '22222' }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          API_TOKEN: ${{ secrets.WINDOWS_BUILD_API_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+          BUILD_ID: ${{ steps.reserve.outputs.run_id }}
+          RUN_NUMBER: ${{ github.run_number }}
+          SEQUENCE_DATE: ${{ steps.reserve.outputs.sequence_date }}
+          SEQUENCE: ${{ steps.reserve.outputs.sequence }}
+          INSTALLER_BUILD: ${{ steps.reserve.outputs.installer_build }}
+        run: |
+          set -euo pipefail
+          install -d -m 700 "$RUNNER_TEMP/irio-ssh"
+          printf '%s\n' "$VPS_SSH_KEY" > "$RUNNER_TEMP/irio-ssh/id_ed25519"
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > "$RUNNER_TEMP/irio-ssh/known_hosts"
+          printf '%s' "$GITHUB_TOKEN" > "$RUNNER_TEMP/irio-ssh/github-token"
+          printf '%s' "$API_TOKEN" > "$RUNNER_TEMP/irio-ssh/api-token"
+          chmod 600 "$RUNNER_TEMP/irio-ssh"/*
+          ssh_args=(-i "$RUNNER_TEMP/irio-ssh/id_ed25519" -p "$VPS_PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/irio-ssh/known_hosts")
+          scp_args=(-i "$RUNNER_TEMP/irio-ssh/id_ed25519" -P "$VPS_PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/irio-ssh/known_hosts")
+          remote="$VPS_USER@$VPS_HOST"
+          dest="/home/$VPS_USER/irio-windows-nightly"
+          ssh "${ssh_args[@]}" "$remote" "mkdir -p '$dest'"
+          tar -czf "$RUNNER_TEMP/irio-ssh/nightly-scripts.tgz" -C ops/nightly .
+          scp "${scp_args[@]}" "$RUNNER_TEMP/irio-ssh/nightly-scripts.tgz" "$RUNNER_TEMP/irio-ssh/github-token" "$RUNNER_TEMP/irio-ssh/api-token" "$remote:$dest/"
+          ssh "${ssh_args[@]}" "$remote" "tar -xzf '$dest/nightly-scripts.tgz' -C '$dest'; rm -f '$dest/nightly-scripts.tgz'"
+          ssh "${ssh_args[@]}" "$remote" "chmod 700 '$dest/build-windows.sh' '$dest/github-token' '$dest/api-token'; chmod 644 '$dest/nightly_version.py'; bash '$dest/build-windows.sh' '$BUILD_ID' '$RUN_NUMBER' '$SEQUENCE_DATE' '$SEQUENCE' '$INSTALLER_BUILD' '$dest/github-token' '$dest/api-token'"
+          mkdir -p "$RUNNER_TEMP/irio-payload"
+          scp "${scp_args[@]}" "$remote:/srv/irio-windows-nightly/runs/$BUILD_ID/irio-windows-tauri.exe" "$remote:/srv/irio-windows-nightly/runs/$BUILD_ID/build.json" "$remote:/srv/irio-windows-nightly/runs/$BUILD_ID/whats-new.json" "$RUNNER_TEMP/irio-payload/"
+          python3 - "$RUNNER_TEMP/irio-payload/build.json" >> "$GITHUB_OUTPUT" <<'PY'
+          import json,sys
+          value=json.load(open(sys.argv[1],encoding="utf-8"))
+          for key in ("version","source_commit","sequence_date","sequence","installer_build"):
+              print(f"{key}={value[key]}")
+          PY
+      - name: Upload cross-compiled executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: irio-windows-nightly-${{ steps.reserve.outputs.run_id }}
+          path: ${{ runner.temp }}/irio-payload/
+          retention-days: 7
+      - name: Mark VPS cross-build failure
+        if: failure() && steps.reserve.outputs.run_id != ''
+        env:
+          API_TOKEN: ${{ secrets.WINDOWS_BUILD_API_TOKEN }}
+          BUILD_ID: ${{ steps.reserve.outputs.run_id }}
+        run: |
+          curl --fail --silent --show-error -H "Authorization: Bearer $API_TOKEN" -H 'Content-Type: application/json' --data "{\"run_id\":\"$BUILD_ID\",\"status\":\"failure\",\"phase\":\"VPS 交叉编译或传输失败\",\"progress\":100,\"error\":\"See GitHub Actions log\"}" https://api.relithy.space/windows-build/api/update || true
+  windows-msi:
+    name: Package MSI on Windows
+    needs: linux-cross-build
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout the exact VPS-built main commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.linux-cross-build.outputs.source_commit }}
+      - name: Download VPS cross-build
+        uses: actions/download-artifact@v4
+        with:
+          name: irio-windows-nightly-${{ github.run_id }}-${{ github.run_attempt }}
+          path: nightly-payload
+      - name: Configure nightly versions and install cross-compiled executable
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.linux-cross-build.outputs.version }}
+          INSTALLER_BUILD: ${{ needs.linux-cross-build.outputs.installer_build }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python ops/nightly/set-nightly-version.py $env:VERSION src-tauri/tauri.conf.json src-tauri/Cargo.toml src-tauri/Cargo.lock package.json package-lock.json
+          if ($LASTEXITCODE) { throw 'Version mismatch' }
+          $core = ($env:VERSION -split '-')[0].Split('.')
+          $installerBuild = [math]::Max([int]$env:INSTALLER_BUILD, [int]$core[2])
+          if ($installerBuild -gt 65535) { throw 'WiX MSI build version exhausted' }
+          $wixVersion = "$($core[0]).$($core[1]).$installerBuild"
+          @{ bundle = @{ windows = @{ wix = @{ version = $wixVersion } } } } | ConvertTo-Json -Depth 10 | Set-Content -Encoding utf8 "$env:RUNNER_TEMP/nightly-wix.json"
+          $target = 'src-tauri/target/x86_64-pc-windows-msvc/release'
+          New-Item -ItemType Directory -Force $target | Out-Null
+          Copy-Item nightly-payload/irio-windows-tauri.exe "$target/irio-windows-tauri.exe"
+          Copy-Item nightly-payload/whats-new.json src/releases/whats-new.json
+          if ((Get-FileHash "$target/irio-windows-tauri.exe" -Algorithm SHA256).Hash -ne (Get-FileHash nightly-payload/irio-windows-tauri.exe -Algorithm SHA256).Hash) { throw 'Cross-compiled executable digest mismatch' }
+      - name: Report MSI packaging progress
+        shell: pwsh
+        env:
+          API_TOKEN: ${{ secrets.WINDOWS_BUILD_API_TOKEN }}
+          BUILD_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          $body = @{ run_id=$env:BUILD_ID; run_number=[int]$env:RUN_NUMBER; status='running'; phase='Windows runner 正在生成 MSI'; progress=68 } | ConvertTo-Json -Compress
+          Invoke-RestMethod -Method Post -Uri 'https://api.relithy.space/windows-build/api/update' -Headers @{ Authorization="Bearer $env:API_TOKEN" } -ContentType 'application/json' -Body $body | Out-Null
+      - name: Build frontend and MSI bundle
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.linux-cross-build.outputs.version }}
+          API_TOKEN: ${{ secrets.WINDOWS_BUILD_API_TOKEN }}
+          BUILD_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          npm ci
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          npm run build
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $body = @{ run_id=$env:BUILD_ID; run_number=[int]$env:RUN_NUMBER; status='running'; phase='正在打包 MSI 安装程序'; progress=82 } | ConvertTo-Json -Compress
+          Invoke-RestMethod -Method Post -Uri 'https://api.relithy.space/windows-build/api/update' -Headers @{ Authorization="Bearer $env:API_TOKEN" } -ContentType 'application/json' -Body $body | Out-Null
+          npm run tauri -- bundle --bundles msi --target x86_64-pc-windows-msvc --config "$env:RUNNER_TEMP/nightly-wix.json"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $msi = Get-ChildItem 'src-tauri/target/x86_64-pc-windows-msvc/release/bundle/msi/*.msi'
+          if (@($msi).Count -ne 1) { throw "Expected exactly one MSI, found $(@($msi).Count)" }
+          New-Item -ItemType Directory -Force nightly-output | Out-Null
+          $name = "Irio for Windows-$env:VERSION.msi"
+          Move-Item $msi.FullName "nightly-output/$name"
+          $hash = (Get-FileHash "nightly-output/$name" -Algorithm SHA256).Hash.ToLowerInvariant()
+          @{ artifact=$name; sha256=$hash; size_bytes=(Get-Item "nightly-output/$name").Length } | ConvertTo-Json | Set-Content -Encoding utf8 nightly-output/msi.json
+      - name: Upload MSI artifact to Actions
+        uses: actions/upload-artifact@v4
+        with:
+          name: irio-windows-msi-${{ github.run_id }}-${{ github.run_attempt }}
+          path: nightly-output/
+          retention-days: 7
+      - name: Return MSI to VPS and publish Windows update metadata
+        shell: pwsh
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT || '22222' }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          API_TOKEN: ${{ secrets.WINDOWS_BUILD_API_TOKEN }}
+          BUILD_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+          RUN_NUMBER: ${{ github.run_number }}
+          VERSION: ${{ needs.linux-cross-build.outputs.version }}
+          SOURCE_COMMIT: ${{ needs.linux-cross-build.outputs.source_commit }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $sshDir = Join-Path $env:RUNNER_TEMP 'irio-ssh'
+          New-Item -ItemType Directory -Force $sshDir | Out-Null
+          Set-Content -Encoding ascii "$sshDir/id_ed25519" $env:VPS_SSH_KEY
+          Set-Content -Encoding ascii "$sshDir/known_hosts" $env:VPS_KNOWN_HOSTS
+          $remote = "$($env:VPS_USER)@$($env:VPS_HOST)"
+          $file = Get-ChildItem nightly-output/*.msi | Select-Object -First 1
+          $temporary = "/srv/irio-windows-nightly/artifacts/.$($env:BUILD_ID).msi.tmp"
+          scp -P $env:VPS_PORT -i "$sshDir/id_ed25519" -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$sshDir/known_hosts" $file.FullName "${remote}:$temporary"
+          if ($LASTEXITCODE) { throw 'MSI transfer to VPS failed' }
+          $name = $file.Name
+          $sha = (Get-FileHash $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          ssh -p $env:VPS_PORT -i "$sshDir/id_ed25519" -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$sshDir/known_hosts" $remote "echo '$sha  $temporary' | sha256sum -c - && chmod 644 '$temporary' && mv '$temporary' '/srv/irio-windows-nightly/artifacts/$name'"
+          if ($LASTEXITCODE) { throw 'Could not publish MSI on VPS' }
+          $body = @{ run_id=$env:BUILD_ID; run_number=[int]$env:RUN_NUMBER; status='success'; phase='构建成功，MSI 已发布到 VPS'; progress=100; version=$env:VERSION; artifact=$name; sha256=$sha; size_bytes=$file.Length; source_commit=$env:SOURCE_COMMIT; notes_url="https://api.relithy.space/windows-build/notes/$($env:VERSION).md"; error=$null } | ConvertTo-Json -Compress
+          Invoke-RestMethod -Method Post -Uri 'https://api.relithy.space/windows-build/api/update' -Headers @{ Authorization="Bearer $env:API_TOKEN" } -ContentType 'application/json' -Body $body | Out-Null
+      - name: Mark MSI packaging failure
+        if: failure()
+        shell: pwsh
+        env:
+          API_TOKEN: ${{ secrets.WINDOWS_BUILD_API_TOKEN }}
+          BUILD_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          $body = @{ run_id=$env:BUILD_ID; status='failure'; phase='Windows MSI 打包或回传失败'; progress=100; error='See GitHub Actions log' } | ConvertTo-Json -Compress
+          try { Invoke-RestMethod -Method Post -Uri 'https://api.relithy.space/windows-build/api/update' -Headers @{ Authorization="Bearer $env:API_TOKEN" } -ContentType 'application/json' -Body $body | Out-Null } catch { Write-Host 'Could not update VPS failure status.' }
