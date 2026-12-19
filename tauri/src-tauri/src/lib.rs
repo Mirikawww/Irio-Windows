@@ -1,5 +1,6 @@
 mod app_tray;
 mod provider_settings;
+mod release_activity;
 #[cfg(windows)]
 mod window_preview;
 
@@ -453,6 +454,9 @@ pub fn run() {
             app_tray::tray_visibility,
             app_tray::set_tray_visibility,
             open_about_resource,
+            release_activity::fetch_release_activity,
+            release_activity::open_release_activity,
+            release_activity::open_release_activity_item,
             profile_avatar,
             profile_name,
             profile_email,
