@@ -1,6 +1,6 @@
 # Irio for Windows nightly builds
 
-The scheduled GitHub workflow runs daily at 02:00 Asia/Shanghai (`0 18 * * *`) and can also be started manually. The workflow calls the VPS API to reserve a local-day sequence, then the VPS fetches the latest `main` commit and performs the Windows-targeted Tauri Release cross-build. GitHub Actions takes the versioned executable and matching `whats-new.json` to a Windows runner and creates the MSI there. The MSI, generated bilingual Markdown draft, source commit, SHA-256 and result status are returned to the VPS.
+The scheduled GitHub workflow runs daily at 14:00 Asia/Shanghai (`0 6 * * *`) and can also be started manually. The workflow calls the VPS API to reserve a local-day sequence, then the VPS fetches the latest `main` commit and performs the Windows-targeted Tauri Release cross-build. GitHub Actions takes the versioned executable and matching `whats-new.json` to a Windows runner and creates the MSI there. The MSI, generated bilingual Markdown draft, source commit, SHA-256 and result status are returned to the VPS.
 
 Tauri's Windows documentation confirms that MSI generation requires Windows. Linux cross-compilation uses `cargo-xwin` with `x86_64-pc-windows-msvc` and produces NSIS. Windows Actions runs Tauri's bundle-only MSI phase against that exact executable. No update-check implementation in the Tauri client is changed. The public `/windows-update` endpoint only exposes read-only metadata for future client integration.
 
