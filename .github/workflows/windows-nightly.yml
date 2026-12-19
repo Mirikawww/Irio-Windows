@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: write
 concurrency:
   group: irio-windows-nightly
   cancel-in-progress: false
@@ -22,7 +23,7 @@ jobs:
       installer_build: ${{ steps.reserve.outputs.installer_build }}
     steps:
       - name: Checkout workflow scripts
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: main
       - name: Reserve this day's build number
@@ -85,7 +86,7 @@ jobs:
               print(f"{key}={value[key]}")
           PY
       - name: Upload cross-compiled executable
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: irio-windows-nightly-${{ steps.reserve.outputs.run_id }}
           path: ${{ runner.temp }}/irio-payload/
@@ -104,11 +105,11 @@ jobs:
     timeout-minutes: 60
     steps:
       - name: Checkout the exact VPS-built main commit
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ needs.linux-cross-build.outputs.source_commit }}
       - name: Download VPS cross-build
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: irio-windows-nightly-${{ github.run_id }}-${{ github.run_attempt }}
           path: nightly-payload
@@ -165,10 +166,11 @@ jobs:
           $hash = (Get-FileHash "nightly-output/$name" -Algorithm SHA256).Hash.ToLowerInvariant()
           @{ artifact=$name; sha256=$hash; size_bytes=(Get-Item "nightly-output/$name").Length } | ConvertTo-Json | Set-Content -Encoding utf8 nightly-output/msi.json
       - name: Upload MSI artifact to Actions
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: irio-windows-msi-${{ github.run_id }}-${{ github.run_attempt }}
-          path: nightly-output/
+          name: Irio for Windows-${{ needs.linux-cross-build.outputs.version }}
+          path: nightly-output/*.msi
+          if-no-files-found: error
           retention-days: 7
       - name: Return MSI to VPS and publish Windows update metadata
         shell: pwsh
@@ -195,3 +197,17 @@ jobs:
         run: |
           $body = @{ run_id=$env:BUILD_ID; status='failure'; phase='Windows MSI 打包或回传失败'; progress=100; error='See GitHub Actions log' } | ConvertTo-Json -Compress
           try { Invoke-RestMethod -Method Post -Uri 'https://api.relithy.space/windows-build/api/update' -Headers @{ Authorization="Bearer $env:API_TOKEN" } -ContentType 'application/json' -Body $body | Out-Null } catch { Write-Host 'Could not update VPS failure status.' }
+      - name: Delete intermediate cross-build artifact
+        if: always()
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $headers = @{ Authorization = "Bearer $env:GITHUB_TOKEN"; Accept = "application/vnd.github+json"; 'X-GitHub-Api-Version' = '2022-11-28' }
+          $run = '${{ github.run_id }}'
+          $target = "irio-windows-nightly-$run-${{ github.run_attempt }}"
+          $uri = "https://api.github.com/repos/${{ github.repository }}/actions/runs/$run/artifacts?per_page=100"
+          $artifacts = Invoke-RestMethod -Headers $headers -Uri $uri
+          foreach ($artifact in @($artifacts.artifacts | Where-Object { $_.name -eq $target })) {
+            Invoke-RestMethod -Method Delete -Headers $headers -Uri "https://api.github.com/repos/${{ github.repository }}/actions/artifacts/$($artifact.id)"
+          }
