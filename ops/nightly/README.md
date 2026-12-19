@@ -10,7 +10,7 @@ The VPS API atomically increments the build counter when a workflow starts. It r
 
 ## VPS prerequisites
 
-The VPS account used for cross-compilation needs Git, Node.js 22.12+, npm, stable Rust, rustup, Python 3, `curl`, `flock`, `cargo-xwin` (installed on first run when absent), the `x86_64-pc-windows-msvc` Rust target, LLVM's `lld` and `llvm-rc` tools, and C/C++ build tools if any dependency build script requires them. The account needs read/write access to its VPS nightly checkout and a shared public MSI/notes/artifact directory. The app is built headlessly. The Windows MSI is not codesigned by this workflow. A privileged VPS setup installs LLVM/LLD and prepares the shared artifact directory. The unprivileged `irionightly` build account installs Rustup and cargo-xwin under its own home.
+The VPS account used for cross-compilation needs Git, Node.js 22.12+, npm, stable Rust, rustup, Python 3, `curl`, `flock`, `libayatana-appindicator3-dev`, `cargo-xwin` (installed on first run when absent), the `x86_64-pc-windows-msvc` Rust target, LLVM's `lld` and `llvm-rc` tools, and C/C++ build tools if any dependency build script requires them. The account needs read/write access to its VPS nightly checkout and a shared public MSI/notes/artifact directory. The app is built headlessly. The Windows MSI is not codesigned by this workflow. A privileged VPS setup installs LLVM/LLD and prepares the shared artifact directory. The unprivileged `irionightly` build account installs Rustup and cargo-xwin under its own home.
 
 ## Secrets
 
