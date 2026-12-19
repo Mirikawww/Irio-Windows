@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent, MouseEvent, PointerEvent } from "react";
 import { flushSync } from "react-dom";
 import { ArrowLeft, ArrowUp, Info, Palette, PanelLeftClose, PanelLeftOpen, Server, Settings, Square, SquarePen } from "lucide-react";
@@ -11,11 +11,10 @@ import { captureConversationList } from "./conversationListMotion";
 import { appendAssistantDelta, applyGenerationEvent } from "./generationState";
 import type { GenerationEvent } from "./generationState";
 import { prepareGenerationMessages } from "./generationRequest";
-import { ChatMessage } from "./ChatMessage";
-import { WhatsNewDialog } from "./WhatsNewDialog";
+
 import { nextReleaseState, releaseHistory, releaseStateKey } from "./whatsNew";
 import { selectedMathSource } from "./mathClipboard";
-import { ModelSelector, useModelSelection } from "./ModelSelector";
+import { useModelSelection } from "./modelSelection";
 import { appendMessage, loadConversations, newConversation, saveConversation } from "./conversations";
 import type { Conversation } from "./conversations";
 import type { Message } from "./ChatMessage";
@@ -25,16 +24,22 @@ import type { ChatAttachment } from "./ChatAttachments";
 import { maxChatAttachments, selectAttachments } from "./attachmentSelection";
 import type { AttachmentFeedback } from "./attachmentSelection";
 import type { MDXEditorMethods } from "@mdxeditor/editor";
-import { ComposerEditor } from "./ComposerEditor";
 import { hasComposerContent } from "./composerContent";
 import { Alert, Button, SettingsEntry, TooltipLayer, UserAvatar } from "./components";
-import { PersonalSettings, personalSettingsTitle } from "./PersonalSettings";
-import { AppearanceSettings, appearanceSettingsTitle } from "./AppearanceSettings";
-import { AboutSettings, CreditsSettings, aboutSettingsTitle, creditsSettingsTitle } from "./AboutSettings";
-import { ProviderSettings, providerSettingsTitle } from "./ProviderSettings";
+import { aboutSettingsTitle, appearanceSettingsTitle, creditsSettingsTitle, personalSettingsTitle, providerSettingsTitle } from "./settingsTitles";
 import { interfaceCopy, readSystemLanguage } from "./appearance";
 import type { InterfaceDensity, Language, LanguagePreference, MotionPreference, ThemePreference } from "./appearance";
 import "./App.css";
+
+const ChatMessage = lazy(() => import("./ChatMessage").then(module => ({ default: module.ChatMessage })));
+const WhatsNewDialog = lazy(() => import("./WhatsNewDialog").then(module => ({ default: module.WhatsNewDialog })));
+const ComposerEditor = lazy(() => import("./ComposerEditor").then(module => ({ default: module.ComposerEditor })));
+const ModelSelector = lazy(() => import("./ModelSelector").then(module => ({ default: module.ModelSelector })));
+const PersonalSettings = lazy(() => import("./PersonalSettings").then(module => ({ default: module.PersonalSettings })));
+const AppearanceSettings = lazy(() => import("./AppearanceSettings").then(module => ({ default: module.AppearanceSettings })));
+const AboutSettings = lazy(() => import("./AboutSettings").then(module => ({ default: module.AboutSettings })));
+const CreditsSettings = lazy(() => import("./AboutSettings").then(module => ({ default: module.CreditsSettings })));
+const ProviderSettings = lazy(() => import("./ProviderSettings").then(module => ({ default: module.ProviderSettings })));
 
 const settingsEntries = [
   { id: "personal", title: personalSettingsTitle, icon: null },
@@ -1019,23 +1024,30 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
         {activeSettings ? (
           <section key={activeSettings.id} id={`${activeSettings.id}-settings-page`} className={settingsPage === "providers" ? "settings-page model-provider-page" : "settings-page"} aria-labelledby="settings-title">
             {settingsPage === "providers" ? (
-              <ProviderSettings
-                language={language}
-                editor={providerEditor}
-                onEditorChange={showProviderEditor}
-                headingRef={settingsTitle}
-              />
+              <Suspense fallback={null}>
+                <ProviderSettings
+                  language={language}
+                  editor={providerEditor}
+                  onEditorChange={showProviderEditor}
+                  headingRef={settingsTitle}
+                />
+              </Suspense>
             ) : (
               <header>
                 <h1 ref={settingsTitle} id="settings-title" tabIndex={-1}>{creditsOpen ? creditsSettingsTitle[language] : activeSettings.title[language]}</h1>
               </header>
             )}
-            {settingsPage === "about" && (creditsOpen
-              ? <CreditsSettings language={language} />
-              : <AboutSettings language={language} version={version} onOpenCredits={() => showCredits(true)}
-                onOpenWhatsNew={currentRelease ? () => setWhatsNew({ updated: false }) : undefined} />)}
+            {settingsPage === "about" && (
+              <Suspense fallback={null}>
+                {creditsOpen
+                  ? <CreditsSettings language={language} />
+                  : <AboutSettings language={language} version={version} onOpenCredits={() => showCredits(true)}
+                    onOpenWhatsNew={currentRelease ? () => setWhatsNew({ updated: false }) : undefined} />}
+              </Suspense>
+            )}
             {settingsPage === "appearance" && (
-              <AppearanceSettings
+              <Suspense fallback={null}>
+                <AppearanceSettings
                 language={language}
                 languagePreference={languagePreference}
                 onLanguageChange={changeLanguage}
@@ -1045,10 +1057,12 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
                 onDensityChange={changeDensity}
                 theme={theme}
                 onThemeChange={changeTheme}
-              />
+                />
+              </Suspense>
             )}
             {settingsPage === "personal" && (
-              <PersonalSettings
+              <Suspense fallback={null}>
+                <PersonalSettings
                 language={language}
                 name={profileName}
                 email={profileEmail}
@@ -1065,7 +1079,8 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
                   profileWriting.current = writing;
                   if (writing) profileRevision.current++;
                 }}
-              />
+                />
+              </Suspense>
             )}
           </section>
         ) : (
@@ -1092,11 +1107,13 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
                     event.clipboardData.setData("text/plain", text);
                   }}
                   inert={leaving} aria-hidden={leaving || undefined} role={leaving ? undefined : "log"} aria-label={copy.messages}>
-                  {chat.messages.map((message, index) => (
-                    <ChatMessage key={index} {...message} language={language} isLatest={index === chat.messages.length - 1}
-                      thinkingEntryDurationMs={thinkingEntry && message.role === "assistant" && message.requestId === thinkingEntry.requestId
-                        ? thinkingEntry.durationMs : undefined} />
-                  ))}
+                  <Suspense fallback={null}>
+                    {chat.messages.map((message, index) => (
+                      <ChatMessage key={index} {...message} language={language} isLatest={index === chat.messages.length - 1}
+                        thinkingEntryDurationMs={thinkingEntry && message.role === "assistant" && message.requestId === thinkingEntry.requestId
+                          ? thinkingEntry.durationMs : undefined} />
+                    ))}
+                  </Suspense>
                 </div>
               );
             })}
@@ -1131,11 +1148,15 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
                     attachments: current.attachments.filter((attachment) => attachment.id !== id),
                   }));
                 }} />
-              <ComposerEditor key={conversation.id} editorRef={draftEditor} markdown={draft} onChange={setDraft} language={language} />
+              <Suspense fallback={<div className="composer-editor" />}>
+                <ComposerEditor key={conversation.id} editorRef={draftEditor} markdown={draft} onChange={setDraft} language={language} />
+              </Suspense>
               <div className="composer-actions">
                 <ComposerAddMenu language={language} atLimit={attachmentLimitReached} checking={checkingAttachments}
                   onFilesSelected={addAttachments} />
-                <ModelSelector language={language} selection={selection} onConfigure={() => switchSettingsPage("providers")} />
+                <Suspense fallback={null}>
+                  <ModelSelector language={language} selection={selection} onConfigure={() => switchSettingsPage("providers")} />
+                </Suspense>
                 <Button variant="icon" className="composer-send" type={pendingConversations.has(conversation.id) ? "button" : "submit"}
                   onClick={(event) => {
                     if (pendingConversations.has(conversation.id)) {
@@ -1181,8 +1202,12 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
         closeLabel={language === "zh" ? "关闭提示" : "Dismiss notification"}
         onDismiss={storageError ? () => setStorageError(null) : dismissAttachmentNotice} />
       <TooltipLayer />
-      {whatsNew && currentRelease && <WhatsNewDialog key={version} release={currentRelease} language={language}
-        previousVersion={previousVersion} reducedMotion={reducedMotion} dark={dark} updated={whatsNew.updated} onDismiss={dismissWhatsNew} />}
+      {whatsNew && currentRelease && (
+        <Suspense fallback={null}>
+          <WhatsNewDialog key={version} release={currentRelease} language={language}
+            previousVersion={previousVersion} reducedMotion={reducedMotion} dark={dark} updated={whatsNew.updated} onDismiss={dismissWhatsNew} />
+        </Suspense>
+      )}
     </div>
   );
 }

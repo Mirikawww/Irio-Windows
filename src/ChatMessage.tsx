@@ -12,7 +12,7 @@ import { interfaceCopy } from "./appearance";
 import type { Language } from "./appearance";
 import { MessageAttachments } from "./ChatAttachments";
 import type { ChatAttachment } from "./ChatAttachments";
-import type { ModelChoice } from "./ModelSelector";
+import type { ModelChoice } from "./modelSelection";
 import { Button } from "./components";
 import { normalizeDisplayMathDelimiters } from "./markdownMath";
 import { responseSpeed } from "./generationMetrics";

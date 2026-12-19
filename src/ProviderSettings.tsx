@@ -8,43 +8,14 @@ import { ModelIcon, modelMappings } from "@lobehub/icons";
 import { Braces, Check, ChevronDown, Copy, EllipsisVertical, Eye, EyeOff, List, Plus, RefreshCw, Trash2, X } from "lucide-react";
 import { Alert, Button, LoadingBar, SettingsCard, SettingsDropdown, SettingsEntry, SettingsRow, Switch } from "./components";
 import type { Language } from "./appearance";
+import { loadProviders, modelDisplayName, maxProviderKeys, protocolLabel, protocolOptions, protocols, providerStore } from "./providerStore";
+import type { ApiKey, Header, HeadersDraft, ModelMetadata, Provider, ProviderDraft, ProviderError, Protocol } from "./providerStore";
+import { providerSettingsTitle } from "./settingsTitles";
 import "./ProviderSettings.css";
 
-export const providerSettingsTitle = { zh: "模型提供商", en: "Model providers" };
 type Editor = "edit";
 
-const protocols = {
-  CHAT_COMPLETIONS: ["OpenAI Chat Completions", "https://api.openai.com/v1"],
-  RESPONSES: ["OpenAI Responses", "https://api.openai.com/v1"],
-  ANTHROPIC: ["Anthropic Messages", "https://api.anthropic.com"],
-  GEMINI: ["Google Gemini generateContent API", "https://generativelanguage.googleapis.com/v1beta"],
-  GEMINI_INTERACTIONS: ["Google Gemini Interactions API", "https://generativelanguage.googleapis.com/v1beta"],
-  MINIMAX_VIDEO: ["MiniMax Video Generation V2", "https://api.minimax.io"],
-} as const;
 
-type Protocol = keyof typeof protocols;
-const protocolOptions = Object.keys(protocols) as Protocol[];
-const protocolLabel = (protocol: Protocol) => protocols[protocol][0];
-type ProviderError = "saveError" | "invalidName" | "invalidUrl";
-type Header = { name: string; value: string };
-type HeadersDraft = { mode: "list"; rows: Header[] } | { mode: "json"; text: string };
-type ModelMetadata = {
-  name?: string;
-};
-type ModelListCache = { models: string[]; metadata?: Record<string, ModelMetadata>; disabledModels?: string[] };
-type ApiKey = { name: string; value: string; enabled: boolean; modelCache?: ModelListCache };
-const maxProviderKeys = 10;
-type Provider = {
-  id: string;
-  name: string;
-  protocol: Protocol;
-  endpoint: string;
-  apiKeys: ApiKey[];
-  headers: Header[];
-  enabled: boolean;
-  avatarHue?: number;
-};
-type ProviderDraft = Omit<Provider, "headers"> & { headers: HeadersDraft };
 
 const copyByLanguage = {
   zh: {
@@ -92,37 +63,6 @@ const copyByLanguage = {
     unsupportedModels: "Model listing is not supported for this protocol.",
   },
 };
-
-// Browser previews keep credentials in memory for the current session.
-let previewProviders: Provider[] = [];
-let pendingWrite: Promise<unknown> = Promise.resolve();
-
-function loadProviders() {
-  return pendingWrite.catch(() => {}).then(() =>
-    isTauri() ? invoke<Provider[]>("load_provider_settings") : previewProviders);
-}
-
-export type ComposerModel = {
-  providerId: string; provider: string; keyIndex: number; keyName: string; modelId: string; name: string;
-};
-
-export async function loadComposerModels(): Promise<ComposerModel[]> {
-  const providers = await loadProviders();
-  return providers.filter((provider) => provider.enabled).flatMap((provider) => {
-    const models: ComposerModel[] = [];
-    for (const [keyIndex, key] of provider.apiKeys.entries()) {
-      if (!key.enabled || !key.modelCache) continue;
-      const { metadata, disabledModels } = key.modelCache;
-      const disabled = new Set(disabledModels);
-      for (const modelId of new Set(key.modelCache.models)) {
-        if (disabled.has(modelId)) continue;
-        const name = modelDisplayName(metadata?.[modelId]?.name || modelId);
-        models.push({ providerId: provider.id, provider: provider.name, keyIndex, keyName: key.name, modelId, name });
-      }
-    }
-    return models;
-  });
-}
 
 function preserveModelCaches(keys: ApiKey[], savedKeys: ApiKey[]) {
   return keys.map(({ modelCache: _cache, ...key }) => {
@@ -224,15 +164,15 @@ export function ProviderSettings({ language, editor, onEditorChange, headingRef 
     latestProviders.current = next;
     let savedSnapshot = next;
     // Serialize full-list snapshots so edits cannot race with each other, addition or deletion.
-    const write = pendingWrite.catch(() => {}).then(async () => {
+    const write = providerStore.pendingWrite.catch(() => {}).then(async () => {
       savedSnapshot = next.map((provider) => ({ ...provider, apiKeys: preserveModelCaches(provider.apiKeys,
         savedProviders.current.find(({ id }) => id === provider.id)?.apiKeys ?? []) }));
       if (isTauri()) await invoke("save_provider_settings", { providers: savedSnapshot });
-      else previewProviders = savedSnapshot;
+      else providerStore.previewProviders = savedSnapshot;
       savedProviders.current = savedSnapshot;
       if (latestProviders.current === next) latestProviders.current = savedSnapshot;
     });
-    pendingWrite = write;
+    providerStore.pendingWrite = write;
     try {
       await write;
       if (mounted.current) {
@@ -340,7 +280,7 @@ export function ProviderSettings({ language, editor, onEditorChange, headingRef 
   }
 
   async function setModelEnabled(queried: Provider, keyIndex: number, modelId: string, enabled: boolean) {
-    const write = pendingWrite.catch(() => {}).then(async () => {
+    const write = providerStore.pendingWrite.catch(() => {}).then(async () => {
       const current = latestProviders.current.find(({ id }) => id === queried.id);
       if (!current || modelQueryIdentity(current) !== modelQueryIdentity(queried)) return false;
       const key = current.apiKeys[keyIndex];
@@ -353,7 +293,7 @@ export function ProviderSettings({ language, editor, onEditorChange, headingRef 
         : item);
       const next = latestProviders.current.map((item) => item.id === current.id ? { ...item, apiKeys } : item);
       if (isTauri()) await invoke("save_provider_settings", { providers: next });
-      else previewProviders = next;
+      else providerStore.previewProviders = next;
       latestProviders.current = savedProviders.current = next;
       if (mounted.current) {
         setProviders(next);
@@ -361,7 +301,7 @@ export function ProviderSettings({ language, editor, onEditorChange, headingRef 
       }
       return true;
     });
-    pendingWrite = write;
+    providerStore.pendingWrite = write;
     try {
       return await write;
     } catch {
@@ -488,11 +428,6 @@ type KeyModels = {
   metadata: Record<string, ModelMetadata>;
 };
 
-function modelDisplayName(name: string) {
-  const separator = name.indexOf(": ");
-  return separator >= 0 ? name.slice(separator + 2) : name;
-}
-
 function ModelRow({ modelId, metadata, copy, disabled, onToggle }: {
   modelId: string;
   metadata?: ModelMetadata;
@@ -573,13 +508,13 @@ function ProviderModelGroups({ provider, copy, onModelsFetched, onModelEnabledCh
     if (!canQuery || fetching) return;
     setFetching(true);
     const noticeId = String(++refreshSequence.current);
-    const query = pendingWrite.catch(() => {}).then(async () => {
+    const query = providerStore.pendingWrite.catch(() => {}).then(async () => {
       const groups = await invoke<KeyModels[]>("fetch_provider_models", { providerId, endpoint, protocol });
       if (groups.length !== apiKeys.length) throw new Error("Model response did not match API keys");
       onModelsFetched(provider, groups);
       return groups;
     });
-    pendingWrite = query;
+    providerStore.pendingWrite = query;
     try {
       const groups = await query;
       setLastQuery({ identity, groups, noticeId: groups.some((group) => group.status === "error") ? noticeId : null });
