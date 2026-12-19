@@ -17,6 +17,8 @@ jobs:
     outputs:
       version: ${{ steps.metadata.outputs.version }}
       source_commit: ${{ steps.metadata.outputs.source_commit }}
+      sequence: ${{ steps.reserve.outputs.sequence }}
+      sequence_date: ${{ steps.reserve.outputs.sequence_date }}
       installer_build: ${{ steps.reserve.outputs.installer_build }}
     steps:
       - name: Checkout workflow scripts
@@ -47,6 +49,11 @@ jobs:
         env:
           API_TOKEN: ${{ secrets.WINDOWS_BUILD_API_TOKEN }}
           GITHUB_TOKEN: ${{ github.token }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT || '22222' }}
           BUILD_ID: ${{ steps.reserve.outputs.run_id }}
           RUN_NUMBER: ${{ github.run_number }}
           SEQUENCE_DATE: ${{ steps.reserve.outputs.sequence_date }}
