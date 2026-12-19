@@ -1,4 +1,4 @@
-name: Irio for Windows nightly
+name: nightly
 on:
   schedule:
     - cron: "0 18 * * *" # 02:00 Asia/Shanghai
@@ -10,9 +10,9 @@ concurrency:
   group: irio-windows-nightly
   cancel-in-progress: false
 jobs:
-  linux-cross-build:
+  build:
     if: github.ref == 'refs/heads/main'
-    name: VPS Windows Release cross-build
+    name: build
     runs-on: ubuntu-latest
     timeout-minutes: 180
     outputs:
@@ -98,16 +98,16 @@ jobs:
           BUILD_ID: ${{ steps.reserve.outputs.run_id }}
         run: |
           curl --fail --silent --show-error -H "Authorization: Bearer $API_TOKEN" -H 'Content-Type: application/json' --data "{\"run_id\":\"$BUILD_ID\",\"status\":\"failure\",\"phase\":\"VPS 交叉编译或传输失败\",\"progress\":100,\"error\":\"See GitHub Actions log\"}" https://api.relithy.space/windows-build/api/update || true
-  windows-msi:
-    name: Package MSI on Windows
-    needs: linux-cross-build
+  package:
+    name: package
+    needs: build
     runs-on: windows-latest
     timeout-minutes: 60
     steps:
       - name: Checkout the exact VPS-built main commit
         uses: actions/checkout@v7
         with:
-          ref: ${{ needs.linux-cross-build.outputs.source_commit }}
+          ref: ${{ needs.build.outputs.source_commit }}
       - name: Download VPS cross-build
         uses: actions/download-artifact@v8
         with:
@@ -116,8 +116,8 @@ jobs:
       - name: Configure nightly versions and install cross-compiled executable
         shell: pwsh
         env:
-          VERSION: ${{ needs.linux-cross-build.outputs.version }}
-          INSTALLER_BUILD: ${{ needs.linux-cross-build.outputs.installer_build }}
+          VERSION: ${{ needs.build.outputs.version }}
+          INSTALLER_BUILD: ${{ needs.build.outputs.installer_build }}
         run: |
           $ErrorActionPreference = 'Stop'
           python ops/nightly/set-nightly-version.py $env:VERSION src-tauri/tauri.conf.json src-tauri/Cargo.toml src-tauri/Cargo.lock package.json package-lock.json
@@ -144,7 +144,7 @@ jobs:
       - name: Build frontend and MSI bundle
         shell: pwsh
         env:
-          VERSION: ${{ needs.linux-cross-build.outputs.version }}
+          VERSION: ${{ needs.build.outputs.version }}
           API_TOKEN: ${{ secrets.WINDOWS_BUILD_API_TOKEN }}
           BUILD_ID: ${{ github.run_id }}-${{ github.run_attempt }}
           RUN_NUMBER: ${{ github.run_number }}
@@ -168,7 +168,7 @@ jobs:
       - name: Upload MSI artifact to Actions
         uses: actions/upload-artifact@v7
         with:
-          name: Irio for Windows-${{ needs.linux-cross-build.outputs.version }}
+          name: Irio for Windows-${{ needs.build.outputs.version }}
           path: nightly-output/*.msi
           if-no-files-found: error
           retention-days: 7
@@ -178,8 +178,8 @@ jobs:
           API_TOKEN: ${{ secrets.WINDOWS_BUILD_API_TOKEN }}
           BUILD_ID: ${{ github.run_id }}-${{ github.run_attempt }}
           RUN_NUMBER: ${{ github.run_number }}
-          VERSION: ${{ needs.linux-cross-build.outputs.version }}
-          SOURCE_COMMIT: ${{ needs.linux-cross-build.outputs.source_commit }}
+          VERSION: ${{ needs.build.outputs.version }}
+          SOURCE_COMMIT: ${{ needs.build.outputs.source_commit }}
         run: |
           $ErrorActionPreference = 'Stop'
           $file = Get-ChildItem nightly-output/*.msi | Select-Object -First 1
