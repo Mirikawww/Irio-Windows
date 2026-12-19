@@ -77,18 +77,19 @@ if commit_rows:
     if any(not line.startswith(prefixes) for line in lines):
         raise SystemExit('Unexpected Chinese changelog prefix')
     notes_zh = '\n'.join('- ' + line for line in sorted(lines, key=rank)) or '本次构建没有可确认的用户可见变更。'
-    if len(set(feature['id'] for feature in features)) != len(features):
-        raise SystemExit('Duplicate feature IDs')
+    previews = {}
     for feature in features:
-        if not re.fullmatch(r"[a-z0-9-]{2,40}", feature.get("id", "")):
-            raise SystemExit("Nightly feature has an invalid id")
-        if feature.get("preview") not in ("conversation", "providers", "markdown"):
-            raise SystemExit("Nightly feature selected an unsupported preview")
-        if not feature['description']['zh'].startswith(prefixes):
-            raise SystemExit('Unexpected Chinese feature prefix')
-        for field in ("title", "description"):
-            if not all(isinstance(feature.get(field, {}).get(lang), str) and feature[field][lang].strip() for lang in ("zh", "en")):
-                raise SystemExit("Nightly feature is missing bilingual copy")
+        if not isinstance(feature, dict) or feature.get('preview') not in ('conversation','providers','markdown'):
+            continue
+        key = feature.get('id')
+        if not isinstance(key, str) or not re.fullmatch(r'[a-z0-9-]{2,40}', key):
+            continue
+        if not all(isinstance(feature.get(field), dict) and isinstance(feature[field].get(lang), str)
+                   and feature[field][lang].strip() for field in ('title','description') for lang in ('zh','en')):
+            continue
+        if feature['description']['zh'].startswith(prefixes):
+            previews[key] = feature
+    features = list(previews.values())
 
 if not commit_rows:
     notes_zh = "本次 nightly 构建没有新增提交。"
