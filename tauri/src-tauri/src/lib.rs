@@ -341,7 +341,7 @@ fn open_about_resource(app: tauri::AppHandle, resource: &str) -> Result<(), Stri
 
     let url = match resource {
         "changeNotes" => "https://irio.relithy.space/releases",
-        "repository" => "https://github.com/Mirikawww/Irio-Windows",
+        "repository" => "https://github.com/Mirikawww/Irio-for-Windows",
         _ => return Err("Unknown About resource".into()),
     };
     app.opener()
@@ -475,5 +475,5 @@ pub fn run() {
             provider_settings::generation::cancel_generation
         ])
         .run(tauri::generate_context!())
-        .expect("failed to start Irio Windows");
+        .expect("failed to start Irio for Windows");
 }

@@ -27,7 +27,7 @@ const labels = {
 
 const resourceUrls = {
   changeNotes: "https://irio.relithy.space/releases",
-  repository: "https://github.com/Mirikawww/Irio-Windows",
+  repository: "https://github.com/Mirikawww/Irio-for-Windows",
 } as const;
 
 type Resource = keyof typeof resourceUrls;

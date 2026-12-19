@@ -7,7 +7,7 @@
                       Key="SOFTWARE\Microsoft\Windows NT\CurrentVersion"
                       Name="CurrentBuildNumber" Type="raw" Win64="yes" />
     </Property>
-    <Condition Message="Irio Windows requires Windows 10 or later.">
+    <Condition Message="Irio for Windows requires Windows 10 or later.">
       Installed OR IRIO_WINDOWS_BUILD &gt;= 10240
     </Condition>
     <!-- Reference this fragment from Tauri without adding an installable feature. -->

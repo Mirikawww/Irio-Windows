@@ -4,8 +4,8 @@ use tauri::AppHandle;
 use tauri_plugin_opener::OpenerExt;
 
 const OWNER: &str = "Mirikawww";
-const REPOSITORY: &str = "Irio-Windows";
-const API_ROOT: &str = "https://api.github.com/repos/Mirikawww/Irio-Windows";
+const REPOSITORY: &str = "Irio-for-Windows";
+const API_ROOT: &str = "https://api.github.com/repos/Mirikawww/Irio-for-Windows";
 
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -237,7 +237,7 @@ mod tests {
 pub(crate) fn open_release_activity_item(app: AppHandle, url: String) -> Result<(), String> {
     let parsed = reqwest::Url::parse(&url).map_err(|_| "Invalid GitHub activity URL")?;
     if parsed.scheme() != "https" || parsed.host_str() != Some("github.com")
-        || !parsed.path().starts_with("/Mirikawww/Irio-Windows/")
+        || !parsed.path().starts_with("/Mirikawww/Irio-for-Windows/")
     {
         return Err("Untrusted GitHub activity URL".into());
     }

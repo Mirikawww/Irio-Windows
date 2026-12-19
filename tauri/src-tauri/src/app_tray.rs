@@ -77,7 +77,7 @@ fn apply_visibility(app: &AppHandle, visible: bool) -> Result<(), String> {
 
     let icon = tray_icon(app)?;
     let menu = MenuBuilder::new(app)
-        .text("tray-open", "打开 Irio Windows")
+        .text("tray-open", "打开 Irio for Windows")
         .separator()
         .text("tray-settings", "设置")
         .separator()

@@ -26,7 +26,7 @@ git merge-base --is-ancestor $base $tip
 if ($LASTEXITCODE) { throw 'Check the release history and fetch missing refs' }
 git rev-list --count "$base..$tip"
 git log --format='%h %aI %B' "$base..$tip"
-$repo = 'Mirikawww/Irio-Windows'
+$repo = 'Mirikawww/Irio-for-Windows'
 $diff = Invoke-RestMethod "https://api.github.com/repos/$repo/compare/$base...$tip"
 function Get-ReleaseDay($value) {
   if ($value -is [datetime]) { return $value.ToUniversalTime().ToString('yyyy-MM-dd') }
