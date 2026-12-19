@@ -32,10 +32,10 @@ chmod 600 "$CREDENTIALS"
 GIT_CREDENTIAL_ARGS=(-c "credential.helper=store --file=$CREDENTIALS")
 update() {
   local status="$1" phase="$2" progress="$3" error="${4:-}"
-  VERSION_VALUE="${VERSION:-}" python3 - "$RUN_ID" "$RUN_NUMBER" "$RUN_URL" "$status" "$phase" "$progress" "$error" <<'PY' | curl --fail --silent --show-error --max-time 12 -H "Authorization: Bearer $API_TOKEN" -H 'Content-Type: application/json' --data-binary @- "$API"
+  VERSION_VALUE="${VERSION:-}" SOURCE_COMMIT_VALUE="${SOURCE_COMMIT:-}" python3 - "$RUN_ID" "$RUN_NUMBER" "$RUN_URL" "$status" "$phase" "$progress" "$error" <<'PY' | curl --fail --silent --show-error --max-time 12 -H "Authorization: Bearer $API_TOKEN" -H 'Content-Type: application/json' --data-binary @- "$API"
 import json,sys,os
 run_id,number,url,status,phase,progress,error=sys.argv[1:]
-print(json.dumps({"version":os.getenv("VERSION_VALUE") or None,"run_id":run_id,"run_number":int(number),"run_url":url,"status":status,"phase":phase,"progress":int(progress),"error":error or None},ensure_ascii=False))
+print(json.dumps({"version":os.getenv("VERSION_VALUE") or None,"source_commit":os.getenv("SOURCE_COMMIT_VALUE") or None,"run_id":run_id,"run_number":int(number),"run_url":url,"status":status,"phase":phase,"progress":int(progress),"error":error or None},ensure_ascii=False))
 PY
   printf '::notice title=Irio nightly::%s (%s%%)\n' "$phase" "$progress"
 }
