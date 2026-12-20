@@ -82,7 +82,6 @@ fn apply_visibility(app: &AppHandle, visible: bool) -> Result<(), String> {
         .text("tray-new-chat", "新建对话")
         .separator()
         .text("tray-settings", "设置")
-        .separator()
         .text("tray-quit", "退出")
         .build()
         .map_err(|error| error.to_string())?;
