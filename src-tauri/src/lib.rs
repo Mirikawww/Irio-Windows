@@ -1,6 +1,7 @@
 mod app_tray;
 mod provider_settings;
 mod release_activity;
+mod release_notes;
 #[cfg(windows)]
 mod window_preview;
 
@@ -459,6 +460,7 @@ pub fn run() {
             release_activity::fetch_release_activity,
             release_activity::open_release_activity,
             release_activity::open_release_activity_item,
+            release_notes::fetch_release_notes,
             profile_avatar,
             profile_name,
             profile_email,

@@ -5,7 +5,9 @@ import { Button } from "./components";
 import type { Language } from "./appearance";
 import type { CSSProperties } from "react";
 import type { ReleaseActivityData, ReleaseActivityKind, ReleaseFeature, ReleaseNotes } from "./whatsNew";
-import { releasePages, visibleReleaseStats } from "./whatsNew";
+import { releaseHistory, releasePages, visibleReleaseStats } from "./whatsNew";
+import { localizedReleaseNotes, requestReleaseNotes } from "./releaseNotes";
+import type { ReleaseNotesEntry, ReleaseNotesRequest } from "./releaseNotes";
 import { ChatMessage } from "./ChatMessage";
 import { ModelOptionContent } from "./ModelSelector";
 import { EffortSlider } from "./components/EffortSlider";
@@ -27,6 +29,9 @@ export function WhatsNewDialog({ release, language, updated, previousVersion, re
   const [activityKind, setActivityKind] = useState<ReleaseActivityKind>("commits");
   const [activityOpenError, setActivityOpenError] = useState(false);
   const [activityAttempt, setActivityAttempt] = useState(0);
+  const [releaseNotes, setReleaseNotes] = useState<ReleaseNotesEntry[] | null>(null);
+  const [releaseNotesError, setReleaseNotesError] = useState(false);
+  const [releaseNotesAttempt, setReleaseNotesAttempt] = useState(0);
   const [statsStage, setStatsStage] = useState<"intro" | "moving" | "settled">(reducedMotion ? "settled" : "intro");
   const activityList = useRef<HTMLDivElement>(null);
   const id = useId();
@@ -34,11 +39,13 @@ export function WhatsNewDialog({ release, language, updated, previousVersion, re
   const pages = releasePages(release, activity?.stats ?? (!isTauri() ? {} : undefined));
   const page = pages[Math.min(pageIndex, pages.length - 1)];
   const lastPage = pageIndex >= pages.length - 1;
+  const notesState = releaseNotes ? null : releaseNotesError ? "error" : "loading";
   useLayoutEffect(() => {
     if (pageIndex >= pages.length) setPageIndex(pages.length - 1);
   }, [pageIndex, pages.length]);
   const title = page.kind === "updated" ? (updated ? (zh ? "Irio for Windows 已更新" : "Irio for Windows has been updated") : (zh ? "Irio for Windows 更新内容" : "What's new in Irio for Windows"))
-    : page.kind === "stats" ? (zh ? "本次更新一览" : "Behind this update") : page.feature.title[language];
+    : page.kind === "stats" ? (zh ? "本次更新一览" : "Behind this update")
+      : page.kind === "notes" ? (zh ? "完整更新说明" : "Full release notes") : page.feature.title[language];
   const caption = zh ? `第 ${pageIndex + 1} 页，共 ${pages.length} 页` : `Page ${pageIndex + 1} of ${pages.length}`;
 
   useEffect(() => {
@@ -67,6 +74,30 @@ export function WhatsNewDialog({ release, language, updated, previousVersion, re
     });
     return () => { active = false; };
   }, [release.activity, activityAttempt]);
+
+  useEffect(() => {
+    if (!isTauri()) {
+      setReleaseNotes(null);
+      setReleaseNotesError(true);
+      return;
+    }
+    let active = true;
+    setReleaseNotesError(false);
+    const request: ReleaseNotesRequest = {
+      previousVersion: updated ? previousVersion ?? null : null,
+      currentVersion: release.version,
+      manifestVersions: releaseHistory.map((item) => item.version),
+    };
+    void requestReleaseNotes(request).then((result) => {
+      if (active) setReleaseNotes(result);
+    }).catch(() => {
+      if (active) {
+        setReleaseNotes(null);
+        setReleaseNotesError(true);
+      }
+    });
+    return () => { active = false; };
+  }, [release.version, updated, previousVersion, releaseNotesAttempt]);
 
   useLayoutEffect(() => {
     const element = activityList.current;
@@ -194,7 +225,7 @@ export function WhatsNewDialog({ release, language, updated, previousVersion, re
     <Button variant="icon" className="whats-new-close" aria-label={zh ? "关闭" : "Close"}
       disabled={isClosing} onClick={() => void dismiss()}><X size={18} aria-hidden="true" /></Button>
     <div className="whats-new-body" key={pageIndex}>
-      <section className={`whats-new-page whats-new-page-${direction}`} data-page={page.kind}>
+      <section className={`whats-new-page whats-new-page-${direction}`} data-page={page.kind} data-state={page.kind === "notes" ? notesState ?? undefined : undefined}>
         {page.kind === "feature" && <FeaturePreview feature={page.feature} language={language} reducedMotion={reducedMotion} />}
         <h2 id={`${id}-title`} ref={heading} tabIndex={-1}>
           {page.kind === "updated" ? <>
@@ -245,6 +276,22 @@ export function WhatsNewDialog({ release, language, updated, previousVersion, re
             </section>}
           </div>)}
         {page.kind === "feature" && <p className="whats-new-description">{page.feature.description[language]}</p>}
+        {page.kind === "notes" && <div className="whats-new-release-notes" data-state={notesState ?? undefined}>
+          {notesState === "loading" ? <div className="whats-new-stats-fetch-state" role="status">
+            {zh ? "正在从 Release Notes 获取完整更新说明" : "Fetching full release notes"}
+          </div> : notesState === "error" ? <div className="whats-new-stats-fetch-state">
+            <p role="status">{zh ? "暂时无法读取完整更新说明" : "Full release notes are temporarily unavailable"}</p>
+            <Button onClick={() => setReleaseNotesAttempt((value) => value + 1)}>{zh ? "重试" : "Retry"}</Button>
+          </div> : releaseNotes ? <>
+            {releaseNotes.map((entry) => <section key={entry.version} className="whats-new-release-notes-version" aria-label={entry.version}>
+              <h3>{entry.version}</h3>
+              {entry.notes ? <ChatMessage role="assistant" language={language} text={localizedReleaseNotes(entry.notes, language)} />
+                : <p className="whats-new-release-notes-missing" role="status">
+                  {zh ? "暂时无法读取此版本的更新说明" : "Release notes for this version are temporarily unavailable"}
+                </p>}
+            </section>)}
+          </> : null}
+        </div>}
       </section>
     </div>
     <footer className="whats-new-footer">

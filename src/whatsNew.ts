@@ -12,7 +12,7 @@ export type ReleaseActivityData = {
   toDate: string;
 };
 export type ReleaseNotes = { version: string; activity?: { fromCommit: string; toCommit: string }; features: ReleaseFeature[] };
-export type ReleasePage = { kind: "updated" } | { kind: "stats" } | { kind: "feature"; feature: ReleaseFeature };
+export type ReleasePage = { kind: "updated" } | { kind: "stats" } | { kind: "feature"; feature: ReleaseFeature } | { kind: "notes" };
 export const releaseHistory = releaseManifest as ReleaseNotes[];
 export const releaseStateKey = "irio.whats-new.state.v1";
 export type ReleaseState = { version: string; pending: boolean; previousVersion?: string };
@@ -66,5 +66,5 @@ export function visibleReleaseStats(stats: ReleaseStats = {}) {
 export function releasePages(release: ReleaseNotes, fetchedStats?: ReleaseStats): ReleasePage[] {
   const showStats = !!release.activity && (fetchedStats === undefined || visibleReleaseStats(fetchedStats).length > 0);
   return [{ kind: "updated" }, ...(showStats ? [{ kind: "stats" } as const] : []),
-    ...release.features.map((feature): ReleasePage => ({ kind: "feature", feature }))];
+    ...release.features.map((feature): ReleasePage => ({ kind: "feature", feature })), { kind: "notes" }];
 }

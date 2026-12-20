@@ -13,6 +13,7 @@ import type { GenerationEvent } from "./generationState";
 import { prepareGenerationMessages } from "./generationRequest";
 
 import { nextReleaseState, releaseHistory, releaseStateKey } from "./whatsNew";
+import { preloadReleaseNotes } from "./releaseNotes";
 import { selectedMathSource } from "./mathClipboard";
 import { useModelSelection } from "./modelSelection";
 import { appendMessage, loadConversations, newConversation, saveConversation } from "./conversations";
@@ -281,6 +282,11 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
       const state = nextReleaseState(previous, version);
       setPreviousVersion(state.previousVersion);
       localStorage.setItem(releaseStateKey, JSON.stringify(state));
+      if (currentRelease) preloadReleaseNotes({
+        previousVersion: state.pending ? state.previousVersion ?? null : null,
+        currentVersion: version,
+        manifestVersions: releaseHistory.map((item) => item.version),
+      });
       if (state.pending && currentRelease) setWhatsNew({ updated: true });
     } catch (error) { console.error("Could not track the installed version", error); }
   }, [version, versionReady, currentRelease]);

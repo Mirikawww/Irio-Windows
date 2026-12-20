@@ -30,11 +30,11 @@ assert.deepEqual(visibleReleaseStats({ commits: null, issues: 0, pullRequests: u
 for (const invalid of [-1, NaN, Infinity, 1.5, "7"]) assert.deepEqual(visibleReleaseStats({ commits: invalid }), []);
 assert.deepEqual(visibleReleaseStats({ commits: 12, issues: 3 }), [{ key: "commits", count: 12 }, { key: "issues", count: 3 }]);
 const feature = { id: "example", title: { zh: "示例", en: "Example" }, description: { zh: "说明", en: "Description" }, preview: "conversation" };
-assert.deepEqual(releasePages({ version, features: [feature] }).map((page) => page.kind), ["updated", "feature"]);
+assert.deepEqual(releasePages({ version, features: [feature] }).map((page) => page.kind), ["updated", "feature", "notes"]);
 const rangedRelease = { version, activity: { fromCommit: "a".repeat(40), toCommit: "b".repeat(40) }, features: [feature] };
-assert.deepEqual(releasePages(rangedRelease, { commits: 1 }).map(page => page.kind), ["updated", "stats", "feature"]);
-assert.deepEqual(releasePages(rangedRelease).map((page) => page.kind), ["updated", "stats", "feature"], "Configured live statistics reserve their page while loading or on error");
-assert.deepEqual(releasePages(rangedRelease, { commits: 0, issues: 0, pullRequests: 0 }).map((page) => page.kind), ["updated", "feature"], "An all-empty live result omits its statistics page");
+assert.deepEqual(releasePages(rangedRelease, { commits: 1 }).map(page => page.kind), ["updated", "stats", "feature", "notes"]);
+assert.deepEqual(releasePages(rangedRelease).map((page) => page.kind), ["updated", "stats", "feature", "notes"], "Configured live statistics reserve their page while loading or on error");
+assert.deepEqual(releasePages(rangedRelease, { commits: 0, issues: 0, pullRequests: 0 }).map((page) => page.kind), ["updated", "feature", "notes"], "An all-empty live result omits its statistics page");
 const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, "../src/releases/whats-new.json"), "utf8"));
 const versions = new Set();
 for (const release of manifest) {
@@ -82,4 +82,10 @@ assert.ok(dialogSource.includes("index < minimumVisible"), "At least three cards
 assert.ok(activityBackend.includes("title: commit.commit.message,"));
 assert.ok(activityBackend.includes("fn sort_newest_first(entries: &mut [ReleaseActivityEntry])"), "Activity ordering is factored into the verified date sort helper");
 assert.ok(activityBackend.includes("timeout(std::time::Duration::from_secs(8))"), "Live GitHub requests are bounded");
+assert.ok(dialogSource.includes("requestReleaseNotes"), "The final tour page uses preloaded release notes");
+assert.ok(fs.readFileSync(path.join(__dirname, "../src/releaseNotes.ts"), "utf8").includes("fetch_release_notes"), "Release notes are fetched from the native command");
+assert.ok(fs.readFileSync(path.join(__dirname, "../src/App.tsx"), "utf8").includes("preloadReleaseNotes"), "Release notes preload as soon as an update or release is known");
+assert.ok(dialogSource.includes("localizedReleaseNotes"), "Full release notes follow the current interface language");
+assert.ok(dialogSource.includes("releaseHistory.map"), "Local release history supplies intermediate versions");
+assert.ok(!dialogSource.includes("https://irio.relithy.space/releases/changelog/windows/"), "The frontend does not carry bundled release note URLs");
 console.log("PASS activity categories switch lists, hide empty rows, open the matching full range and show newest entries first without scrolling");
