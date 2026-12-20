@@ -79,6 +79,8 @@ fn apply_visibility(app: &AppHandle, visible: bool) -> Result<(), String> {
     let menu = MenuBuilder::new(app)
         .text("tray-open", "打开 Irio for Windows")
         .separator()
+        .text("tray-new-chat", "新建对话")
+        .separator()
         .text("tray-settings", "设置")
         .separator()
         .text("tray-quit", "退出")
@@ -95,6 +97,12 @@ fn apply_visibility(app: &AppHandle, visible: bool) -> Result<(), String> {
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {
             "tray-open" => show_main_window(app),
+            "tray-new-chat" => {
+                show_main_window(app);
+                if let Err(error) = app.emit_to("main", "tray-new-chat", ()) {
+                    eprintln!("Failed to start a new chat from the tray: {error}");
+                }
+            }
             "tray-settings" => {
                 show_main_window(app);
                 if let Err(error) = app.emit_to("main", "tray-open-settings", ()) {

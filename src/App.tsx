@@ -851,10 +851,17 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
       setCollapsed(false);
       switchSettingsPage("personal");
     });
+    const newChatListener = getCurrentWindow().listen("tray-new-chat", () => {
+      if (!active) return;
+      setCollapsed(false);
+      startConversationFromShortcut();
+    });
     void listener.catch(console.error);
+    void newChatListener.catch(console.error);
     return () => {
       active = false;
       void listener.then((remove) => remove(), () => {});
+      void newChatListener.then((remove) => remove(), () => {});
     };
   }, [switchSettingsPage]);
 
