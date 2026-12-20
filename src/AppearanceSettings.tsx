@@ -23,8 +23,8 @@ const densityLabels = {
   en: { setting: "Interface density", comfortable: "Comfortable", compact: "Compact" },
 };
 const trayLabels = {
-  zh: { setting: "显示应用托盘", failed: "无法更新应用托盘设置。" },
-  en: { setting: "Show app tray icon", failed: "Could not update the app tray setting." },
+  zh: { setting: "后台运行", failed: "无法更新后台运行设置。" },
+  en: { setting: "Run in background", failed: "Could not update the background running setting." },
 };
 
 type Props = {
