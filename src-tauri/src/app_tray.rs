@@ -163,6 +163,24 @@ fn compact_menu(menu: &tauri::menu::Menu<tauri::Wry>) -> Result<(), String> {
     Ok(())
 }
 
+pub(crate) fn watch_main_window(window: &tauri::WebviewWindow) {
+    let app = window.app_handle().clone();
+    window.on_window_event(move |event| {
+        if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+            let background = app
+                .try_state::<TrayVisibility>()
+                .map(|state| state.0.load(Ordering::Relaxed))
+                .unwrap_or(false);
+            if background {
+                api.prevent_close();
+                if let Some(window) = app.get_webview_window("main") {
+                    let _ = window.hide();
+                }
+            }
+        }
+    });
+}
+
 fn show_main_window(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         if window.is_minimized().unwrap_or(false) {

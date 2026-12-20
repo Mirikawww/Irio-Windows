@@ -377,6 +377,7 @@ pub fn run() {
                     .get_webview_window("main")
                     .ok_or("main webview window is missing")?;
                 window_preview::watch(&window);
+                app_tray::watch_main_window(&window);
 
                 // Keep startup failures visible even if the frontend never mounts.
                 let startup_window = window.clone();
