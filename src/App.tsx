@@ -757,6 +757,21 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
 
   const startConversationFromShortcut = useEffectEvent(startConversation);
 
+  const openTrayConversation = useEffectEvent((id: string) => {
+    const target = (emptyConversation ? [conversation, ...history] : history).find((chat) => chat.id === id)
+      ?? historyRef.current.find((chat) => chat.id === id);
+    if (!target) return;
+    if (settingsOpen) {
+      flushSync(() => {
+        setSettingsPage(null);
+        setProviderEditor(null);
+        setCreditsOpen(false);
+      });
+    }
+    setCollapsed(false);
+    openConversation(target);
+  });
+
   useEffect(() => {
     function handleSidebarShortcut(event: globalThis.KeyboardEvent) {
       if (
@@ -856,14 +871,30 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
       setCollapsed(false);
       startConversationFromShortcut();
     });
+    const conversationListener = getCurrentWindow().listen<string>("tray-open-conversation", (event) => {
+      if (!active) return;
+      openTrayConversation(event.payload);
+    });
     void listener.catch(console.error);
     void newChatListener.catch(console.error);
+    void conversationListener.catch(console.error);
     return () => {
       active = false;
       void listener.then((remove) => remove(), () => {});
       void newChatListener.then((remove) => remove(), () => {});
+      void conversationListener.then((remove) => remove(), () => {});
     };
   }, [switchSettingsPage]);
+
+  const trayConversations = (emptyConversation ? [conversation, ...history] : history)
+    .filter((chat) => chat.messages.length > 0)
+    .slice(0, 5)
+    .map((chat) => ({ id: chat.id, title: chat.title || copy.untitledChat }));
+  const trayConversationsKey = JSON.stringify(trayConversations);
+  useEffect(() => {
+    if (!isTauri()) return;
+    void invoke("set_tray_conversations", { conversations: trayConversations }).catch(console.error);
+  }, [trayConversationsKey]);
 
   function changeTheme(preference: ThemePreference) {
     setTheme(preference);

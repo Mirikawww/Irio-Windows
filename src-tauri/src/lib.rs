@@ -454,6 +454,7 @@ pub fn run() {
             system_display_locale,
             app_tray::tray_visibility,
             app_tray::set_tray_visibility,
+            app_tray::set_tray_conversations,
             open_about_resource,
             release_activity::fetch_release_activity,
             release_activity::open_release_activity,
