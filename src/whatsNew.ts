@@ -11,9 +11,10 @@ export type ReleaseActivityData = {
   fromDate: string;
   toDate: string;
 };
+export type ReleaseRecord = { version: string };
 export type ReleaseNotes = { version: string; activity?: { fromCommit: string; toCommit: string }; features: ReleaseFeature[] };
-export type ReleasePage = { kind: "updated" } | { kind: "stats" } | { kind: "feature"; feature: ReleaseFeature } | { kind: "notes" };
-export const releaseHistory = releaseManifest as ReleaseNotes[];
+export type ReleasePage = { kind: "updated" } | { kind: "stats" } | { kind: "feature"; feature: ReleaseFeature } | { kind: "cloud" } | { kind: "notes" };
+export const releaseHistory = releaseManifest as ReleaseRecord[];
 export const releaseStateKey = "irio.whats-new.state.v1";
 export type ReleaseState = { version: string; pending: boolean; previousVersion?: string };
 
@@ -63,8 +64,14 @@ export function visibleReleaseStats(stats: ReleaseStats = {}) {
   });
 }
 
-export function releasePages(release: ReleaseNotes, fetchedStats?: ReleaseStats): ReleasePage[] {
-  const showStats = !!release.activity && (fetchedStats === undefined || visibleReleaseStats(fetchedStats).length > 0);
-  return [{ kind: "updated" }, ...(showStats ? [{ kind: "stats" } as const] : []),
-    ...release.features.map((feature): ReleasePage => ({ kind: "feature", feature })), { kind: "notes" }];
+export function releasePages(release: ReleaseNotes | null, fetchedStats?: ReleaseStats): ReleasePage[] {
+  const pages: ReleasePage[] = [{ kind: "updated" }];
+  if (!release) pages.push({ kind: "cloud" });
+  else {
+    const showStats = !!release.activity && (fetchedStats === undefined || visibleReleaseStats(fetchedStats).length > 0);
+    if (showStats) pages.push({ kind: "stats" });
+    pages.push(...release.features.map((feature): ReleasePage => ({ kind: "feature", feature })));
+  }
+  pages.push({ kind: "notes" });
+  return pages;
 }

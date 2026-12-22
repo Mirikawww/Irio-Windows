@@ -6,14 +6,50 @@ const SITE_ORIGIN: &str = "https://irio.relithy.space";
 const WINDOWS_NOTES_PATH: &str = "/releases/changelog/windows/";
 const STATUS_URL: &str = "https://api.relithy.space/windows-build/api/status";
 const RAW_NOTES_ROOT: &str = "https://api.relithy.space/windows-build/notes";
+const WHATS_NEW_NOTES_ROOT: &str = "https://api.relithy.space/windows-build/notes";
 const MAX_PAGE_BYTES: usize = 2 * 1024 * 1024;
 const MAX_NOTES_BYTES: usize = 512 * 1024;
+const MAX_WHATS_NEW_BYTES: usize = 512 * 1024;
+const SUPPORTED_PREVIEWS: [&str; 3] = ["conversation", "providers", "markdown"];
 
 #[derive(Clone, Debug, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ReleaseNotesEntry {
     pub version: String,
     pub notes: Option<String>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct LocalizedText {
+    pub zh: String,
+    pub en: String,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct ReleaseFeatureResource {
+    pub id: String,
+    pub title: LocalizedText,
+    pub description: LocalizedText,
+    pub preview: String,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct ReleaseActivityRange {
+    pub from_commit: String,
+    pub to_commit: String,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct WhatsNewRelease {
+    pub version: String,
+    #[serde(default)]
+    pub activity: Option<ReleaseActivityRange>,
+    #[serde(default)]
+    pub features: Vec<ReleaseFeatureResource>,
 }
 
 #[derive(Deserialize)]
@@ -33,6 +69,10 @@ struct StatusEntry {
 struct ParsedVersion {
     core: [String; 3],
     prerelease: Option<Vec<String>>,
+}
+
+fn valid_sha(value: &str) -> bool {
+    value.len() == 40 && value.bytes().all(|byte| byte.is_ascii_hexdigit())
 }
 
 fn valid_identifier(value: &str) -> bool {
@@ -197,6 +237,61 @@ fn version_in_range(version: &str, previous: &str, current: &str) -> bool {
     compare_versions(version, previous) == Some(Ordering::Greater)
         && compare_versions(version, current) != Some(Ordering::Greater)
         && compare_versions(version, current).is_some()
+}
+
+fn whats_new_url(version: &str) -> Option<String> {
+    parse_version(version)?;
+    if !version.bytes().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-' | b'+')) {
+        return None;
+    }
+    Some(format!("{WHATS_NEW_NOTES_ROOT}/{version}.json"))
+}
+
+fn parse_whats_new_release(body: &str, version: &str) -> Result<WhatsNewRelease, String> {
+    let payload: serde_json::Value = serde_json::from_str(body).map_err(|_| "Invalid What's New response".to_owned())?;
+    let candidate = match payload {
+        serde_json::Value::Array(items) => items.into_iter().find(|item| item.get("version").and_then(serde_json::Value::as_str) == Some(version)).ok_or_else(|| "What's New release is missing".to_owned())?,
+        value @ serde_json::Value::Object(_) => value,
+        _ => return Err("Invalid What's New response".to_owned()),
+    };
+    let release: WhatsNewRelease = serde_json::from_value(candidate).map_err(|_| "Invalid What's New release".to_owned())?;
+    if release.version != version || release.features.len() > 32 {
+        return Err("What's New release does not match the installed version".to_owned());
+    }
+    let mut ids = std::collections::HashSet::new();
+    for feature in &release.features {
+        if feature.id.trim().is_empty() || feature.id.chars().count() > 64 || !ids.insert(feature.id.as_str()) {
+            return Err("Invalid What's New feature identifier".to_owned());
+        }
+        if !SUPPORTED_PREVIEWS.contains(&feature.preview.as_str()) {
+            return Err("Unsupported What's New preview".to_owned());
+        }
+        for value in [&feature.title.zh, &feature.title.en, &feature.description.zh, &feature.description.en] {
+            if value.trim().is_empty() || value.chars().count() > 4000 {
+                return Err("Invalid What's New feature text".to_owned());
+            }
+        }
+    }
+    if let Some(activity) = &release.activity {
+        if !valid_sha(&activity.from_commit) || !valid_sha(&activity.to_commit) || activity.from_commit == activity.to_commit {
+            return Err("Invalid What's New activity range".to_owned());
+        }
+    }
+    Ok(release)
+}
+
+#[tauri::command]
+pub(crate) async fn fetch_whats_new_release(version: String) -> Result<WhatsNewRelease, String> {
+    let url = whats_new_url(&version).ok_or_else(|| "Invalid release version".to_owned())?;
+    let client = reqwest::Client::builder()
+        .user_agent("Irio-for-Windows")
+        .timeout(std::time::Duration::from_secs(12))
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .map_err(|_| "Unable to initialize What's New service".to_owned())?;
+    let body = fetch_text(&client, &url, "application/json", MAX_WHATS_NEW_BYTES).await
+        .ok_or_else(|| "Unable to load What's New details from relithy.space".to_owned())?;
+    parse_whats_new_release(&body, &version)
 }
 
 async fn fetch_current_status(client: &reqwest::Client) -> Vec<StatusEntry> {
@@ -784,6 +879,25 @@ mod tests {
         assert!(markdown.contains("[示例](https://example.test/a)"));
         assert!(!markdown.contains("Not content"));
         assert!(!markdown.contains("Section titled"));
+    }
+
+    #[test]
+    fn parses_cloud_whats_new_releases_and_rejects_invalid_entries() {
+        let entry = r#"{"version":"1.0.0","activity":{"fromCommit":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","toCommit":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},"features":[{"id":"chat","title":{"zh":"标题","en":"Title"},"description":{"zh":"说明","en":"Description"},"preview":"conversation"}]}"#;
+        let release = parse_whats_new_release(entry, "1.0.0").unwrap();
+        assert_eq!(release.features.len(), 1);
+        assert_eq!(release.features[0].preview, "conversation");
+        let wrapped = format!("[{entry}]");
+        assert_eq!(parse_whats_new_release(&wrapped, "1.0.0").unwrap(), release);
+        assert!(parse_whats_new_release(entry, "2.0.0").is_err());
+        assert!(parse_whats_new_release(r#"{"version":"1.0.0","features":[{"id":"x","title":{"zh":"a","en":"b"},"description":{"zh":"a","en":"b"},"preview":"unknown"}]}"#, "1.0.0").is_err());
+        assert!(parse_whats_new_release(r#"{"version":"1.0.0","features":[]}"#, "1.0.0").is_ok());
+    }
+
+    #[test]
+    fn builds_whats_new_resource_urls() {
+        assert_eq!(whats_new_url("0.1.0-alpha.1-nightly.26122001").unwrap(), "https://api.relithy.space/windows-build/notes/0.1.0-alpha.1-nightly.26122001.json");
+        assert!(whats_new_url("bad/version").is_none());
     }
 
     #[test]

@@ -4,10 +4,11 @@ import { ExternalLink, X } from "lucide-react";
 import { Button } from "./components";
 import type { Language } from "./appearance";
 import type { CSSProperties } from "react";
-import type { ReleaseActivityData, ReleaseActivityKind, ReleaseFeature, ReleaseNotes } from "./whatsNew";
+import type { ReleaseActivityData, ReleaseActivityKind, ReleaseFeature, ReleaseNotes, ReleaseRecord } from "./whatsNew";
 import { releaseHistory, releasePages, visibleReleaseStats } from "./whatsNew";
 import { localizedReleaseNotes, requestReleaseNotes } from "./releaseNotes";
 import type { ReleaseNotesEntry, ReleaseNotesRequest } from "./releaseNotes";
+import { requestWhatsNewRelease } from "./whatsNewResource";
 import { ChatMessage } from "./ChatMessage";
 import { ModelOptionContent } from "./ModelSelector";
 import { EffortSlider } from "./components/EffortSlider";
@@ -15,7 +16,7 @@ import "./WhatsNewDialog.css";
 
 export function WhatsNewDialog({ release, language, updated, previousVersion, reducedMotion, dark, onDismiss }: {
   previousVersion?: string; reducedMotion: boolean; dark: boolean;
-  release: ReleaseNotes; language: Language; updated: boolean; onDismiss: () => void;
+  release: ReleaseRecord; language: Language; updated: boolean; onDismiss: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -24,7 +25,7 @@ export function WhatsNewDialog({ release, language, updated, previousVersion, re
   const [direction, setDirection] = useState("forward");
   const [isClosing, setIsClosing] = useState(false);
   const [activity, setActivity] = useState<ReleaseActivityData | null>(null);
-  const [activityLoading, setActivityLoading] = useState(!!release.activity);
+  const [activityLoading, setActivityLoading] = useState(false);
   const [activityError, setActivityError] = useState(false);
   const [activityKind, setActivityKind] = useState<ReleaseActivityKind>("commits");
   const [activityOpenError, setActivityOpenError] = useState(false);
@@ -32,11 +33,14 @@ export function WhatsNewDialog({ release, language, updated, previousVersion, re
   const [releaseNotes, setReleaseNotes] = useState<ReleaseNotesEntry[] | null>(null);
   const [releaseNotesError, setReleaseNotesError] = useState(false);
   const [releaseNotesAttempt, setReleaseNotesAttempt] = useState(0);
+  const [cloudRelease, setCloudRelease] = useState<ReleaseNotes | null>(null);
+  const [cloudError, setCloudError] = useState(false);
+  const [cloudAttempt, setCloudAttempt] = useState(0);
   const [statsStage, setStatsStage] = useState<"intro" | "moving" | "settled">(reducedMotion ? "settled" : "intro");
   const activityList = useRef<HTMLDivElement>(null);
   const id = useId();
   const zh = language === "zh";
-  const pages = releasePages(release, activity?.stats ?? (!isTauri() ? {} : undefined));
+  const pages = releasePages(cloudRelease, activity?.stats ?? (!isTauri() ? {} : undefined));
   const page = pages[Math.min(pageIndex, pages.length - 1)];
   const lastPage = pageIndex >= pages.length - 1;
   const notesState = releaseNotes ? null : releaseNotesError ? "error" : "loading";
@@ -45,7 +49,8 @@ export function WhatsNewDialog({ release, language, updated, previousVersion, re
   }, [pageIndex, pages.length]);
   const title = page.kind === "updated" ? (updated ? (zh ? "Irio for Windows 已更新" : "Irio for Windows has been updated") : (zh ? "Irio for Windows 更新内容" : "What's new in Irio for Windows"))
     : page.kind === "stats" ? (zh ? "本次更新一览" : "Behind this update")
-      : page.kind === "notes" ? (zh ? "完整更新说明" : "Full release notes") : page.feature.title[language];
+      : page.kind === "notes" ? (zh ? "完整更新说明" : "Full release notes")
+        : page.kind === "cloud" ? (zh ? "更新内容" : "What's new") : page.feature.title[language];
   const caption = zh ? `第 ${pageIndex + 1} 页，共 ${pages.length} 页` : `Page ${pageIndex + 1} of ${pages.length}`;
 
   useEffect(() => {
@@ -61,11 +66,31 @@ export function WhatsNewDialog({ release, language, updated, previousVersion, re
   useEffect(() => { heading.current?.focus({ preventScroll: true }); }, [pageIndex]);
 
   useEffect(() => {
-    if (!release.activity || !isTauri()) { setActivityLoading(false); return; }
+    if (!isTauri()) {
+      setCloudRelease(null);
+      setCloudError(true);
+      return;
+    }
+    let active = true;
+    setCloudError(false);
+    void requestWhatsNewRelease(release.version).then((result) => {
+      if (active) setCloudRelease(result);
+    }).catch(() => {
+      if (active) {
+        setCloudRelease(null);
+        setCloudError(true);
+      }
+    });
+    return () => { active = false; };
+  }, [release.version, cloudAttempt]);
+
+  useEffect(() => {
+    const range = cloudRelease?.activity;
+    if (!range || !isTauri()) { setActivityLoading(false); return; }
     let active = true;
     setActivityLoading(true);
     setActivityError(false);
-    void invoke<ReleaseActivityData>("fetch_release_activity", release.activity).then((result) => {
+    void invoke<ReleaseActivityData>("fetch_release_activity", range).then((result) => {
       if (active) setActivity(result);
     }).catch(() => {
       if (active) setActivityError(true);
@@ -73,7 +98,7 @@ export function WhatsNewDialog({ release, language, updated, previousVersion, re
       if (active) setActivityLoading(false);
     });
     return () => { active = false; };
-  }, [release.activity, activityAttempt]);
+  }, [cloudRelease?.activity, activityAttempt]);
 
   useEffect(() => {
     if (!isTauri()) {
@@ -135,11 +160,11 @@ export function WhatsNewDialog({ release, language, updated, previousVersion, re
   };
   const activityDates = activity ? { fromDate: activity.fromDate.slice(0, 10), toDate: activity.toDate.slice(0, 10) } : null;
   async function openAllActivity() {
-    if (!release.activity || !activityDates) return;
+    if (!cloudRelease?.activity || !activityDates) return;
     setActivityOpenError(false);
     try {
       await invoke("open_release_activity", {
-        kind: activityKind, ...release.activity, ...activityDates,
+        kind: activityKind, ...cloudRelease.activity, ...activityDates,
       });
     } catch { setActivityOpenError(true); }
   }
@@ -276,6 +301,12 @@ export function WhatsNewDialog({ release, language, updated, previousVersion, re
             </section>}
           </div>)}
         {page.kind === "feature" && <p className="whats-new-description">{page.feature.description[language]}</p>}
+        {page.kind === "cloud" && (cloudError
+          ? <div className="whats-new-stats-fetch-state">
+            <p role="status">{zh ? "暂时无法读取更新内容" : "Update details are temporarily unavailable"}</p>
+            <Button onClick={() => setCloudAttempt((value) => value + 1)}>{zh ? "重试" : "Retry"}</Button>
+          </div>
+          : <div className="whats-new-stats-fetch-state" role="status">{zh ? "正在获取更新内容" : "Fetching update details"}</div>)}
         {page.kind === "notes" && <div className="whats-new-release-notes" data-state={notesState ?? undefined}>
           {notesState === "loading" ? <div className="whats-new-stats-fetch-state" role="status">
             {zh ? "正在从 Release Notes 获取完整更新说明" : "Fetching full release notes"}
@@ -320,7 +351,7 @@ function FeaturePreview({ feature, language, reducedMotion }: {
 }) {
   const zh = language === "zh";
   const [step, setStep] = useState(0);
-  const frames = timelines[feature.preview];
+  const frames = timelines[feature.preview] ?? [];
   useEffect(() => {
     if (reducedMotion) return;
     const timers = frames.map((delay, index) => window.setTimeout(() => setStep(index + 1), delay));

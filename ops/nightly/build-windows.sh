@@ -64,7 +64,8 @@ source "$NOTES_CONFIG"
 set +a
 python3 "$REPO/ops/nightly/generate-nightly-notes.py" "$REPO" "$VERSION" "$SOURCE_COMMIT" "$OUT/notes"
 unset NIGHTLY_NOTES_API_KEY
-install -m 0644 "$OUT/notes/whats-new.json" "$REPO/src/releases/whats-new.json"
+install -m 0644 "$OUT/notes/releases.json" "$REPO/src/releases/whats-new.json"
+install -m 0644 "$OUT/notes/whats-new.json" "$NOTES_ROOT/$VERSION.json"
 install -m 0644 "$OUT/notes/release-notes.md" "$OUT/$VERSION.md"
 install -m 0644 "$OUT/notes/release-notes.md" "$NOTES_ROOT/$VERSION.md"
 update running "正在安装前端依赖与 Rust 交叉编译工具" 18

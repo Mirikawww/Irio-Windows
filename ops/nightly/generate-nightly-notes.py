@@ -100,10 +100,10 @@ else:
 entry = {"version": version, "features": features}
 if previous:
     entry["activity"] = {"fromCommit": previous, "toCommit": source_commit}
-manifest = [item for item in manifest if item.get("version") != version]
-manifest.append(entry)
-manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+historical = [item["version"] for item in manifest if isinstance(item, dict) and isinstance(item.get("version"), str) and item["version"] != version]
+releases = [{"version": item} for item in dict.fromkeys(historical)] + [{"version": version}]
 out.mkdir(parents=True, exist_ok=True)
 (out / "release-notes.md").write_text(f"# Irio for Windows {version}\n\n## 简体中文\n\n{notes_zh.strip()}\n\n## English\n\n{notes_en.strip()}\n", encoding="utf-8")
-(out / "whats-new.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+(out / "whats-new.json").write_text(json.dumps(entry, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+(out / "releases.json").write_text(json.dumps(releases, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 print(json.dumps({"version": version, "feature_count": len(features), "from_commit": previous, "to_commit": source_commit}))

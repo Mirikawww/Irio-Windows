@@ -104,6 +104,7 @@
   text-align: center;
 }
 .whats-new-stats-fetch-state p { margin: 0; }
+.whats-new-page[data-page="cloud"] .whats-new-stats-fetch-state { min-block-size: 0; margin-block-start: 12px; }
 .whats-new-stats-layout {
   position: relative;
   flex: 1;

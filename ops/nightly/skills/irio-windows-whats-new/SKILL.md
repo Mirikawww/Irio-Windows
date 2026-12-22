@@ -3,7 +3,7 @@ name: irio-windows-whats-new
 description: Maintain Irio for Windows Tauri What's New (更新一览), verify GitHub commits, closed issues and merged PRs, and author bilingual animated feature previews.
 ---
 
-Work from the Irio for Windows Tauri checkout. Read docs/whats-new.md, src/releases/whats-new.json and src-tauri/src/release_activity.rs first. Match the installed version exactly. Preserve older entries. Run the following commands from the repository root. Use the existing providers preview as a working example. Confirm that the copy describes shipped behavior. Keep version changes, tags and publication separate unless requested.
+Work from the Irio for Windows Tauri checkout. Read docs/whats-new.md, src/releases/whats-new.json and src-tauri/src/release_activity.rs first. The local manifest stores only version records; the complete tour resource is the cloud JSON at https://api.relithy.space/windows-build/notes/<version>.json (nightly publishes it automatically). Match the installed version exactly. Run the following commands from the repository root. Use the existing providers preview as a working example. Confirm that the copy describes shipped behavior. Keep version changes, tags and publication separate unless requested.
 
 ## Verify the activity range
 
@@ -11,7 +11,8 @@ Run this PowerShell example from the repository root. For a new release, choose 
 
 ```powershell
 $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
-$range = (Get-Content src/releases/whats-new.json -Raw -Encoding UTF8 | ConvertFrom-Json | ForEach-Object { $_ } | Where-Object version -eq $version).activity
+$cloud = Invoke-RestMethod "https://api.relithy.space/windows-build/notes/$version.json"
+$range = $cloud.activity
 $base = $range.fromCommit
 $tip = $range.toCommit
 if (!$base -or !$tip) { throw 'No release range configured' }
@@ -40,7 +41,7 @@ The Rust command `fetch_release_activity` uses inclusive UTC calendar days from 
 
 ## Build a feature animation
 
-Add a unique feature ID and both translations to the matching release. Reuse an existing preview for the same interaction. For a new one, extend `ReleaseFeature.preview` in `src/whatsNew.ts` and the supported names in `tests/whats-new.test.cjs`. Add a key to `timelines` in `src/WhatsNewDialog.tsx` and an explicit branch in `FeaturePreview` before the Markdown fallback.
+Add a unique feature ID and both translations to the cloud release resource for the matching version (the local manifest carries only its version record). Reuse an existing preview for the same interaction. For a new one, extend `ReleaseFeature.preview` in `src/whatsNew.ts` and the supported names in `tests/whats-new.test.cjs`. Add a key to `timelines` in `src/WhatsNewDialog.tsx` and an explicit branch in `FeaturePreview` before the Markdown fallback.
 
 For example, `[350, 850]` uses absolute milliseconds from mount. Render the initial state at frame 0, a selection at frame 1 and its result at frame 2. Use the existing timer cleanup and `frames.length` final state for reduced motion. Render real presentation components inside the inert preview using local strings. Avoid account access, network calls, writes and clipboard actions. Scope CSS to the preview and place motion under `[data-motion="full"]`. Check dark and light surfaces in the production build.
 

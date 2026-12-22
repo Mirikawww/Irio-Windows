@@ -1,0 +1,25 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const ts = require("../node_modules/typescript");
+(async () => {
+const source = fs.readFileSync(path.join(__dirname, "../src/whatsNewResource.ts"), "utf8");
+const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+let desktop = true;
+const calls = [];
+const invoke = async (command, args) => { calls.push({ command, args }); return { version: args.version, features: [] }; };
+const moduleExports = {};
+new Function("exports", "require", compiled)(moduleExports, (id) => id === "@tauri-apps/api/core" ? { invoke, isTauri: () => desktop } : require(id));
+const { preloadWhatsNewRelease, requestWhatsNewRelease } = moduleExports;
+preloadWhatsNewRelease("1.2.3");
+preloadWhatsNewRelease("1.2.3");
+assert.equal(calls.length, 1, "Duplicate preloads share one request");
+const release = await requestWhatsNewRelease("1.2.3");
+assert.equal(release.version, "1.2.3");
+assert.equal(calls.length, 1, "The dialog consumes the preloaded request");
+await requestWhatsNewRelease("1.2.4");
+assert.equal(calls.length, 2, "A later version or retry requests fresh cloud data");
+desktop = false;
+await assert.rejects(requestWhatsNewRelease("1.2.5"), /require the desktop app/);
+console.log("PASS cloud What's New resources preload once, are consumed by the dialog, and reject non-desktop loading");
+})();

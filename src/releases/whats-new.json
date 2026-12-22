@@ -1,29 +1,5 @@
 [
   {
-    "version": "0.1.0-alpha.1",
-    "activity": {
-      "fromCommit": "6d0a12d6b07508c0db2f2337eff0f20f6b3631e5",
-      "toCommit": "2b54b19c22461769dd154698caa05fc32eb0ede2"
-    },
-    "features": [
-      {
-        "id": "streaming",
-        "title": { "zh": "边生成，边阅读", "en": "Replies as they arrive" },
-        "description": { "zh": "回复会逐段出现。按 Esc 就能停止生成，切换对话也不会打断回复。", "en": "Read responses as they stream, and stop whenever you need to. Ongoing replies stay with their conversations when you switch chats." },
-        "preview": "conversation"
-      },
-      {
-        "id": "providers",
-        "title": { "zh": "切换模型，调整思考强度", "en": "Switch models and adjust reasoning" },
-        "description": { "zh": "配置多个模型提供商，管理密钥与可用模型。在输入框中选择模型，并调整推理强度。", "en": "Configure providers, manage API keys and available models, then choose a model and reasoning effort from the composer." },
-        "preview": "providers"
-      },
-      {
-        "id": "markdown",
-        "title": { "zh": "读懂公式，复制代码", "en": "From code to equations" },
-        "description": { "zh": "回复支持 Markdown 表格、带复制按钮的代码块和 LaTeX 公式。复制选中的公式时，可保留完整的 LaTeX 源码。", "en": "Replies support Markdown tables, code blocks with copy actions, and LaTeX equations. Copy selected equations with their complete LaTeX source." },
-        "preview": "markdown"
-      }
-    ]
+    "version": "0.1.0-alpha.1"
   }
 ]

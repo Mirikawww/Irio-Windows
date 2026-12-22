@@ -31,33 +31,23 @@ for (const invalid of [-1, NaN, Infinity, 1.5, "7"]) assert.deepEqual(visibleRel
 assert.deepEqual(visibleReleaseStats({ commits: 12, issues: 3 }), [{ key: "commits", count: 12 }, { key: "issues", count: 3 }]);
 const feature = { id: "example", title: { zh: "示例", en: "Example" }, description: { zh: "说明", en: "Description" }, preview: "conversation" };
 assert.deepEqual(releasePages({ version, features: [feature] }).map((page) => page.kind), ["updated", "feature", "notes"]);
+assert.deepEqual(releasePages(null).map((page) => page.kind), ["updated", "cloud", "notes"], "Local first page stays available while cloud details load or fail");
 const rangedRelease = { version, activity: { fromCommit: "a".repeat(40), toCommit: "b".repeat(40) }, features: [feature] };
 assert.deepEqual(releasePages(rangedRelease, { commits: 1 }).map(page => page.kind), ["updated", "stats", "feature", "notes"]);
 assert.deepEqual(releasePages(rangedRelease).map((page) => page.kind), ["updated", "stats", "feature", "notes"], "Configured live statistics reserve their page while loading or on error");
 assert.deepEqual(releasePages(rangedRelease, { commits: 0, issues: 0, pullRequests: 0 }).map((page) => page.kind), ["updated", "feature", "notes"], "An all-empty live result omits its statistics page");
 const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, "../src/releases/whats-new.json"), "utf8"));
+assert.ok(Array.isArray(manifest) && manifest.length > 0);
 const versions = new Set();
 for (const release of manifest) {
+  assert.deepEqual(Object.keys(release), ["version"], "Only the local first-page version record is bundled");
   assert.equal(compareVersions(release.version, release.version), 0);
   assert.ok(!versions.has(release.version));
   versions.add(release.version);
-  if (release.activity) {
-    assert.match(release.activity.fromCommit, /^[a-f0-9]{40}$/i);
-    assert.match(release.activity.toCommit, /^[a-f0-9]{40}$/i);
-    assert.notEqual(release.activity.fromCommit, release.activity.toCommit);
-  }
-  const ids = new Set();
-  for (const feature of release.features) {
-    assert.ok(!ids.has(feature.id)); ids.add(feature.id);
-    assert.ok(["conversation", "providers", "markdown"].includes(feature.preview));
-    for (const language of ["zh", "en"]) {
-      assert.ok(feature.title[language].trim()); assert.ok(feature.description[language].trim());
-    }
-  }
 }
 const current = require("../package.json").version;
-assert.ok(versions.has(current), "Current package version has bundled release notes");
-console.log("PASS upgrade detection, first run, downgrade, dismissal, prerelease ordering, optional statistics, page ordering and bilingual release manifest");
+assert.ok(versions.has(current), "Current package version is recorded locally");
+console.log("PASS upgrade detection, first run, downgrade, dismissal, prerelease ordering, optional statistics, page ordering and local release versions");
 const dialogSource = fs.readFileSync(path.join(__dirname, "../src/WhatsNewDialog.tsx"), "utf8");
 const dialogStyles = fs.readFileSync(path.join(__dirname, "../src/WhatsNewDialog.css"), "utf8");
 const activityBackend = fs.readFileSync(path.join(__dirname, "../src-tauri/src/release_activity.rs"), "utf8");
@@ -87,5 +77,9 @@ assert.ok(fs.readFileSync(path.join(__dirname, "../src/releaseNotes.ts"), "utf8"
 assert.ok(fs.readFileSync(path.join(__dirname, "../src/App.tsx"), "utf8").includes("preloadReleaseNotes"), "Release notes preload as soon as an update or release is known");
 assert.ok(dialogSource.includes("localizedReleaseNotes"), "Full release notes follow the current interface language");
 assert.ok(dialogSource.includes("releaseHistory.map"), "Local release history supplies intermediate versions");
+assert.ok(dialogSource.includes("requestWhatsNewRelease"), "Cloud release details are fetched after the local first page");
+assert.ok(!dialogSource.includes("release.features"), "Bundled local features are not used for the tour");
+assert.ok(fs.readFileSync(path.join(__dirname, "../src/App.tsx"), "utf8").includes("preloadWhatsNewRelease"), "Cloud What's New resources preload at startup");
+assert.ok(fs.readFileSync(path.join(__dirname, "../src-tauri/src/release_notes.rs"), "utf8").includes("fn fetch_whats_new_release"), "The cloud resource command is registered natively");
 assert.ok(!dialogSource.includes("https://irio.relithy.space/releases/changelog/windows/"), "The frontend does not carry bundled release note URLs");
 console.log("PASS activity categories switch lists, hide empty rows, open the matching full range and show newest entries first without scrolling");

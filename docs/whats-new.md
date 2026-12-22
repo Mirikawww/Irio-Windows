@@ -1,10 +1,10 @@
 # What's New release notes
 
-Edit `src/releases/whats-new.json` when preparing a Tauri version. Each entry must use the exact application version and contain bilingual feature titles and descriptions. Keep historical entries if useful. The app displays the entry matching its installed version. This feature does not change the app version or publish a release.
+Edit `src/releases/whats-new.json` when preparing a Tauri version to add the exact application version record. The bundled manifest only stores version records for upgrade detection and the local first page; it does not contain feature pages, activity ranges, or preview media. The cloud release resource `https://api.relithy.space/windows-build/notes/<version>.json` supplies everything after the first page and is fetched at runtime through `fetch_whats_new_release`, with startup preloading. Nightly builds publish this JSON resource beside the Markdown release notes. If the cloud resource is unavailable, the local first page remains usable and the next page shows a retry prompt. This feature does not change the app version or publish a release.
 
 The first page introduces the installed version. If `activity.fromCommit` and `activity.toCommit` are configured, the statistics page fetches that GitHub compare range at runtime. Commit, closed Issue, and merged PR counts are computed from this range. The commit list and Issues/PRs lists sort newest first. The selected category controls the right-hand list, which is clipped to the space available in the dialog without scrolling. “View all” opens the matching GitHub range. If a category count is zero, its selector is hidden. Do not substitute the repository's total commit count.
 
-Each `features` entry becomes one page. Keep one feature per page, with a unique `id`, bilingual `title` and `description`, and a supported `preview`. The current previews are `conversation`, `providers`, and `markdown`. They reuse the app’s message renderer, model options and effort slider with local example data and contain no live credentials, provider requests or user conversations. Additional features can add a preview to `WhatsNewDialog.tsx` and its type in `whatsNew.ts`.
+In the cloud release resource, each `features` entry becomes one page. Keep one feature per page, with a unique `id`, bilingual `title` and `description`, and a supported `preview`. The current previews are `conversation`, `providers`, and `markdown`. They reuse the app’s message renderer, model options and effort slider with local example data and contain no live credentials, provider requests or user conversations. Additional features can add a preview to `WhatsNewDialog.tsx` and its type in `whatsNew.ts`.
 
 The final tour page shows the complete release notes. They are never stored in the repository or bundled manifest: the Rust command `fetch_release_notes` loads published pages from `https://irio.relithy.space/releases/changelog/windows/`, with the relithy notes endpoint as a fallback. The app starts this request as soon as the installed release is known (or the pending update is detected), before the dialog or final page opens; the dialog consumes that preloaded request. Cross-version updates include every version after `previousVersion` through the installed version, combining bundled release-history versions and successful published nightly builds; versions are shown newest first. Only the section matching the current interface language is rendered.
 
@@ -12,7 +12,7 @@ On its first run with this feature, the app records a version baseline without p
 
 The state lives in localStorage under `irio.whats-new.state.v1`. It stores `version`, `pending` and, after an upgrade, `previousVersion` for replay. Without a known earlier version, only the installed version is shown. Existing installations have no previous baseline until they run a build containing this feature, so the first such run does not announce an update. Acknowledgement cannot persist when localStorage is unavailable. Errors are logged and do not block application startup.
 
-Run `node tests/whats-new.test.cjs`, `node tests/release-notes.test.cjs`, `cargo test --locked --manifest-path src-tauri/Cargo.toml release_notes`, and `npm run build` from the repository root. The tests use synthetic versions and counts, without changing real app state. Live UI verification requires the user's explicit authorization.
+Run `node tests/whats-new.test.cjs`, `node tests/whats-new-resource.test.cjs`, `node tests/release-notes.test.cjs`, `cargo test --locked --manifest-path src-tauri/Cargo.toml release_notes`, and `npm run build` from the repository root. The tests use synthetic versions and counts, without changing real app state. Live UI verification requires the user's explicit authorization.
 
 ## Verify the activity range
 
@@ -20,7 +20,8 @@ Run this PowerShell example from the repository root. For a new release, choose 
 
 ```powershell
 $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
-$range = (Get-Content src/releases/whats-new.json -Raw -Encoding UTF8 | ConvertFrom-Json | ForEach-Object { $_ } | Where-Object version -eq $version).activity
+$cloud = Invoke-RestMethod "https://api.relithy.space/windows-build/notes/$version.json"
+$range = $cloud.activity
 $base = $range.fromCommit
 $tip = $range.toCommit
 if (!$base -or !$tip) { throw 'No release range configured' }

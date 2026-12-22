@@ -461,6 +461,7 @@ pub fn run() {
             release_activity::open_release_activity,
             release_activity::open_release_activity_item,
             release_notes::fetch_release_notes,
+            release_notes::fetch_whats_new_release,
             profile_avatar,
             profile_name,
             profile_email,
