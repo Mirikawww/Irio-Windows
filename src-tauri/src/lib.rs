@@ -369,6 +369,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::Builder::new().open_js_links_on_click(false).build())
         .manage(build_download::DownloadController::default())
         .setup(|_app| {
+            build_download::cleanup_installers_after_update(_app.handle());
             app_tray::initialize(_app.handle());
             #[cfg(windows)]
             {
