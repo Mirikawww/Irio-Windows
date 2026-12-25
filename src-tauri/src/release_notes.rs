@@ -321,6 +321,86 @@ fn parse_windows_build_status(body: &str) -> Result<Option<WindowsBuildStatus>, 
     Ok(Some(WindowsBuildStatus { status: status.to_owned(), phase, progress, version }))
 }
 
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct WindowsUpdateCheck {
+    pub current_version: String,
+    pub latest_version: Option<String>,
+    pub update_available: bool,
+    pub building_version: Option<String>,
+    pub downloaded: bool,
+}
+
+fn valid_update_version(value: &serde_json::Value) -> Option<String> {
+    value.as_str().filter(|version| parse_version(version).is_some()).map(str::to_owned)
+}
+
+fn parse_windows_update_check(body: &str, current_version: &str) -> Result<WindowsUpdateCheck, String> {
+    let payload: serde_json::Value = serde_json::from_str(body).map_err(|_| "Invalid build status response".to_owned())?;
+    let latest_version = payload.get("latest")
+        .and_then(|latest| latest.get("version"))
+        .and_then(valid_update_version)
+        .or_else(|| {
+            payload.get("history")?.as_array()?.iter()
+                .filter(|entry| entry.get("status").and_then(serde_json::Value::as_str) == Some("success"))
+                .filter_map(|entry| entry.get("version").and_then(valid_update_version))
+                .max_by(|first, second| compare_versions(first, second).unwrap_or(Ordering::Equal))
+        })
+        ;
+
+    let Some(latest_version) = latest_version else {
+        return Ok(WindowsUpdateCheck {
+            current_version: current_version.to_owned(),
+            latest_version: None,
+            update_available: false,
+            building_version: None,
+            downloaded: false,
+        });
+    };
+
+    let building_version = payload.get("build").and_then(|build| {
+        let status = build.get("status").and_then(serde_json::Value::as_str)?;
+        if !matches!(status, "queued" | "running") {
+            return None;
+        }
+        let version = build.get("version").and_then(valid_update_version)?;
+        (compare_versions(&version, current_version) == Some(Ordering::Greater)
+            && compare_versions(&version, &latest_version) == Some(Ordering::Greater)).then_some(version)
+    });
+
+    Ok(WindowsUpdateCheck {
+        update_available: compare_versions(&latest_version, current_version) == Some(Ordering::Greater),
+        current_version: current_version.to_owned(),
+        latest_version: Some(latest_version),
+        building_version,
+        downloaded: false,
+    })
+}
+
+#[tauri::command]
+pub(crate) async fn check_windows_update(app: tauri::AppHandle, current_version: Option<String>, channel: Option<String>) -> Result<WindowsUpdateCheck, String> {
+    let channel = channel.as_deref().unwrap_or("nightly");
+    if !matches!(channel, "nightly" | "release" | "prerelease") {
+        return Err("Unknown update channel".to_owned());
+    }
+    let current_version = current_version
+        .filter(|value| parse_version(value).is_some())
+        .unwrap_or_else(|| env!("CARGO_PKG_VERSION").to_owned());
+    let client = reqwest::Client::builder()
+        .user_agent("Irio-for-Windows")
+        .timeout(std::time::Duration::from_secs(12))
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .map_err(|_| "Unable to initialize build status service".to_owned())?;
+    let status_url = format!("{STATUS_URL}?channel={channel}");
+    let body = fetch_text(&client, &status_url, "application/json", MAX_PAGE_BYTES).await
+        .ok_or_else(|| "Unable to check for updates from relithy.space".to_owned())?;
+    let mut check = parse_windows_update_check(&body, &current_version)?;
+    check.downloaded = check.update_available
+        && check.latest_version.as_deref().is_some_and(|version| crate::build_download::is_installer_downloaded(&app, version));
+    Ok(check)
+}
+
 #[tauri::command]
 pub(crate) async fn fetch_windows_build_status() -> Result<Option<WindowsBuildStatus>, String> {
     let client = reqwest::Client::builder()
@@ -956,6 +1036,39 @@ mod tests {
         assert_eq!(clamped.progress, 100);
         assert_eq!(clamped.phase, "");
         assert_eq!(clamped.version, None);
+    }
+
+    #[test]
+    fn checks_published_updates_and_reports_building_nightlies() {
+        let body = r#"{"ok":true,"build":{"status":"running","version":"0.1.0-alpha.1-nightly.26122401"},"latest":{"version":"0.1.0-alpha.1-nightly.26122301"},"history":[]}"#;
+        let available = parse_windows_update_check(body, "0.1.0-alpha.1-nightly.26122201").unwrap();
+        assert_eq!(available.latest_version.as_deref(), Some("0.1.0-alpha.1-nightly.26122301"));
+        assert!(available.update_available);
+        assert_eq!(available.building_version.as_deref(), Some("0.1.0-alpha.1-nightly.26122401"));
+
+        let current = parse_windows_update_check(body, "0.1.0-alpha.1-nightly.26122301").unwrap();
+        assert!(!current.update_available);
+        assert_eq!(current.building_version.as_deref(), Some("0.1.0-alpha.1-nightly.26122401"));
+
+        let ahead = parse_windows_update_check(body, "0.1.0-alpha.1-nightly.26122401").unwrap();
+        assert!(!ahead.update_available);
+        assert_eq!(ahead.building_version, None);
+
+        let succeeded = parse_windows_update_check(body.replace("\"running\"", "\"success\"").as_str(), "0.1.0-alpha.1-nightly.26122201").unwrap();
+        assert_eq!(succeeded.building_version, None);
+    }
+
+    #[test]
+    fn update_check_falls_back_to_newest_successful_history_entry() {
+        let body = r#"{"build":{"status":"failure","version":"0.1.0-alpha.1-nightly.26122402"},"history":[{"status":"success","version":"0.1.0-alpha.1-nightly.26122201"},{"status":"failure","version":"0.1.0-alpha.1-nightly.26122301"},{"status":"success","version":"0.1.0-alpha.1-nightly.26122001"}]}"#;
+        let check = parse_windows_update_check(body, "0.1.0-alpha.1-nightly.26122005").unwrap();
+        assert_eq!(check.latest_version.as_deref(), Some("0.1.0-alpha.1-nightly.26122201"));
+        assert!(check.update_available);
+        assert_eq!(check.building_version, None);
+        let empty = parse_windows_update_check(r#"{"build":null,"history":[]}"#, "1.0.0").unwrap();
+        assert_eq!(empty.latest_version, None);
+        assert!(!empty.update_available);
+        assert!(parse_windows_update_check("not json", "1.0.0").is_err());
     }
 
     #[test]

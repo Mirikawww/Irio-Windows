@@ -1092,8 +1092,7 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
               <Suspense fallback={null}>
                 {creditsOpen
                   ? <CreditsSettings language={language} />
-                  : <AboutSettings language={language} version={version} onOpenCredits={() => showCredits(true)}
-                    onOpenWhatsNew={currentRelease ? () => setWhatsNew({ updated: false }) : undefined} />}
+                  : <AboutSettings language={language} version={version} onOpenCredits={() => showCredits(true)} />}
               </Suspense>
             )}
             {settingsPage === "appearance" && (

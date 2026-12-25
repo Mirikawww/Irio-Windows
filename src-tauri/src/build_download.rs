@@ -10,6 +10,7 @@ use tauri_plugin_opener::OpenerExt;
 const ARTIFACT_BASE: &str = "https://api.relithy.space/windows-build/artifacts";
 const MAX_ARTIFACT_BYTES: u64 = 256 * 1024 * 1024;
 const DOWNLOAD_EVENT: &str = "windows-build-download";
+const UPDATE_DOWNLOAD_EVENT: &str = "windows-update-download";
 const DOWNLOAD_TIMEOUT_SECS: u64 = 180;
 const CANCELLED_MESSAGE: &str = "已取消下载";
 
@@ -305,6 +306,15 @@ pub(crate) async fn download_windows_build(
     version: String,
 ) -> Result<String, String> {
     run_download_command(app, &controller, version, DOWNLOAD_EVENT).await
+}
+
+#[tauri::command]
+pub(crate) async fn download_windows_update(
+    app: AppHandle,
+    controller: tauri::State<'_, DownloadController>,
+    version: String,
+) -> Result<String, String> {
+    run_download_command(app, &controller, version, UPDATE_DOWNLOAD_EVENT).await
 }
 
 #[tauri::command]
