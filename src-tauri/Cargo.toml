@@ -1,6 +1,6 @@
 [package]
 name = "irio-windows-tauri"
-version = "0.1.0-alpha.1"
+version = "0.1.0-beta.1"
 authors = ["Mirikawww"]
 description = "Irio for Windows"
 edition = "2024"
