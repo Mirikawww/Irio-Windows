@@ -3,6 +3,7 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { ArrowDown, Download } from "lucide-react";
 import type { Language } from "./appearance";
+import { readStoredUpdateChannel, updateChannelChangedEvent, type UpdateChannel } from "./updateChannel";
 import {
   buildArtifactDownloadUrl,
   buildProgressFraction,
@@ -97,6 +98,7 @@ async function openExternal(url: string) {
 }
 
 export function BuildStatusIndicator({ language, reducedMotion }: { language: Language; reducedMotion: boolean }) {
+  const [channel, setChannel] = useState<UpdateChannel>(() => readStoredUpdateChannel());
   const [build, setBuild] = useState<WindowsBuildStatus | null>(null);
   const [readyPrompt, setReadyPrompt] = useState(false);
   const [download, setDownload] = useState<DownloadState>({ kind: "idle" });
@@ -105,7 +107,19 @@ export function BuildStatusIndicator({ language, reducedMotion }: { language: La
   versionRef.current = build?.version ?? null;
 
   useEffect(() => {
-    if (!isTauri()) return;
+    const onChannelChanged = (event: Event) => {
+      const next = (event as CustomEvent<UpdateChannel>).detail;
+      setChannel(next || readStoredUpdateChannel());
+    };
+    window.addEventListener(updateChannelChangedEvent, onChannelChanged);
+    return () => window.removeEventListener(updateChannelChangedEvent, onChannelChanged);
+  }, []);
+
+  useEffect(() => {
+    if (!isTauri() || channel !== "nightly") {
+      setBuild(null);
+      return;
+    }
     let active = true;
     let running = false;
     let timer: number | undefined;
@@ -149,10 +163,10 @@ export function BuildStatusIndicator({ language, reducedMotion }: { language: La
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, []);
+  }, [channel]);
 
   useEffect(() => {
-    if (!isTauri()) return;
+    if (!isTauri() || channel !== "nightly") return;
     let disposed = false;
     const unlistenPromise = listen<DownloadEventPayload>(downloadEventName, (event) => {
       if (disposed) return;
@@ -174,7 +188,9 @@ export function BuildStatusIndicator({ language, reducedMotion }: { language: La
       disposed = true;
       void unlistenPromise.then((unlisten) => unlisten()).catch(() => {});
     };
-  }, []);
+  }, [channel]);
+
+  if (channel !== "nightly") return null;
 
   const buildStatus = build?.status;
   const buildVersion = build?.version;

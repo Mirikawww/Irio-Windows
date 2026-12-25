@@ -9,6 +9,7 @@ export const updateChannelLabels: Record<UpdateChannel, string> = {
 };
 
 export const updateChannelStorageKey = "irio.update.channel.v1";
+export const updateChannelChangedEvent = "irio-update-channel-changed";
 
 export function parseUpdateChannel(value: unknown): UpdateChannel {
   return typeof value === "string" && (updateChannels as readonly string[]).includes(value)
@@ -28,7 +29,9 @@ export function readStoredUpdateChannel(storage?: Pick<Storage, "getItem"> | nul
 export function writeStoredUpdateChannel(channel: UpdateChannel, storage?: Pick<Storage, "setItem"> | null) {
   try {
     const source = storage === undefined ? (typeof localStorage === "undefined" ? null : localStorage) : storage;
-    source?.setItem(updateChannelStorageKey, parseUpdateChannel(channel));
+    const next = parseUpdateChannel(channel);
+    source?.setItem(updateChannelStorageKey, next);
+    if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent<UpdateChannel>(updateChannelChangedEvent, { detail: next }));
   } catch {
     // Ignore storage quota or privacy restrictions; selection still applies for this session.
   }

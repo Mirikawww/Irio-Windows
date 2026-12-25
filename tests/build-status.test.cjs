@@ -13,9 +13,14 @@ assert.equal(buildProgressFraction(28), 0.28);
 assert.equal(buildArtifactDownloadUrl("0.1.0-alpha.1-nightly.26122201"), "https://api.relithy.space/windows-build/artifacts/Irio%20for%20Windows-0.1.0-alpha.1-nightly.26122201.msi");
 assert.equal(buildStatusDetail({ status: "queued", progress: 1, phase: "排队等待 VPS 构建机", version: null }, "zh"), "排队中 1%");
 
+const channel = fs.readFileSync(path.join(__dirname, "../src/updateChannel.ts"), "utf8").replace(/\r\n/g, "\n");
+assert.ok(channel.includes("irio-update-channel-changed") && channel.includes("CustomEvent"), "Channel selection emits a same-window change event");
+
 const indicator = fs.readFileSync(path.join(__dirname, "../src/BuildStatusIndicator.tsx"), "utf8").replace(/\r\n/g, "\n");
 const styles = fs.readFileSync(path.join(__dirname, "../src/BuildStatusIndicator.css"), "utf8").replace(/\r\n/g, "\n");
 
+assert.ok(indicator.includes("readStoredUpdateChannel") && indicator.includes("channel !== \"nightly\""), "Build status indicator is limited to Nightly channel");
+assert.ok(indicator.includes("updateChannelChangedEvent") && indicator.includes("[channel]"), "Build status indicator follows channel changes");
 assert.ok(indicator.includes("useSteppedDownloadPercent") && indicator.includes("diff > 0 ? 1 : -1"), "Percentage steps strictly by +/-1 integer");
 assert.ok(!indicator.includes("SmoothLabel") && !indicator.includes("RollingPercent") && !indicator.includes("PackageCheck"), "No percent text animation and no PackageCheck icon");
 assert.ok(indicator.includes('import { ArrowDown, Download } from "lucide-react"') && indicator.includes('className="dl-icon-done"'), "Install uses Download icon");
