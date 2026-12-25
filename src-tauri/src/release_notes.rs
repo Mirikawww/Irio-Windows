@@ -402,14 +402,19 @@ pub(crate) async fn check_windows_update(app: tauri::AppHandle, current_version:
 }
 
 #[tauri::command]
-pub(crate) async fn fetch_windows_build_status() -> Result<Option<WindowsBuildStatus>, String> {
+pub(crate) async fn fetch_windows_build_status(channel: Option<String>) -> Result<Option<WindowsBuildStatus>, String> {
+    let channel = channel.as_deref().unwrap_or("nightly");
+    if !matches!(channel, "nightly" | "release" | "prerelease") {
+        return Err("Unknown update channel".to_owned());
+    }
     let client = reqwest::Client::builder()
         .user_agent("Irio-for-Windows")
         .timeout(std::time::Duration::from_secs(12))
         .redirect(reqwest::redirect::Policy::none())
         .build()
         .map_err(|_| "Unable to initialize build status service".to_owned())?;
-    let body = fetch_text(&client, STATUS_URL, "application/json", MAX_PAGE_BYTES).await
+    let status_url = format!("{STATUS_URL}?channel={channel}");
+    let body = fetch_text(&client, &status_url, "application/json", MAX_PAGE_BYTES).await
         .ok_or_else(|| "Unable to load build status from relithy.space".to_owned())?;
     parse_windows_build_status(&body)
 }

@@ -116,7 +116,7 @@ export function BuildStatusIndicator({ language, reducedMotion }: { language: La
   }, []);
 
   useEffect(() => {
-    if (!isTauri() || channel !== "nightly") {
+    if (!isTauri()) {
       setBuild(null);
       return;
     }
@@ -127,7 +127,7 @@ export function BuildStatusIndicator({ language, reducedMotion }: { language: La
 
     const schedule = () => {
       window.clearTimeout(timer);
-      const delay = document.visibilityState === "visible" && latest && isBuildActive(latest.status)
+      const delay = channel === "nightly" && document.visibilityState === "visible" && latest && isBuildActive(latest.status)
         ? activeRefreshMs
         : idleRefreshMs;
       timer = window.setTimeout(() => { void refresh(); }, delay);
@@ -137,7 +137,7 @@ export function BuildStatusIndicator({ language, reducedMotion }: { language: La
       if (!active || running) return;
       running = true;
       try {
-        const next = await invoke<WindowsBuildStatus | null>("fetch_windows_build_status");
+        const next = await invoke<WindowsBuildStatus | null>("fetch_windows_build_status", { channel });
         if (!active) return;
         latest = next;
         setBuild(next);
@@ -190,7 +190,7 @@ export function BuildStatusIndicator({ language, reducedMotion }: { language: La
     };
   }, [channel]);
 
-  if (channel !== "nightly") return null;
+  if (!build || (channel !== "nightly" && build.status !== "success")) return null;
 
   const buildStatus = build?.status;
   const buildVersion = build?.version;

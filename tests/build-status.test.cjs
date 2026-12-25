@@ -19,7 +19,8 @@ assert.ok(channel.includes("irio-update-channel-changed") && channel.includes("C
 const indicator = fs.readFileSync(path.join(__dirname, "../src/BuildStatusIndicator.tsx"), "utf8").replace(/\r\n/g, "\n");
 const styles = fs.readFileSync(path.join(__dirname, "../src/BuildStatusIndicator.css"), "utf8").replace(/\r\n/g, "\n");
 
-assert.ok(indicator.includes("readStoredUpdateChannel") && indicator.includes("channel !== \"nightly\""), "Build status indicator is limited to Nightly channel");
+assert.ok(indicator.includes("readStoredUpdateChannel") && indicator.includes(`fetch_windows_build_status\", { channel })`), "Build status indicator queries the selected channel");
+assert.ok(indicator.includes("channel !== \"nightly\" && build.status !== \"success\""), "Stable and Beta show only the post-build update state");
 assert.ok(indicator.includes("updateChannelChangedEvent") && indicator.includes("[channel]"), "Build status indicator follows channel changes");
 assert.ok(indicator.includes("useSteppedDownloadPercent") && indicator.includes("diff > 0 ? 1 : -1"), "Percentage steps strictly by +/-1 integer");
 assert.ok(!indicator.includes("SmoothLabel") && !indicator.includes("RollingPercent") && !indicator.includes("PackageCheck"), "No percent text animation and no PackageCheck icon");
