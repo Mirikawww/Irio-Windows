@@ -215,9 +215,21 @@
   padding: 34px clamp(16px, 4vw, 32px) 16px;
   text-align: start;
 }
-.whats-new-page[data-page="notes"][data-state] { height: 100%; }
+.whats-new-page[data-page="stats"][data-state],
+.whats-new-page[data-page="notes"][data-state] {
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+  padding-block: 34px;
+  gap: 22px;
+  text-align: center;
+}
+.whats-new-page[data-state] .whats-new-stats-fetch-state {
+  min-block-size: 0;
+  margin-block-start: 0;
+}
 .whats-new-release-notes { min-width: 0; }
-.whats-new-release-notes[data-state] { display: grid; flex: 1; min-block-size: 0; place-items: center; }
+.whats-new-release-notes[data-state] { display: grid; flex: none; min-block-size: 0; place-items: center; }
 .whats-new-release-notes[data-state] .whats-new-stats-fetch-state { min-block-size: 0; margin-block-start: 0; }
 .whats-new-release-notes-version { min-width: 0; }
 .whats-new-release-notes:not([data-state]) { margin-block-start: 24px; }
