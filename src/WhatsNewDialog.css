@@ -216,6 +216,7 @@
   text-align: start;
 }
 .whats-new-page[data-page="stats"][data-state],
+.whats-new-page[data-page="cloud"][data-state],
 .whats-new-page[data-page="notes"][data-state] {
   position: relative;
   justify-content: flex-start;
@@ -227,7 +228,7 @@
 .whats-new-page[data-state] .whats-new-stats-fetch-state {
   position: absolute;
   inset-inline: clamp(16px, 4vw, 32px);
-  inset-block-start: 50%;
+  inset-block-start: calc(50% + 34px);
   text-align: center;
   min-block-size: 0;
   margin-block-start: 0;

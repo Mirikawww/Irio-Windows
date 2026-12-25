@@ -44,6 +44,7 @@ export function WhatsNewDialog({ release, language, updated, previousVersion, re
   const page = pages[Math.min(pageIndex, pages.length - 1)];
   const lastPage = pageIndex >= pages.length - 1;
   const statsState = activity ? null : activityError ? "error" : "loading";
+  const cloudState = cloudRelease ? null : cloudError ? "error" : "loading";
   const notesState = releaseNotes ? null : releaseNotesError ? "error" : "loading";
   useLayoutEffect(() => {
     if (pageIndex >= pages.length) setPageIndex(pages.length - 1);
@@ -251,7 +252,7 @@ export function WhatsNewDialog({ release, language, updated, previousVersion, re
     <Button variant="icon" className="whats-new-close" aria-label={zh ? "关闭" : "Close"}
       disabled={isClosing} onClick={() => void dismiss()}><X size={18} aria-hidden="true" /></Button>
     <div className="whats-new-body" key={pageIndex}>
-      <section className={`whats-new-page whats-new-page-${direction}`} data-page={page.kind} data-state={page.kind === "notes" ? notesState ?? undefined : page.kind === "stats" ? statsState ?? undefined : undefined}>
+      <section className={`whats-new-page whats-new-page-${direction}`} data-page={page.kind} data-state={page.kind === "notes" ? notesState ?? undefined : page.kind === "stats" ? statsState ?? undefined : page.kind === "cloud" ? cloudState ?? undefined : undefined}>
         {page.kind === "feature" && <FeaturePreview feature={page.feature} language={language} reducedMotion={reducedMotion} />}
         <h2 id={`${id}-title`} ref={heading} tabIndex={-1}>
           {page.kind === "updated" ? <>
