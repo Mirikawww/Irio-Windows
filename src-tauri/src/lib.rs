@@ -465,6 +465,7 @@ pub fn run() {
             release_activity::open_release_activity_item,
             release_notes::fetch_release_notes,
             release_notes::fetch_whats_new_release,
+            release_notes::fetch_windows_build_status,
             build_download::download_windows_build,
             build_download::cancel_windows_build_download,
             build_download::install_windows_build,

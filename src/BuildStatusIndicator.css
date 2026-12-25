@@ -1,0 +1,607 @@
+.window-build-status {
+  --build-accent: light-dark(#1677e8, #58a6ff);
+  --build-ink: light-dark(#0b63ce, #58a6ff);
+  position: relative;
+  align-self: center;
+  margin-inline-end: 8px;
+  font-size: 11px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.window-build-status[data-status="queued"] { --build-accent: light-dark(#c58c1b, #e0b75a); --build-ink: light-dark(#7d5a10, #e8c168); }
+.window-build-status[data-status="success"] { --build-accent: light-dark(#2f8a57, #72ba8c); --build-ink: light-dark(#256b43, #72ba8c); }
+.window-build-status[data-status="failure"] { --build-accent: light-dark(#d13c32, #ef7d73); --build-ink: light-dark(#a5281f, #f0958d); }
+.window-build-status[data-status="cancelled"] { --build-accent: color-mix(in srgb, CanvasText 38%, Canvas); --build-ink: color-mix(in srgb, CanvasText 55%, Canvas); }
+.window-build-status[data-ready] { --build-accent: CanvasText; --build-ink: CanvasText; }
+
+.build-status-capsule {
+  position: relative;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  block-size: 26px;
+  padding-inline: 8px 9px;
+  padding-block-end: 4px;
+  border: 1px solid light-dark(rgb(0 0 0 / 7%), rgb(255 255 255 / 9%));
+  border-radius: var(--settings-control-radius, 7px);
+  background: light-dark(rgb(255 255 255 / 62%), rgb(255 255 255 / 5%));
+  transition: padding-block-end 340ms cubic-bezier(0.22, 1, 0.36, 1), background-color 260ms ease, border-color 260ms ease;
+}
+
+.build-status-capsule[data-ready] {
+  padding-block-end: 0;
+  border-color: color-mix(in srgb, CanvasText 16%, transparent);
+  background: color-mix(in srgb, CanvasText 6%, light-dark(rgb(255 255 255 / 62%), rgb(255 255 255 / 5%)));
+}
+
+.build-icon-slot {
+  position: relative;
+  flex: none;
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+.build-icon-layer {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.7);
+  transition: opacity 220ms ease, transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.build-icon-slot[data-mode="dot"] .layer-dot,
+.build-icon-slot[data-mode="arrow"] .layer-arrow,
+.build-icon-slot[data-mode="ring"] .layer-ring,
+.build-icon-slot[data-mode="install"] .layer-install {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.build-status-glyph { inline-size: 14px; block-size: 14px; }
+.build-glyph-dot { fill: var(--build-accent); transition: fill 320ms ease; }
+.build-glyph-pulse { fill: var(--build-accent); opacity: 0.16; transform-box: view-box; transform-origin: center; transition: fill 320ms ease; }
+
+.window-build-status[data-motion="full"] .build-glyph-pulse { animation: build-dot-breathe 2s ease-in-out infinite; }
+.window-build-status[data-status="queued"][data-motion="full"] .build-glyph-pulse { animation-duration: 2.8s; }
+
+.window-build-status svg.build-download-icon {
+  inline-size: 14px;
+  block-size: 14px;
+  color: CanvasText;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+
+.window-build-status svg.build-install-icon {
+  inline-size: 14px;
+  block-size: 14px;
+  color: CanvasText;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+
+.capsule-ring {
+  --ring-color: CanvasText;
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+.build-capsule-progress {
+  position: absolute;
+  inset-inline: 9px;
+  inset-block-end: 3px;
+  block-size: 2px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--build-accent) 14%, transparent);
+  overflow: hidden;
+  transform-origin: center center;
+  transition: opacity 200ms ease, transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.build-capsule-progress[data-ready] {
+  opacity: 0;
+  transform: scaleY(0.2);
+}
+
+.build-capsule-progress-fill {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--build-accent);
+  transform-origin: left center;
+  transition: transform 780ms cubic-bezier(0.16, 1, 0.3, 1), background-color 360ms ease;
+}
+
+.build-status-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.build-capsule-plain-label {
+  display: inline-block;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  color: color-mix(in srgb, CanvasText 78%, Canvas);
+}
+
+.window-build-status[data-status="failure"] .build-capsule-plain-label { color: var(--build-ink); }
+.window-build-status[data-status="cancelled"] .build-capsule-plain-label { color: color-mix(in srgb, CanvasText 55%, Canvas); }
+
+.build-capsule-plain-label[data-accent] {
+  color: CanvasText;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.build-status-percent {
+  min-inline-size: 26px;
+  text-align: end;
+  font-weight: 600;
+  color: var(--build-ink);
+}
+
+.window-build-status[data-status="queued"] .build-status-percent { min-inline-size: 22px; }
+
+/* Hover detail popover */
+.build-status-popover {
+  position: absolute;
+  inset-block-start: calc(100% + 8px);
+  inset-inline-end: 0;
+  z-index: 60;
+  box-sizing: border-box;
+  width: 332px;
+  padding: 12px 13px;
+  border: 1px solid color-mix(in srgb, CanvasText 12%, Canvas);
+  border-radius: var(--settings-control-radius, 7px);
+  background: light-dark(#ffffff, #1a1a1a);
+  color: CanvasText;
+  box-shadow: 0 10px 28px rgb(0 0 0 / 13%), 0 2px 8px rgb(0 0 0 / 7%);
+  white-space: normal;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  transition:
+    width 380ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 120ms ease,
+    transform 120ms ease,
+    visibility 0s linear 120ms;
+}
+
+.build-status-popover[data-compact],
+.window-build-status[data-ready] .build-status-popover { width: 256px; }
+
+.build-status-popover::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: -10px;
+  block-size: 10px;
+}
+
+.window-build-status:hover .build-status-popover {
+  pointer-events: auto;
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition:
+    width 380ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 160ms ease 80ms,
+    transform 160ms ease 80ms,
+    visibility 0s linear 80ms;
+}
+
+.build-popover-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.build-popover-title {
+  font-size: 12px;
+  line-height: 1.3;
+  font-weight: 600;
+  color: CanvasText;
+  transition: color 260ms ease;
+}
+
+.window-build-status[data-status="failure"] .build-popover-title { color: var(--build-ink); }
+.window-build-status[data-ready] .build-popover-title { color: CanvasText; }
+
+.build-popover-percent {
+  font-size: 12px;
+  line-height: 1.3;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--build-ink);
+}
+
+.build-stage-collapse {
+  display: grid;
+  grid-template-rows: 1fr;
+  margin-block-start: 8px;
+  opacity: 1;
+  transition:
+    grid-template-rows 380ms cubic-bezier(0.22, 1, 0.36, 1),
+    margin-block-start 380ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 220ms ease;
+}
+
+.build-stage-collapse[data-collapsed] {
+  grid-template-rows: 0fr;
+  margin-block-start: 0px;
+  opacity: 0;
+}
+
+.build-stage-collapse-inner { overflow: hidden; min-block-size: 0; }
+
+.build-stage-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 5px;
+}
+
+.build-stage-item { min-inline-size: 0; }
+
+.build-stage-bar {
+  display: block;
+  block-size: 3px;
+  border-radius: 2px;
+  background: color-mix(in srgb, CanvasText 11%, transparent);
+  overflow: hidden;
+  transition: background-color 380ms ease;
+}
+
+.build-stage-item[data-current] .build-stage-bar {
+  background: color-mix(in srgb, var(--build-accent) 20%, transparent);
+}
+
+.build-stage-fill {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--build-accent);
+  transform-origin: left center;
+  transition: transform 780ms cubic-bezier(0.16, 1, 0.3, 1), background-color 360ms ease;
+}
+
+.window-build-status[data-status="failure"] .build-stage-item:not([data-failed]) .build-stage-fill,
+.window-build-status[data-status="cancelled"] .build-stage-item:not([data-current]) .build-stage-fill {
+  background: color-mix(in srgb, CanvasText 24%, Canvas);
+}
+
+.build-stage-name {
+  display: block;
+  margin-block-start: 6px;
+  font-size: 10px;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: color-mix(in srgb, CanvasText 50%, Canvas);
+}
+
+.build-stage-item[data-current] .build-stage-name { color: var(--build-ink); font-weight: 600; }
+.window-build-status[data-status="failure"] .build-stage-item[data-failed] .build-stage-name { color: var(--build-ink); }
+
+.build-popover-phase {
+  margin: 8px 0 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: color-mix(in srgb, CanvasText 78%, Canvas);
+  overflow-wrap: anywhere;
+}
+
+.build-popover-version {
+  margin: 8px 0 0;
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 10.5px;
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+  color: color-mix(in srgb, CanvasText 54%, Canvas);
+  overflow-wrap: anywhere;
+}
+
+.build-success-version {
+  font-weight: 600;
+  color: color-mix(in srgb, CanvasText 78%, Canvas);
+  font-size: 11px;
+}
+
+.build-download-area {
+  margin-block-start: 10px;
+  display: flex;
+  flex-direction: column;
+}
+
+.dl-main-btn {
+  position: relative;
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: 28px;
+  padding: 0;
+  border-radius: var(--settings-control-radius, 7px);
+  border: 1px solid transparent;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 260ms ease,
+    color 200ms ease,
+    box-shadow 280ms ease;
+}
+
+.dl-main-btn.dl-state-idle,
+.dl-main-btn.dl-state-error,
+.dl-main-btn.dl-state-done {
+  background: CanvasText;
+  color: Canvas;
+}
+
+.dl-main-btn.dl-state-idle:hover,
+.dl-main-btn.dl-state-error:hover,
+.dl-main-btn.dl-state-done:hover { background: color-mix(in srgb, CanvasText 86%, Canvas); }
+
+.dl-main-btn.dl-state-downloading {
+  background: color-mix(in srgb, CanvasText 8%, transparent);
+  border-color: color-mix(in srgb, CanvasText 18%, transparent);
+  color: CanvasText;
+}
+
+.dl-main-btn.dl-state-downloading:hover,
+.dl-main-btn.dl-state-downloading:focus-visible {
+  background: color-mix(in srgb, CanvasText 12%, transparent);
+  border-color: color-mix(in srgb, CanvasText 26%, transparent);
+}
+
+.dl-main-btn.dl-state-done {
+  box-shadow: none;
+}
+
+.dl-main-btn:focus-visible {
+  outline: 2px solid var(--focus-ring-color, #1677e8);
+  outline-offset: 1px;
+}
+
+.dl-btn-layer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 200ms ease, transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  white-space: nowrap;
+}
+
+.dl-main-btn[data-dl="idle"] .layer-dl-idle,
+.dl-main-btn[data-dl="error"] .layer-dl-idle,
+.dl-main-btn[data-dl="downloading"] .layer-dl-downloading,
+.dl-main-btn[data-dl="done"] .layer-dl-done {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Unified 16x16 icon slot so icon-to-text distance is identical across all states */
+.btn-ic-slot {
+  display: grid;
+  place-items: center;
+  inline-size: 16px;
+  block-size: 16px;
+  flex: none;
+}
+
+.btn-ring { inline-size: 16px; block-size: 16px; --ring-color: currentColor; }
+
+.download-ring { inline-size: 16px; block-size: 16px; overflow: visible; display: block; }
+
+.download-ring-track {
+  fill: none;
+  stroke: color-mix(in srgb, var(--ring-color, currentColor) 22%, transparent);
+  stroke-width: 1.8;
+}
+
+.download-ring-arc {
+  fill: none;
+  stroke: var(--ring-color, currentColor);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.dl-main-btn svg.dl-icon-dl,
+.dl-main-btn svg.dl-icon-done,
+.window-build-status .dl-main-btn svg.dl-icon-done {
+  inline-size: 15px;
+  block-size: 15px;
+  color: currentColor;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+
+.btn-label-text { white-space: nowrap; }
+
+.btn-text-swap {
+  position: relative;
+  display: block;
+  inline-size: 30px;
+  block-size: 14px;
+  flex: none;
+}
+
+.btn-swap-pct,
+.btn-swap-cancel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  line-height: 14px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  transition: opacity 180ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.btn-swap-pct {
+  opacity: 1;
+  transform: translateY(0);
+  font-weight: 600;
+  color: CanvasText;
+}
+
+.btn-swap-cancel {
+  opacity: 0;
+  transform: translateY(6px);
+  font-weight: 500;
+  color: light-dark(#3c3c3a, #d6d6d2);
+}
+
+.dl-main-btn.dl-state-downloading:hover .btn-swap-pct,
+.dl-main-btn.dl-state-downloading:focus-visible .btn-swap-pct {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+.dl-main-btn.dl-state-downloading:hover .btn-swap-cancel,
+.dl-main-btn.dl-state-downloading:focus-visible .btn-swap-cancel {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.download-sub-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 300ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+}
+
+.download-sub-collapse[data-open] { grid-template-rows: 1fr; opacity: 1; }
+.download-sub-inner { overflow: hidden; min-block-size: 0; }
+
+.download-secondary-btn {
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: 26px;
+  margin-block-start: 6px;
+  padding-inline: 8px;
+  border: 1px solid color-mix(in srgb, CanvasText 13%, transparent);
+  border-radius: var(--settings-control-radius, 7px);
+  background: transparent;
+  color: color-mix(in srgb, CanvasText 78%, Canvas);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.download-secondary-btn:hover { background: color-mix(in srgb, CanvasText 6%, transparent); }
+
+.download-error-text {
+  margin: 6px 0 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: color-mix(in srgb, CanvasText 64%, Canvas);
+  overflow-wrap: anywhere;
+}
+
+:dir(rtl) .build-capsule-progress-fill,
+:dir(rtl) .build-stage-fill { transform-origin: right center; }
+
+@keyframes build-dot-breathe {
+  0%, 100% { transform: scale(0.85); opacity: 0.22; }
+  50% { transform: scale(1.35); opacity: 0.06; }
+}
+
+.window-build-status[data-motion="reduced"] .build-glyph-pulse {
+  animation: none;
+  transform: none;
+  opacity: 0.16;
+}
+
+.window-build-status[data-motion="reduced"] .build-capsule-progress-fill,
+.window-build-status[data-motion="reduced"] .build-stage-fill,
+.window-build-status[data-motion="reduced"] .build-capsule-progress,
+.window-build-status[data-motion="reduced"] .build-status-capsule,
+.window-build-status[data-motion="reduced"] .build-icon-layer,
+.window-build-status[data-motion="reduced"] .build-stage-collapse {
+  transition-duration: 0ms;
+}
+
+.window-build-status[data-motion="reduced"] .dl-btn-layer,
+.window-build-status[data-motion="reduced"] .btn-swap-pct,
+.window-build-status[data-motion="reduced"] .btn-swap-cancel {
+  transition-property: opacity !important;
+  transition-duration: 100ms !important;
+  transform: none !important;
+}
+
+.window-build-status[data-motion="reduced"] .build-status-popover {
+  transition: opacity 100ms linear, visibility 0s linear 100ms;
+}
+
+.window-build-status[data-motion="reduced"]:hover .build-status-popover {
+  transition: opacity 100ms linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .window-build-status .build-glyph-pulse { animation: none; }
+  .window-build-status .build-capsule-progress-fill,
+  .window-build-status .build-stage-fill { transition-duration: 0ms; }
+  .window-build-status .dl-btn-layer,
+  .window-build-status .btn-swap-pct,
+  .window-build-status .btn-swap-cancel {
+    transition-property: opacity !important;
+    transform: none !important;
+  }
+  .window-build-status .build-status-popover,
+  .window-build-status:hover .build-status-popover { transition: opacity 100ms linear; }
+}
+
+@media (forced-colors: active) {
+  .build-status-capsule,
+  .build-status-popover { border-color: CanvasText; background: Canvas; }
+  .build-glyph-pulse,
+  .build-glyph-dot { fill: Highlight; }
+  .window-build-status svg.build-download-icon,
+  .window-build-status svg.build-install-icon { color: Highlight; stroke: currentColor; }
+  .build-capsule-progress,
+  .build-stage-bar { background: Canvas; border: 1px solid GrayText; }
+  .build-capsule-progress-fill,
+  .build-stage-fill { background: Highlight; }
+  .dl-main-btn,
+  .dl-main-btn.dl-state-idle,
+  .dl-main-btn.dl-state-downloading,
+  .dl-main-btn.dl-state-done {
+    background: Highlight;
+    color: HighlightText;
+    border-color: CanvasText;
+  }
+  .btn-swap-pct,
+  .btn-swap-cancel { color: HighlightText; }
+  .dl-main-btn svg.dl-icon-dl,
+  .window-build-status .dl-main-btn svg.dl-icon-done { color: HighlightText; stroke: currentColor; }
+  .download-ring-track { stroke: GrayText; }
+  .download-ring-arc { stroke: Highlight; }
+  .download-secondary-btn { border-color: CanvasText; }
+}

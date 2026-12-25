@@ -15,6 +15,7 @@ import { prepareGenerationMessages } from "./generationRequest";
 import { nextReleaseState, releaseHistory, releaseStateKey } from "./whatsNew";
 import { preloadReleaseNotes } from "./releaseNotes";
 import { preloadWhatsNewRelease } from "./whatsNewResource";
+import { BuildStatusIndicator } from "./BuildStatusIndicator";
 import { selectedMathSource } from "./mathClipboard";
 import { useModelSelection } from "./modelSelection";
 import { appendMessage, loadConversations, newConversation, saveConversation } from "./conversations";
@@ -1012,7 +1013,9 @@ function App({ initialSystemLanguage }: { initialSystemLanguage: Language }) {
             <ArrowLeft aria-hidden="true" />
           </Button>
         )}
-        <div className="window-drag-region" data-tauri-drag-region />
+        <div className="window-drag-region" data-tauri-drag-region>
+          {desktop && <BuildStatusIndicator language={language} reducedMotion={reducedMotion} />}
+        </div>
         {desktop && (
           <div className="window-controls">
             <button type="button" aria-label={copy.minimizeWindow} data-tooltip={copy.minimizeWindow} onClick={() => void getCurrentWindow().minimize().catch(console.error)}>

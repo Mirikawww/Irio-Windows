@@ -7,6 +7,7 @@
   ],
   "permissions": [
     "clipboard-manager:allow-write-text",
+    "opener:allow-open-url",
     "core:default",
     "core:window:allow-set-theme",
     "core:window:allow-show",

@@ -65,6 +65,15 @@ struct StatusEntry {
     notes_url: Option<String>,
 }
 
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct WindowsBuildStatus {
+    pub status: String,
+    pub phase: String,
+    pub progress: u8,
+    pub version: Option<String>,
+}
+
 #[derive(Debug, PartialEq, Eq)]
 struct ParsedVersion {
     core: [String; 3],
@@ -292,6 +301,37 @@ pub(crate) async fn fetch_whats_new_release(version: String) -> Result<WhatsNewR
     let body = fetch_text(&client, &url, "application/json", MAX_WHATS_NEW_BYTES).await
         .ok_or_else(|| "Unable to load What's New details from relithy.space".to_owned())?;
     parse_whats_new_release(&body, &version)
+}
+
+fn parse_windows_build_status(body: &str) -> Result<Option<WindowsBuildStatus>, String> {
+    let payload: serde_json::Value = serde_json::from_str(body).map_err(|_| "Invalid build status response".to_owned())?;
+    let build = match payload.get("build") {
+        None | Some(serde_json::Value::Null) => return Ok(None),
+        Some(serde_json::Value::Object(build)) => build,
+        _ => return Err("Invalid build status response".to_owned()),
+    };
+    let status = build.get("status").and_then(serde_json::Value::as_str).unwrap_or("queued");
+    if !matches!(status, "queued" | "running" | "success" | "failure" | "cancelled") {
+        return Err("Invalid build status".to_owned());
+    }
+    let progress = build.get("progress").and_then(serde_json::Value::as_u64).unwrap_or(0).min(100) as u8;
+    let phase = build.get("phase").and_then(serde_json::Value::as_str).unwrap_or_default().trim();
+    let phase: String = phase.chars().take(240).collect();
+    let version = build.get("version").and_then(serde_json::Value::as_str).filter(|value| parse_version(value).is_some()).map(str::to_owned);
+    Ok(Some(WindowsBuildStatus { status: status.to_owned(), phase, progress, version }))
+}
+
+#[tauri::command]
+pub(crate) async fn fetch_windows_build_status() -> Result<Option<WindowsBuildStatus>, String> {
+    let client = reqwest::Client::builder()
+        .user_agent("Irio-for-Windows")
+        .timeout(std::time::Duration::from_secs(12))
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .map_err(|_| "Unable to initialize build status service".to_owned())?;
+    let body = fetch_text(&client, STATUS_URL, "application/json", MAX_PAGE_BYTES).await
+        .ok_or_else(|| "Unable to load build status from relithy.space".to_owned())?;
+    parse_windows_build_status(&body)
 }
 
 async fn fetch_current_status(client: &reqwest::Client) -> Vec<StatusEntry> {
@@ -898,6 +938,24 @@ mod tests {
     fn builds_whats_new_resource_urls() {
         assert_eq!(whats_new_url("0.1.0-alpha.1-nightly.26122001").unwrap(), "https://api.relithy.space/windows-build/notes/0.1.0-alpha.1-nightly.26122001.json");
         assert!(whats_new_url("bad/version").is_none());
+    }
+
+    #[test]
+    fn parses_windows_build_status_and_ignores_missing_or_invalid_data() {
+        let body = r#"{"ok":true,"build":{"status":"running","phase":"  正在构建 Windows Release 二进制  ","progress":28,"version":"0.1.0-alpha.1-nightly.26122201"},"history":[]}"#;
+        let status = parse_windows_build_status(body).unwrap().unwrap();
+        assert_eq!(status.status, "running");
+        assert_eq!(status.phase, "正在构建 Windows Release 二进制");
+        assert_eq!(status.progress, 28);
+        assert_eq!(status.version.as_deref(), Some("0.1.0-alpha.1-nightly.26122201"));
+        assert_eq!(parse_windows_build_status(r#"{"build":null}"#).unwrap(), None);
+        assert_eq!(parse_windows_build_status(r#"{}"#).unwrap(), None);
+        assert!(parse_windows_build_status(r#"{"build":{"status":"weird"}}"#).is_err());
+        assert!(parse_windows_build_status("not json").is_err());
+        let clamped = parse_windows_build_status(r#"{"build":{"status":"queued","progress":140,"version":"bad version"}}"#).unwrap().unwrap();
+        assert_eq!(clamped.progress, 100);
+        assert_eq!(clamped.phase, "");
+        assert_eq!(clamped.version, None);
     }
 
     #[test]
