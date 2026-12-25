@@ -6,7 +6,7 @@ import "./Alert.css";
 
 // A kind identifies the card, while each trigger gets a fresh dismissal id.
 type AlertAction = { label: string; onClick: () => void; disabled?: boolean };
-type Notice = { kind: string; id: string; message: string; action?: AlertAction; persistent?: boolean };
+type Notice = { kind: string; id: string; message: string; detail?: string; progress?: number | null; action?: AlertAction; persistent?: boolean };
 type Props = {
   topLayer?: boolean;
   notices: Notice[];
@@ -69,7 +69,7 @@ export function Alert({ notices, closeLabel, onDismiss, topLayer = false }: Prop
       style={{ "--snackbar-exit-duration": `${exitDuration}ms` } as CSSProperties}>
       <div className="snackbar-announcement" aria-live="polite" aria-relevant="additions text">
         {displayed.filter((card) => notices.some(({ id }) => id === card.id))
-          .map(({ id, message }) => <div key={id}>{message}</div>)}
+          .map(({ id, message, detail }) => <div key={id}>{detail ? message + " " + detail : message}</div>)}
       </div>
       {displayed.length > 0 && <AlertStack displayed={displayed} notices={notices}
         closeLabel={closeLabel} onDismiss={onDismiss} onExit={finishExit} />}
@@ -180,7 +180,7 @@ function AlertCard({ notice, closing, counting, covered, closeLabel, onDismiss, 
   covered: boolean;
   onExit: (id: string) => void;
 }) {
-  const { id, message, action, persistent } = notice;
+  const { id, message, detail, progress, action, persistent } = notice;
   const remaining = useRef(displayDuration);
   const card = useRef<HTMLDivElement>(null);
   const previousId = useRef(id);
@@ -218,13 +218,25 @@ function AlertCard({ notice, closing, counting, covered, closeLabel, onDismiss, 
   }, [closing, counting, id, message, onDismiss, persistent]);
 
   return (
-    <div ref={card} className="snackbar-card" data-closing={closing || undefined} data-has-action={action ? true : undefined} inert={closing || covered}>
+    <div ref={card} className="snackbar-card" data-closing={closing || undefined} data-has-action={action ? true : undefined}
+      data-has-progress={progress !== undefined ? true : undefined} inert={closing || covered}>
       <CircleAlert size={18} className="snackbar-icon" aria-hidden="true" />
-      <span className="snackbar-message" aria-hidden="true">{message}</span>
+      <div className="snackbar-copy" aria-hidden="true">
+        <span className="snackbar-message">{message}</span>
+        {detail && <span className="snackbar-detail">{detail}</span>}
+      </div>
       {action && <button type="button" className="snackbar-action" disabled={action.disabled} onClick={action.onClick}>{action.label}</button>}
       <Button variant="icon" className="snackbar-close" aria-label={closeLabel} onClick={() => onDismiss(id)}>
         <X size={16} aria-hidden="true" />
       </Button>
+      {progress !== undefined && (
+        <div className="snackbar-progress" role="progressbar" aria-label={message}
+          aria-valuemin={0} aria-valuemax={100}
+          aria-valuenow={progress === null ? undefined : Math.round(Math.min(100, Math.max(0, progress)))}>
+          <span className="snackbar-progress-fill" data-indeterminate={progress === null || undefined}
+            style={progress === null ? undefined : { transform: "scaleX(" + Math.min(100, Math.max(0, progress)) / 100 + ")" }} />
+        </div>
+      )}
     </div>
   );
 }

@@ -83,6 +83,8 @@
 }
 
 .snackbar-card {
+  position: relative;
+  overflow: hidden;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
@@ -152,6 +154,69 @@
   transition: background-color 140ms ease-out;
 }
 
+.snackbar-copy {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+.snackbar-copy .snackbar-message {
+  translate: none;
+  font-weight: 500;
+}
+
+.snackbar-detail {
+  color: var(--personal-secondary);
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.snackbar-card[data-has-progress] {
+  padding-block-end: 12px;
+}
+
+.snackbar-progress {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: 3px;
+  background: color-mix(in srgb, CanvasText 14%, transparent);
+  overflow: hidden;
+}
+
+.snackbar-progress-fill {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  background: CanvasText;
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+.snackbar-progress-fill[data-indeterminate] {
+  inline-size: 33.333333%;
+  margin-inline: auto;
+  transform: none;
+}
+
+:where([data-motion="full"]) .snackbar-progress-fill:not([data-indeterminate]) {
+  transition: transform 200ms ease-out;
+}
+
+@keyframes snackbar-progress-slide {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+
+:where([data-motion="full"]) .snackbar-progress-fill[data-indeterminate] {
+  animation: snackbar-progress-slide 560ms ease-in-out infinite alternate both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snackbar-progress-fill:not([data-indeterminate]) { transition: none; }
+}
+
 .snackbar-close.icon-button {
   inline-size: 28px;
   block-size: 28px;
@@ -183,4 +248,5 @@
 @media (forced-colors: active) {
   .snackbar-card { border-color: CanvasText; }
   .snackbar-action { border: 1px solid ButtonText; color: ButtonText; }
+  .snackbar-progress-fill { background: Highlight; }
 }
