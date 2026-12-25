@@ -10,10 +10,12 @@ const selector = '.whats-new-page[data-page="stats"][data-state],\n.whats-new-pa
 const start = css.indexOf(selector);
 assert.ok(start >= 0, 'Both pages share a fetch-state layout');
 const block = css.slice(css.indexOf('{', start) + 1, css.indexOf('}', start));
-assert.match(block, /justify-content:\s*center;/, 'Title and status center together vertically');
-assert.match(block, /align-items:\s*center;/, 'Title and status center horizontally');
+assert.match(block, /justify-content:\s*flex-start;/, 'Title stays at the original top position');
+assert.match(block, /align-items:\s*stretch;/, 'Title keeps the original left alignment');
+assert.match(block, /text-align:\s*start;/, 'Title keeps the original top-left text alignment');
 assert.match(block, /padding-block:\s*34px;/, 'Equal top and bottom padding avoids a vertical offset');
-assert.match(block, /gap:\s*22px;/, 'Title and fetch state use explicit spacing');
+assert.match(block, /justify-content:\s*flex-start;/, 'Title stays at the original top position');
+assert.match(css, /\.whats-new-page\[data-state\] \.whats-new-stats-fetch-state\s*\{[^}]*position:\s*absolute;[^}]*inset-block-start:\s*50%;[^}]*text-align:\s*center;/, 'Error content is centered independently below the fixed title');
 assert.match(css, /\.whats-new-release-notes\[data-state\]\s*\{[^}]*flex:\s*none;/, 'Notes status wrapper does not consume the remaining space beneath the title');
 assert.match(css, /\.whats-new-page\[data-state\] \.whats-new-stats-fetch-state\s*\{[^}]*min-block-size:\s*0;[^}]*margin-block-start:\s*0;/, 'Shared status does not retain the old fixed height or top margin');
 console.log('PASS statistics and release notes center title, error and retry as a single group');

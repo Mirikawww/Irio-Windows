@@ -217,16 +217,21 @@
 }
 .whats-new-page[data-page="stats"][data-state],
 .whats-new-page[data-page="notes"][data-state] {
-  justify-content: center;
-  align-items: center;
+  position: relative;
+  justify-content: flex-start;
+  align-items: stretch;
   height: 100%;
   padding-block: 34px;
-  gap: 22px;
-  text-align: center;
+  text-align: start;
 }
 .whats-new-page[data-state] .whats-new-stats-fetch-state {
+  position: absolute;
+  inset-inline: clamp(16px, 4vw, 32px);
+  inset-block-start: 50%;
+  text-align: center;
   min-block-size: 0;
   margin-block-start: 0;
+  transform: translateY(-50%);
 }
 .whats-new-release-notes { min-width: 0; }
 .whats-new-release-notes[data-state] { display: grid; flex: none; min-block-size: 0; place-items: center; }
