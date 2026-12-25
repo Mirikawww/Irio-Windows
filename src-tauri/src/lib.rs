@@ -1,4 +1,5 @@
 mod app_tray;
+mod build_download;
 mod provider_settings;
 mod release_activity;
 mod release_notes;
@@ -366,6 +367,7 @@ pub fn run() {
     builder
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_opener::Builder::new().open_js_links_on_click(false).build())
+        .manage(build_download::DownloadController::default())
         .setup(|_app| {
             app_tray::initialize(_app.handle());
             #[cfg(windows)]
@@ -462,6 +464,10 @@ pub fn run() {
             release_activity::open_release_activity_item,
             release_notes::fetch_release_notes,
             release_notes::fetch_whats_new_release,
+            build_download::download_windows_build,
+            build_download::cancel_windows_build_download,
+            build_download::install_windows_build,
+            build_download::reveal_windows_build,
             profile_avatar,
             profile_name,
             profile_email,
