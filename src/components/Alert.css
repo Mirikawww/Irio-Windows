@@ -1,7 +1,7 @@
 .snackbar-layer {
   position: fixed;
   z-index: 10;
-  inset-block-start: calc(var(--window-titlebar-height, 32px) + 12px);
+  inset-block-start: calc(var(--window-titlebar-height, 44px) + 12px);
   inset-inline: 12px;
   display: grid;
   justify-items: center;

@@ -669,7 +669,7 @@ function ProviderAvatar({ provider, name = provider.name }: { provider: Pick<Pro
 }
 
 function startWindowDragFromDialogBackdrop(event: ReactMouseEvent<HTMLDialogElement>) {
-  const overTitlebarCaption = event.clientY < 32
+  const overTitlebarCaption = event.clientY < 44
     && event.clientX >= 38
     && event.clientX < window.innerWidth - 132;
   if (event.target !== event.currentTarget || event.button !== 0 || !overTitlebarCaption || !isTauri()) return;
