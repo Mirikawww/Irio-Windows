@@ -5,7 +5,8 @@ import { Button } from "./Button";
 import "./Alert.css";
 
 // A kind identifies the card, while each trigger gets a fresh dismissal id.
-type Notice = { kind: string; id: string; message: string };
+type AlertAction = { label: string; onClick: () => void; disabled?: boolean };
+type Notice = { kind: string; id: string; message: string; action?: AlertAction; persistent?: boolean };
 type Props = {
   topLayer?: boolean;
   notices: Notice[];
@@ -179,7 +180,7 @@ function AlertCard({ notice, closing, counting, covered, closeLabel, onDismiss, 
   covered: boolean;
   onExit: (id: string) => void;
 }) {
-  const { id, message } = notice;
+  const { id, message, action, persistent } = notice;
   const remaining = useRef(displayDuration);
   const card = useRef<HTMLDivElement>(null);
   const previousId = useRef(id);
@@ -207,19 +208,20 @@ function AlertCard({ notice, closing, counting, covered, closeLabel, onDismiss, 
   }, [id, message]);
 
   useLayoutEffect(() => {
-    if (closing || !counting) return;
+    if (closing || !counting || persistent) return;
     const started = performance.now();
     const timer = window.setTimeout(() => onDismiss(id), remaining.current);
     return () => {
       window.clearTimeout(timer);
       remaining.current = Math.max(0, remaining.current - (performance.now() - started));
     };
-  }, [closing, counting, id, message, onDismiss]);
+  }, [closing, counting, id, message, onDismiss, persistent]);
 
   return (
-    <div ref={card} className="snackbar-card" data-closing={closing || undefined} inert={closing || covered}>
+    <div ref={card} className="snackbar-card" data-closing={closing || undefined} data-has-action={action ? true : undefined} inert={closing || covered}>
       <CircleAlert size={18} className="snackbar-icon" aria-hidden="true" />
       <span className="snackbar-message" aria-hidden="true">{message}</span>
+      {action && <button type="button" className="snackbar-action" disabled={action.disabled} onClick={action.onClick}>{action.label}</button>}
       <Button variant="icon" className="snackbar-close" aria-label={closeLabel} onClick={() => onDismiss(id)}>
         <X size={16} aria-hidden="true" />
       </Button>

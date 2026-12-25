@@ -115,6 +115,43 @@
   translate: 0 -0.25px;
 }
 
+.snackbar-card[data-has-action] {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+}
+
+.snackbar-action {
+  align-self: center;
+  min-block-size: 28px;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: var(--settings-control-radius);
+  background: transparent;
+  color: light-dark(#1677e8, #58a6ff);
+  font: inherit;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.snackbar-action:hover:not(:disabled) {
+  background: color-mix(in srgb, light-dark(#1677e8, #58a6ff) 10%, transparent);
+}
+
+.snackbar-action:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.snackbar-action:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: -2px;
+}
+
+:where([data-motion="full"]) .snackbar-action {
+  transition: background-color 140ms ease-out;
+}
+
 .snackbar-close.icon-button {
   inline-size: 28px;
   block-size: 28px;
@@ -145,4 +182,5 @@
 
 @media (forced-colors: active) {
   .snackbar-card { border-color: CanvasText; }
+  .snackbar-action { border: 1px solid ButtonText; color: ButtonText; }
 }
