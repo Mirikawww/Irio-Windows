@@ -1,0 +1,1779 @@
+{
+  "fromDate": "2026-11-24T07:32:42Z",
+  "toDate": "2026-12-25T15:55:00Z",
+  "stats": {
+    "commits": 252,
+    "issues": 0,
+    "pullRequests": 0
+  },
+  "entries": {
+    "commits": [
+      {
+        "date": "2026-12-25T15:55:00Z",
+        "detail": "Mirikawww",
+        "id": "fafe483",
+        "title": "fix(updates): respect selected channel in build status",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/fafe48345c5e7f1652b277fde5782ed8664a1db9"
+      },
+      {
+        "date": "2026-12-25T15:50:07Z",
+        "detail": "Mirikawww",
+        "id": "b9f8b61",
+        "title": "fix(updates): limit build status to Nightly channel",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/b9f8b617bbdd30fe502799a18f758b46ab090a07"
+      },
+      {
+        "date": "2026-12-25T15:48:41Z",
+        "detail": "Mirikawww",
+        "id": "31ac94c",
+        "title": "fix(whats-new): center update content failure state",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/31ac94cea3cbf190b83193ed6d7aa0119bcb0e57"
+      },
+      {
+        "date": "2026-12-25T15:31:06Z",
+        "detail": "Mirikawww",
+        "id": "169b41d",
+        "title": "fix(whats-new): preserve error page title alignment",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/169b41d281a0bca55733c9aca25ac657762b736b"
+      },
+      {
+        "date": "2026-12-25T15:24:26Z",
+        "detail": "Mirikawww",
+        "id": "da3e551",
+        "title": "chore(release): switch alpha version to beta",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/da3e551e9e114ffb91b15f8ed1aa440c2905bc9a"
+      },
+      {
+        "date": "2026-12-25T15:21:30Z",
+        "detail": "Mirikawww",
+        "id": "8c969f4",
+        "title": "fix(whats-new): center failed data states",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/8c969f499391ddb066354d1276a136974e207936"
+      },
+      {
+        "date": "2026-12-25T14:59:07Z",
+        "detail": "Mirikawww",
+        "id": "8581705",
+        "title": "build(release): add local Stable and Beta publishing script",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/85817050342dfb65f0be525ddd6ddbcb815c9cb6"
+      },
+      {
+        "date": "2026-12-25T14:58:12Z",
+        "detail": "Mirikawww",
+        "id": "9daa6b3",
+        "title": "feat(updates): add channel-based update checks and recovery",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/9daa6b36f77089a34d42a210c214df9ebe4ad629"
+      },
+      {
+        "date": "2026-12-25T14:57:09Z",
+        "detail": "Mirikawww",
+        "id": "2fdc9d5",
+        "title": "feat(updates): show Nightly build status and download controls",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/2fdc9d565c650bd5b96616e69b9c4d220131faf6"
+      },
+      {
+        "date": "2026-12-25T14:53:56Z",
+        "detail": "Mirikawww",
+        "id": "e4871ad",
+        "title": "feat(updates): clean installers after confirmed upgrades",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/e4871ad07f7ec3691143e9e65b807b36be0735f7"
+      },
+      {
+        "date": "2026-12-25T14:53:01Z",
+        "detail": "Mirikawww",
+        "id": "2cf177c",
+        "title": "feat(updates): download and launch MSI installers in app",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/2cf177ce78187ad7a72f375faa1ed213031750e4"
+      },
+      {
+        "date": "2026-12-25T14:51:07Z",
+        "detail": "Mirikawww",
+        "id": "6c63bbc",
+        "title": "style(chrome): expand the title bar and align drag regions",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/6c63bbcd9e6a7bfb62e9ef58d9969a8e726898b5"
+      },
+      {
+        "date": "2026-12-25T14:50:30Z",
+        "detail": "Mirikawww",
+        "id": "52d891a",
+        "title": "feat(ui): add alert details and download progress",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/52d891a57d607bca293d78965293d229399c6ae0"
+      },
+      {
+        "date": "2026-12-25T14:49:59Z",
+        "detail": "Mirikawww",
+        "id": "94da652",
+        "title": "feat(ui): support persistent alerts with actions",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/94da65269978fe9478e97f8e792c8667a8ceef79"
+      },
+      {
+        "date": "2026-12-25T14:49:34Z",
+        "detail": "Mirikawww",
+        "id": "0e39054",
+        "title": "build(deps): add Motion as a direct dependency",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/0e3905402075602c9aa6e9a1ef22eda8a5710995"
+      },
+      {
+        "date": "2026-12-22T09:25:20Z",
+        "detail": "Mirikawww",
+        "id": "cfeaa2a",
+        "title": "feat(whats-new): load tour details from cloud release resources",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/cfeaa2a796208fd066ab81cb18f3549026d7c70c"
+      },
+      {
+        "date": "2026-12-20T12:14:56Z",
+        "detail": "Mirikawww",
+        "id": "c32ef64",
+        "title": "feat(whats-new): show full release notes from relithy site\n\nFetch complete Windows release notes online for the current and skipped versions, show them on the final tour page in the interface language, preload them before opening the dialog, and render loading, retry, and missing-version states.",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/c32ef64525c65e37a4afef3b4244b24536bb1e1e"
+      },
+      {
+        "date": "2026-12-20T10:31:06Z",
+        "detail": "Mirikawww",
+        "id": "3773e08",
+        "title": "feat(tray): list recent conversations",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/3773e0805aa7bac6b214b976ced4d58a6ecd04c3"
+      },
+      {
+        "date": "2026-12-20T10:27:04Z",
+        "detail": "Mirikawww",
+        "id": "904562f",
+        "title": "style(tray): remove separator before quit",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/904562f15b05f787b8fc263438a4887a66041b4c"
+      },
+      {
+        "date": "2026-12-20T10:25:55Z",
+        "detail": "Mirikawww",
+        "id": "cf0660e",
+        "title": "feat(tray): add new chat action",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/cf0660e0cd0acd2adb657a84747feec94fd62233"
+      },
+      {
+        "date": "2026-12-20T10:21:57Z",
+        "detail": "Mirikawww",
+        "id": "9c9d128",
+        "title": "fix(tray): keep app running in background when closing window",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/9c9d12879615088b79e3cbc321ccdd2b6abea519"
+      },
+      {
+        "date": "2026-12-20T06:31:03Z",
+        "detail": "Mirikawww",
+        "id": "dce0de6",
+        "title": "refactor(appearance): rename tray setting to background running",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/dce0de69d38d8dd07c59d2399f2e6c5ed3f64804"
+      },
+      {
+        "date": "2026-12-19T19:31:26Z",
+        "detail": "Mirikawww",
+        "id": "dcb7be1",
+        "title": "perf(bundle): split heavy editor, markdown and icon chunks",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/dcb7be17a7866692d1f79022b2ec3f16eeecb3b2"
+      },
+      {
+        "date": "2026-12-19T19:20:14Z",
+        "detail": "Mirikawww",
+        "id": "b7c3cb7",
+        "title": "chore(nightly): update default notes API endpoint",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/b7c3cb71b16260b5a44f3cdb589f9d4b8c6635d5"
+      },
+      {
+        "date": "2026-12-19T19:20:03Z",
+        "detail": "Mirikawww",
+        "id": "5c49849",
+        "title": "fix(nightly): add user agent for WorkBuddy notes API",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/5c498495616b3cd5e3ede02e7faf1f00e1519f15"
+      },
+      {
+        "date": "2026-12-19T19:13:47Z",
+        "detail": "Mirikawww",
+        "id": "713981e",
+        "title": "chore(nightly): schedule builds at 14:00 Asia/Shanghai",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/713981e78ffe3f920861387a5d938972373ba08b"
+      },
+      {
+        "date": "2026-12-19T19:11:29Z",
+        "detail": "Mirikawww",
+        "id": "4ad9e49",
+        "title": "chore(nightly): rename VPS account to mirikawww",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/4ad9e498e8a2e1ed2b29967f6b903f29f20f3e05"
+      },
+      {
+        "date": "2026-12-19T19:00:50Z",
+        "detail": "Mirikawww",
+        "id": "977ceba",
+        "title": "fix(nightly): remove version from build progress text",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/977ceba50eba4f01d703170de68e258bd6d08f0e"
+      },
+      {
+        "date": "2026-12-19T18:27:03Z",
+        "detail": "Mirikawww",
+        "id": "a6f2c61",
+        "title": "ci(nightly): rename workflow and jobs",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/a6f2c61d31de6e3febc8f64056e84475ec173b7e"
+      },
+      {
+        "date": "2026-12-19T18:16:16Z",
+        "detail": "Mirikawww",
+        "id": "a70fb0e",
+        "title": "fix(nightly): publish only the versioned MSI artifact",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/a70fb0eec291423731224defee5916831bf75f9a"
+      },
+      {
+        "date": "2026-12-19T17:55:10Z",
+        "detail": "Mirikawww",
+        "id": "99117ae",
+        "title": "fix(nightly): report source commit in VPS build metadata",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/99117ae7fba4c3d0a06dce8a03d0047a93cb51da"
+      },
+      {
+        "date": "2026-12-19T09:58:34Z",
+        "detail": "Mirikawww",
+        "id": "861d51c",
+        "title": "fix(nightly): export the reserved build sequence to MSI job",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/861d51ce9b133780a262de07d0866835481b271c"
+      },
+      {
+        "date": "2026-12-19T09:53:25Z",
+        "detail": "Mirikawww",
+        "id": "4a060ba",
+        "title": "fix(nightly): stream MSI upload through authenticated VPS API",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/4a060ba36e080db01781c6ca0c625513f6936a55"
+      },
+      {
+        "date": "2026-12-19T09:20:58Z",
+        "detail": "Mirikawww",
+        "id": "86cf21f",
+        "title": "build(nightly): install the AppIndicator metadata required by Tauri bundling",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/86cf21f37a69ca36b3b5d13e9538f920438b84cb"
+      },
+      {
+        "date": "2026-12-19T08:56:43Z",
+        "detail": "Mirikawww",
+        "id": "a9577ce",
+        "title": "fix(nightly): skip unsupported previews while retaining bilingual notes",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/a9577cece1945afc2af5b6ce54936634025670c5"
+      },
+      {
+        "date": "2026-12-19T08:53:44Z",
+        "detail": "Mirikawww",
+        "id": "bd98570",
+        "title": "ci(nightly): cross-compile Windows releases on VPS and package MSI in Actions",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/bd985704d4b41902570ab056d8c261f511b4e3bf"
+      },
+      {
+        "date": "2026-12-19T06:40:20Z",
+        "detail": "Mirikawww",
+        "id": "8e8521f",
+        "title": "refactor(layout): make main a Tauri-only checkout",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/8e8521f1d38ae853681a76d06ab73ba56fad15cd"
+      },
+      {
+        "date": "2026-12-19T06:35:11Z",
+        "detail": "Mirikawww",
+        "id": "c739c63",
+        "title": "docs(license): attribute the project to Mirikawww",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/c739c63a5e9e277dbfb41a0e26d1ff024d5c967b"
+      },
+      {
+        "date": "2026-12-19T06:31:52Z",
+        "detail": "Mirikawww",
+        "id": "3f19637",
+        "title": "style(branding): rename the desktop app to Irio for Windows",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/3f1963718c223b91458882e9f3deb1169bb27eba"
+      },
+      {
+        "date": "2026-12-19T06:06:13Z",
+        "detail": "Mirikawww",
+        "id": "a1df0ee",
+        "title": "docs(tauri/whats-new): explain activity ranges and animated previews",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/a1df0ee9fb16dc84857e14592e7a296ccfce52ce"
+      },
+      {
+        "date": "2026-12-19T06:06:12Z",
+        "detail": "Mirikawww",
+        "id": "7a9b956",
+        "title": "feat(tauri/whats-new): show upgrade highlights and animated activity summaries",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/7a9b956d0ff5c7196e8b69c793e95aea1a256eb3"
+      },
+      {
+        "date": "2026-12-19T06:06:11Z",
+        "detail": "Mirikawww",
+        "id": "2527f59",
+        "title": "feat(tauri/whats-new): fetch and open GitHub release activity",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/2527f595064e2f84574b3e5080abc0f8caec9add"
+      },
+      {
+        "date": "2026-12-18T18:21:12Z",
+        "detail": "Mirikawww",
+        "id": "2b54b19",
+        "title": "style(tauri/about): add GitHub and Change Notes logos",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/2b54b19c22461769dd154698caa05fc32eb0ede2"
+      },
+      {
+        "date": "2026-12-18T18:20:45Z",
+        "detail": "Mirikawww",
+        "id": "520c7a5",
+        "title": "style(tauri/about): place GitHub before Change Notes",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/520c7a554bc56bb9635f9e7c76141c295f0899ce"
+      },
+      {
+        "date": "2026-12-18T18:20:17Z",
+        "detail": "Mirikawww",
+        "id": "30a54c6",
+        "title": "style(tauri/about): consolidate site links as Change Notes",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/30a54c651cbd7e0d492c66ccaeceebe1851ca7c6"
+      },
+      {
+        "date": "2026-12-18T18:19:33Z",
+        "detail": "Mirikawww",
+        "id": "f43a10a",
+        "title": "style(tauri/settings): remove input autosave status labels",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/f43a10a8a874dffb50a1da73af1e1b209a203547"
+      },
+      {
+        "date": "2026-12-18T17:19:21Z",
+        "detail": "Mirikawww",
+        "id": "8250f6e",
+        "title": "fix(tauri/settings): show profile errors through Alert",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/8250f6ea9cfbde33df7f55bf6bdbecd4e3f34a08"
+      },
+      {
+        "date": "2026-12-18T17:16:26Z",
+        "detail": "Mirikawww",
+        "id": "20187fb",
+        "title": "style(tauri/settings): remove avatar saved notice",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/20187fb4349f26e9b216ab04d7853c13b0a0892f"
+      },
+      {
+        "date": "2026-12-18T17:15:49Z",
+        "detail": "Mirikawww",
+        "id": "490e659",
+        "title": "style(tauri/providers): refine deletion confirmation dialog",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/490e6591914410a8e22892d070dd0b1c5e2fff62"
+      },
+      {
+        "date": "2026-12-18T16:59:28Z",
+        "detail": "Mirikawww",
+        "id": "97e6df2",
+        "title": "style(tauri/providers): match delete icon to destructive action color",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/97e6df2eda4d0ddafc02a500556b11adca7c3f8c"
+      },
+      {
+        "date": "2026-12-18T16:50:39Z",
+        "detail": "Mirikawww",
+        "id": "3e4759f",
+        "title": "style(tauri/ui): standardize interface corner radii",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/3e4759f18d7af10caf439b179ee2f2e18da76bd7"
+      },
+      {
+        "date": "2026-12-15T06:58:58Z",
+        "detail": "Mirikawww",
+        "id": "9149817",
+        "title": "fix(tauri/messages): release completed reply entrance animations",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/914981746d16392b0d2dbc0e2c4a6485f6a38b54"
+      },
+      {
+        "date": "2026-12-15T06:48:57Z",
+        "detail": "Mirikawww",
+        "id": "d46554a",
+        "title": "fix(tauri/messages): exclude assistant status indicators from copying",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/d46554a149d2cc1f2aa08a9ecdcb64ac3a0a22d8"
+      },
+      {
+        "date": "2026-12-15T06:42:28Z",
+        "detail": "Mirikawww",
+        "id": "f95f2ce",
+        "title": "style(tauri/composer): show the Enter shortcut in the send tooltip",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/f95f2cebf4feaf5c6ae70eb44222f4cc0e3b1f2d"
+      },
+      {
+        "date": "2026-12-15T06:35:09Z",
+        "detail": "Mirikawww",
+        "id": "a6a3822",
+        "title": "style(tauri/composer): sharpen the stop generation icon",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/a6a3822b081cec62d89e44a962dc5569e4c3cce8"
+      },
+      {
+        "date": "2026-12-15T06:22:49Z",
+        "detail": "Mirikawww",
+        "id": "3c9544e",
+        "title": "feat(tauri/chat): stop generation with Escape and show the shortcut hint",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/3c9544ef8e59056f4d6df51a6cb9b62cd7dcddcf"
+      },
+      {
+        "date": "2026-12-15T06:19:41Z",
+        "detail": "Mirikawww",
+        "id": "5aa2ed6",
+        "title": "fix(tauri/markdown): exclude message controls and metadata from formula copies",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/5aa2ed691c72b6993c1290fdd368ae6f588a7b50"
+      },
+      {
+        "date": "2026-12-15T06:10:26Z",
+        "detail": "Mirikawww",
+        "id": "bbc4aa7",
+        "title": "fix(tauri/composer): preserve LaTeX source through markdown round trips",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/bbc4aa7e1c500d1a9bed79709787d6bce40f22ff"
+      },
+      {
+        "date": "2026-12-15T06:10:25Z",
+        "detail": "Mirikawww",
+        "id": "d528d10",
+        "title": "fix(tauri/markdown): copy selected formulas as complete LaTeX source",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/d528d10b9c29478098f8322485952554bab709fc"
+      },
+      {
+        "date": "2026-12-15T06:10:25Z",
+        "detail": "Mirikawww",
+        "id": "c7e42f5",
+        "title": "build(tauri/deps): declare composer math parsing and serialization dependencies",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/c7e42f57138fb11f94262bf8fd6b7718589df41f"
+      },
+      {
+        "date": "2026-12-15T05:53:27Z",
+        "detail": "Mirikawww",
+        "id": "9be90d3",
+        "title": "fix(tauri/markdown): render continuous selection highlights around formulas",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/9be90d3d6d6c7dbdfa731497ff0896f611c43ba7"
+      },
+      {
+        "date": "2026-12-15T05:47:48Z",
+        "detail": "Mirikawww",
+        "id": "345b2b9",
+        "title": "fix(tauri/composer): prevent stopping generation from submitting the draft",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/345b2b96963cd021ce18726418f20539c9c86768"
+      },
+      {
+        "date": "2026-12-15T05:40:20Z",
+        "detail": "Mirikawww",
+        "id": "9a15b16",
+        "title": "fix(tauri/chat): remove assistant replies when generation is stopped",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/9a15b16ba4a3e15728958ffa913250febe5fbeda"
+      },
+      {
+        "date": "2026-12-15T05:06:26Z",
+        "detail": "Mirikawww",
+        "id": "2698483",
+        "title": "style(tauri/models): equalize spacing in the model selector trigger",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/26984830684faaa11e539deec4bd9dc25568edc8"
+      },
+      {
+        "date": "2026-12-15T05:04:28Z",
+        "detail": "Mirikawww",
+        "id": "062555a",
+        "title": "style(tauri/messages): smooth the transition from connecting to thinking",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/062555abab20c985e2649c19aa9465ca6c89797b"
+      },
+      {
+        "date": "2026-12-15T04:53:26Z",
+        "detail": "Mirikawww",
+        "id": "f2f1335",
+        "title": "style(tauri/messages): shorten the Chinese thinking indicator",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/f2f13355d0bea0bafb16468c66c3604838cf1fae"
+      },
+      {
+        "date": "2026-12-15T04:51:54Z",
+        "detail": "Mirikawww",
+        "id": "a900b5a",
+        "title": "feat(tauri/chat): show connecting status while awaiting provider response",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/a900b5a586225aa49950d2a9f9fec67b7c6e9ead"
+      },
+      {
+        "date": "2026-12-14T11:51:34Z",
+        "detail": "Mirikawww",
+        "id": "e8fcdd2",
+        "title": "fix(tauri/messages): hide token speed for non-streamed replies",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/e8fcdd2bb7c11eaddff85d72f470cbf2479b72a5"
+      },
+      {
+        "date": "2026-12-14T11:51:32Z",
+        "detail": "Mirikawww",
+        "id": "4033925",
+        "title": "fix(tauri/messages): calculate speed when provider usage is missing",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/40339255dfc9cb9e03a7a6cd895c26c94ce158fc"
+      },
+      {
+        "date": "2026-12-14T11:51:28Z",
+        "detail": "Mirikawww",
+        "id": "4962864",
+        "title": "feat(tauri/messages): display reported token generation speed",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/4962864d47ccc9229432bef623754c26ed2d560b"
+      },
+      {
+        "date": "2026-12-14T11:51:25Z",
+        "detail": "Mirikawww",
+        "id": "3463ab9",
+        "title": "feat(tauri/messages): display elapsed time and completion tooltip",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/3463ab92530df17ddd6425cf8c44b2de16eddc32"
+      },
+      {
+        "date": "2026-12-14T11:51:23Z",
+        "detail": "Mirikawww",
+        "id": "99e68d2",
+        "title": "feat(tauri/messages): display reply model and reasoning effort",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/99e68d2fafa5f0de362dba52da0d31100a785f49"
+      },
+      {
+        "date": "2026-12-14T11:51:22Z",
+        "detail": "Mirikawww",
+        "id": "98e2434",
+        "title": "feat(tauri/messages): add reply copy action",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/98e243406f5a4019a7f70d3f840dcb17b59db1e3"
+      },
+      {
+        "date": "2026-12-14T11:51:20Z",
+        "detail": "Mirikawww",
+        "id": "307daa9",
+        "title": "style(tauri/messages): animate the thinking indicator",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/307daa914c81bd487859b3bb4dbae0c88567f977"
+      },
+      {
+        "date": "2026-12-14T11:51:19Z",
+        "detail": "Mirikawww",
+        "id": "e0391ae",
+        "title": "style(tauri/messages): coordinate send flight and streamed output animations",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/e0391ae707e4f973aad242d7a1211a525da53cbe"
+      },
+      {
+        "date": "2026-12-14T11:51:17Z",
+        "detail": "Mirikawww",
+        "id": "eccbc00",
+        "title": "fix(tauri/messages): follow streamed output and preserve manual scroll position",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/eccbc00d9abae2b366b52887a31aabb16285fba6"
+      },
+      {
+        "date": "2026-12-14T11:51:16Z",
+        "detail": "Mirikawww",
+        "id": "e2cca2d",
+        "title": "fix(tauri/storage): clear interrupted streaming state when loading history",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/e2cca2d32fc155ea9369a5e3e9d138ba73647250"
+      },
+      {
+        "date": "2026-12-14T11:51:15Z",
+        "detail": "Mirikawww",
+        "id": "907941f",
+        "title": "feat(tauri/chat): stop the active conversation response",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/907941f39d6ca9004731c3062495a634fa50af4c"
+      },
+      {
+        "date": "2026-12-14T11:51:14Z",
+        "detail": "Mirikawww",
+        "id": "22d3bea",
+        "title": "feat(tauri/chat): connect streaming replies to conversation history",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/22d3beadead65ccae3204f86c4058c4a062b4320"
+      },
+      {
+        "date": "2026-12-14T11:51:12Z",
+        "detail": "Mirikawww",
+        "id": "3b42a6a",
+        "title": "perf(tauri/attachments): cache encoded files across generation requests",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/3b42a6a9c0c1ea69e6e0af0aeb4920a3eb73d4c4"
+      },
+      {
+        "date": "2026-12-14T11:51:11Z",
+        "detail": "Mirikawww",
+        "id": "5e90e36",
+        "title": "feat(tauri/attachments): encode files for generation history",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/5e90e3619266ff229d13fb9a5af3dd58d0e46a58"
+      },
+      {
+        "date": "2026-12-14T11:51:10Z",
+        "detail": "Mirikawww",
+        "id": "3e3a830",
+        "title": "feat(tauri/chat): add request-scoped assistant generation state",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/3e3a830ae80e95f240af21566f888fb71724b6fe"
+      },
+      {
+        "date": "2026-12-14T11:51:08Z",
+        "detail": "Mirikawww",
+        "id": "5940040",
+        "title": "fix(tauri/storage): serialize conversation writes to preserve save order",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/59400401869feec5f6fd194081822163b1db55a1"
+      },
+      {
+        "date": "2026-12-14T11:51:07Z",
+        "detail": "Mirikawww",
+        "id": "db0c29a",
+        "title": "feat(tauri/markdown): add code block headers and copy actions",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/db0c29aa2a34ec8d0fe5fc87a49c0f781ea8a5b0"
+      },
+      {
+        "date": "2026-12-14T11:51:06Z",
+        "detail": "Mirikawww",
+        "id": "e0ab25f",
+        "title": "build(tauri/deps): add KaTeX and math rendering dependencies",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/e0ab25ff55f9fdf04201a40b28a07ff8e1d3c81d"
+      },
+      {
+        "date": "2026-12-14T11:51:06Z",
+        "detail": "Mirikawww",
+        "id": "81ec1a2",
+        "title": "feat(tauri/markdown): render LaTeX formulas with KaTeX",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/81ec1a2b0fd6a26b1768a96abb55007db59639dc"
+      },
+      {
+        "date": "2026-12-14T11:51:05Z",
+        "detail": "Mirikawww",
+        "id": "4b955ae",
+        "title": "feat(tauri/markdown): render GFM tables",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/4b955ae7d42815b705b7dcc71a196cf0ef1c5479"
+      },
+      {
+        "date": "2026-12-14T11:51:03Z",
+        "detail": "Mirikawww",
+        "id": "6fc4458",
+        "title": "build(tauri/deps): add remark-gfm dependency",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/6fc44580b1a7a91c97b8010e269fdd86d4a1610e"
+      },
+      {
+        "date": "2026-12-14T11:51:02Z",
+        "detail": "Mirikawww",
+        "id": "f166fe8",
+        "title": "feat(tauri/protocol): implement multi-provider generation and cancellation",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/f166fe87340e007a587f3a13bc98b4dc21c9bb92"
+      },
+      {
+        "date": "2026-12-14T11:51:01Z",
+        "detail": "Mirikawww",
+        "id": "2c6070a",
+        "title": "refactor(tauri/providers): share authentication headers with generation requests",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/2c6070a6dd97a0e532bd4ba1f493c4af1cc8052e"
+      },
+      {
+        "date": "2026-12-13T09:40:02Z",
+        "detail": "Mirikawww",
+        "id": "ee713cf",
+        "title": "feat(tauri/messages): record model selection and reasoning effort on send",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/ee713cf54b11dfcee5b0b12949898024fc54aa35"
+      },
+      {
+        "date": "2026-12-13T09:40:00Z",
+        "detail": "Mirikawww",
+        "id": "6da8f6a",
+        "title": "feat(tauri/models): remember the selected model, key and reasoning effort",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/6da8f6a27d687a245e066d65527ad89fea4b1c78"
+      },
+      {
+        "date": "2026-12-13T09:39:59Z",
+        "detail": "Mirikawww",
+        "id": "e415262",
+        "title": "feat(tauri/composer): add a searchable model picker with sticky provider and key groups",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/e415262b4315e54f30b2d3c531e7299b694bfb1c"
+      },
+      {
+        "date": "2026-12-13T09:39:56Z",
+        "detail": "Mirikawww",
+        "id": "a425f59",
+        "title": "feat(tauri/ui): add a seven-level reasoning effort slider",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/a425f590b1a49f48bb7feefba436e754fb1b7091"
+      },
+      {
+        "date": "2026-12-13T09:39:54Z",
+        "detail": "Mirikawww",
+        "id": "392eb26",
+        "title": "feat(tauri/models): list enabled models by provider and API key",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/392eb2638d7aba57e53e7d8f828f80fdd2886bf4"
+      },
+      {
+        "date": "2026-12-13T09:39:51Z",
+        "detail": "Mirikawww",
+        "id": "abcdc6e",
+        "title": "refactor(tauri/providers): share provider loading after pending writes",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/abcdc6e3f2d7e7a9469a442b1e518e3b2cf2eb99"
+      },
+      {
+        "date": "2026-12-13T08:31:57Z",
+        "detail": "Mirikawww",
+        "id": "9f3a98b",
+        "title": "fix(tauri/icons): preserve stroke width across SVG scaling",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/9f3a98b695fa04f931433851e960eb5e6e66cb94"
+      },
+      {
+        "date": "2026-12-13T08:31:19Z",
+        "detail": "Mirikawww",
+        "id": "0a5847b",
+        "title": "style(tauri/icons): set icon stroke width to one pixel",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/0a5847bb4ef35f5d7f84fd303c05bb13ebb9d69c"
+      },
+      {
+        "date": "2026-12-13T08:15:49Z",
+        "detail": "Mirikawww",
+        "id": "89fb31c",
+        "title": "style(tauri/chat): align timestamps below all message types",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/89fb31c872c64aecb523703b01f7115c4e934b49"
+      },
+      {
+        "date": "2026-12-13T08:04:09Z",
+        "detail": "Mirikawww",
+        "id": "3c490ad",
+        "title": "style(tauri/attachments): remove underline from sent attachment links",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/3c490ad924f629542dcdc71a8a2e0c6999505bf6"
+      },
+      {
+        "date": "2026-12-13T04:18:13Z",
+        "detail": "Mirikawww",
+        "id": "68578eb",
+        "title": "style(tauri/composer): animate attachment previews and composer height changes",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/68578eb32ca9aeb12d186d1f2c0fb1e978fb9d5d"
+      },
+      {
+        "date": "2026-12-13T04:13:19Z",
+        "detail": "Mirikawww",
+        "id": "21cb044",
+        "title": "feat(tauri/composer): paste files and screenshots as chat attachments",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/21cb0443eb079c267f9b54c2142d1f72b435d582"
+      },
+      {
+        "date": "2026-12-12T21:57:05Z",
+        "detail": "Mirikawww",
+        "id": "f502ae7",
+        "title": "feat(tauri/chat): add Chinese midmorning and midday greetings",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/f502ae7b3e71d09c7f4b4ac009fbb0c9631d8846"
+      },
+      {
+        "date": "2026-12-12T21:48:58Z",
+        "detail": "Mirikawww",
+        "id": "dfc6a3b",
+        "title": "fix(tauri/shell): prevent a white flash on startup by applying the theme before showing the window",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/dfc6a3b75fb9333c0115e4834c03e4e4e9de17ae"
+      },
+      {
+        "date": "2026-12-12T21:40:31Z",
+        "detail": "Mirikawww",
+        "id": "9a98f67",
+        "title": "fix(tauri/sidebar): anchor the new chat tooltip to the right of the button",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/9a98f67d55fd69dc54dde0d9cf907811ffb532f0"
+      },
+      {
+        "date": "2026-12-12T21:22:43Z",
+        "detail": "Mirikawww",
+        "id": "f781d54",
+        "title": "feat(tauri/chat): greet users by time of day and fade out on first send",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/f781d541782fe283b4d9f2d23a33975daaa92d3f"
+      },
+      {
+        "date": "2026-12-12T21:14:05Z",
+        "detail": "Mirikawww",
+        "id": "5f185e8",
+        "title": "fix(tauri/chat): animate the composer and messages when leaving an empty chat",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/5f185e89339e911334f5cfedee868ba5287660c8"
+      },
+      {
+        "date": "2026-12-12T21:08:04Z",
+        "detail": "Mirikawww",
+        "id": "6749970",
+        "title": "fix(tauri/chat): let consecutive message animations finish independently",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/6749970fea6478e7309bbf03c418a162573c812a"
+      },
+      {
+        "date": "2026-12-12T20:47:01Z",
+        "detail": "Mirikawww",
+        "id": "79b3bc3",
+        "title": "style(tauri/chat): fade out messages in place when starting a new chat",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/79b3bc34a51fd1a9d12ee42087dc850b54c848f6"
+      },
+      {
+        "date": "2026-12-12T20:39:44Z",
+        "detail": "Mirikawww",
+        "id": "3759da0",
+        "title": "fix(tauri/sidebar): restore wheel scrolling over labels and unify scrollbar styles",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/3759da077d5110790789a2b87d28928ff2023538"
+      },
+      {
+        "date": "2026-12-12T20:36:08Z",
+        "detail": "Mirikawww",
+        "id": "ee61e1b",
+        "title": "feat(tauri/ui): switch tooltips instantly between nearby controls",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/ee61e1b7e8220172af989555b87b4389f2a824a8"
+      },
+      {
+        "date": "2026-12-12T20:32:47Z",
+        "detail": "Mirikawww",
+        "id": "fd4843b",
+        "title": "style(tauri/sidebar): remove tooltips from conversation entries",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/fd4843b599d79a452a437244105c42e002157502"
+      },
+      {
+        "date": "2026-12-12T20:29:00Z",
+        "detail": "Mirikawww",
+        "id": "64442ad",
+        "title": "fix(tauri/sidebar): preserve content width and scroll position during collapse and expansion",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/64442ad1206abd081b53d08086601e1a72f8161f"
+      },
+      {
+        "date": "2026-12-12T20:23:56Z",
+        "detail": "Mirikawww",
+        "id": "ca5dbb8",
+        "title": "style(tauri/composer): glide the input to the center when starting a chat",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/ca5dbb8462aa356d90c4aaec132e711605b506b5"
+      },
+      {
+        "date": "2026-12-12T20:23:55Z",
+        "detail": "Mirikawww",
+        "id": "914f6fc",
+        "title": "feat(tauri/conversations): start a new chat with Ctrl+T",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/914f6fc4441834547651903a5906e61f8adcb795"
+      },
+      {
+        "date": "2026-12-12T20:23:53Z",
+        "detail": "Mirikawww",
+        "id": "c13b433",
+        "title": "style(tauri/conversations): animate sidebar entries, titles and reordering",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/c13b43315f047dca9f455acff42e21fc65d44029"
+      },
+      {
+        "date": "2026-12-12T20:23:51Z",
+        "detail": "Mirikawww",
+        "id": "bc9a6cd",
+        "title": "feat(tauri/conversations): create, switch and persist chats with first-message titles",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/bc9a6cd71a4f7ab47ecadd7b072a747f248f6983"
+      },
+      {
+        "date": "2026-12-12T20:05:48Z",
+        "detail": "Mirikawww",
+        "id": "3f9bda3",
+        "title": "fix(tauri/chat): keep a single timeline scrollbar at the panel edge",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/3f9bda336d42de8d1f5640c718569ba188fb28f6"
+      },
+      {
+        "date": "2026-12-12T20:01:48Z",
+        "detail": "Mirikawww",
+        "id": "99122e5",
+        "title": "fix(tauri/chat): keep the message timeline above the composer during scrolling",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/99122e53de34dcf01001be1d5397f50e7a1d7ef7"
+      },
+      {
+        "date": "2026-12-12T19:57:19Z",
+        "detail": "Mirikawww",
+        "id": "f4791c4",
+        "title": "style(tauri/chat): animate sent bubbles from the composer at their final size",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/f4791c456e5dfd0fe88eae8066b7f0523b1dc6c9"
+      },
+      {
+        "date": "2026-12-12T19:43:15Z",
+        "detail": "Mirikawww",
+        "id": "70ce25d",
+        "title": "style(tauri/shell): use Fluent overlay scrollbars without reserving layout space",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/70ce25d443bd12a6c2178a7e2155535184e04205"
+      },
+      {
+        "date": "2026-12-12T19:39:37Z",
+        "detail": "Mirikawww",
+        "id": "317fef3",
+        "title": "fix(tauri/shell): enforce the minimum window size on resize and restore",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/317fef34c46c14ac9aaa60a227dde4863e118b03"
+      },
+      {
+        "date": "2026-12-12T19:35:59Z",
+        "detail": "Mirikawww",
+        "id": "31a91b5",
+        "title": "style(tauri/ui): use the default appearance for all alerts",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/31a91b54d1651330fd6b62ac78eecd5e23b6e492"
+      },
+      {
+        "date": "2026-12-12T19:34:19Z",
+        "detail": "Mirikawww",
+        "id": "4c9e2cd",
+        "title": "feat(tauri/ui): promote repeated alerts, shake them and reset their timers",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/4c9e2cdede9184ed6179a9b1dd39ea3cc583b198"
+      },
+      {
+        "date": "2026-12-12T19:28:05Z",
+        "detail": "Mirikawww",
+        "id": "87d25f0",
+        "title": "fix(tauri/providers): validate new endpoints on save and show errors in alerts",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/87d25f014de9a0286fe42ea8e2763d1cd4975b1b"
+      },
+      {
+        "date": "2026-12-12T19:28:04Z",
+        "detail": "Mirikawww",
+        "id": "1dfdbca",
+        "title": "feat(tauri/ui): support top-layer alerts above modal dialogs",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/1dfdbcab32e18587eea620023766292583e7fb99"
+      },
+      {
+        "date": "2026-12-12T19:24:22Z",
+        "detail": "Mirikawww",
+        "id": "57e0727",
+        "title": "style(tauri/theme): unify keyboard focus rings in blue",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/57e07275976a855d22b130b75b92d7c18d7bb059"
+      },
+      {
+        "date": "2026-12-12T19:20:32Z",
+        "detail": "Mirikawww",
+        "id": "45c0e40",
+        "title": "fix(tauri/shell): refresh window preview bounds after resize and DPI changes",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/45c0e40773eea0f6d6542bf2163903e718301241"
+      },
+      {
+        "date": "2026-12-12T19:06:55Z",
+        "detail": "Mirikawww",
+        "id": "8e7b282",
+        "title": "style(tauri/theme): match the dark secondary sidebar to the content background",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/8e7b2826fc9073061d305e17d94c29c42ba4bb42"
+      },
+      {
+        "date": "2026-12-12T19:04:57Z",
+        "detail": "Mirikawww",
+        "id": "41679a1",
+        "title": "feat(tauri/models): animate collapsible API key groups and expand only the first by default",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/41679a1930ae192067017da70314f019954ffa75"
+      },
+      {
+        "date": "2026-12-12T18:53:22Z",
+        "detail": "Mirikawww",
+        "id": "d2bce41",
+        "title": "feat(tauri/models): persist model availability switches per key",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/d2bce415b1d07a320ff16cc425ee65f7d7dce010"
+      },
+      {
+        "date": "2026-12-12T18:53:19Z",
+        "detail": "Mirikawww",
+        "id": "08f25b9",
+        "title": "feat(tauri/models): show grouped model lists with refresh and error feedback",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/08f25b981a087e35cf0ae52d95afa83f72358ecc"
+      },
+      {
+        "date": "2026-12-12T18:53:16Z",
+        "detail": "Mirikawww",
+        "id": "e19ac2c",
+        "title": "feat(tauri/models): enrich provider models from the shared catalog",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/e19ac2c9e18a129b1ec9d10a1840673bbaccfedf"
+      },
+      {
+        "date": "2026-12-12T18:53:14Z",
+        "detail": "Mirikawww",
+        "id": "e1cd440",
+        "title": "feat(tauri/providers): fetch and cache model lists per API key",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/e1cd4402eed47955b1f948371e242e07d2457ae7"
+      },
+      {
+        "date": "2026-12-12T18:52:59Z",
+        "detail": "Mirikawww",
+        "id": "4cd7dba",
+        "title": "feat(tauri/ui): add a reusable indeterminate loading bar",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/4cd7dbabc1db1e17d433546296c10023720fb91d"
+      },
+      {
+        "date": "2026-12-12T18:52:56Z",
+        "detail": "Mirikawww",
+        "id": "5caee54",
+        "title": "refactor(tauri/ui): derive switch thumb travel from track dimensions",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/5caee54c15fd04fdc13954332ab120e568370be0"
+      },
+      {
+        "date": "2026-12-12T18:52:53Z",
+        "detail": "Mirikawww",
+        "id": "d77e092",
+        "title": "build(tauri/deps): add LobeHub model icons",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/d77e092ff58f36fe36e19bfc3e44e3014c93d258"
+      },
+      {
+        "date": "2026-12-12T18:52:51Z",
+        "detail": "Mirikawww",
+        "id": "3b2efce",
+        "title": "build(tauri/deps): add HTTP and futures support for model discovery",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/3b2efce6bed98ba80e2949a3c84c2079f7971e4a"
+      },
+      {
+        "date": "2026-12-12T05:25:02Z",
+        "detail": "Mirikawww",
+        "id": "e4a9464",
+        "title": "style(theme): align light sidebar surfaces",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/e4a94640ffafe6e768039a43e740a50a5c0cdcdd"
+      },
+      {
+        "date": "2026-12-10T06:02:01Z",
+        "detail": "Mirikawww",
+        "id": "adb18d4",
+        "title": "style(tauri/sidebar): brighten active item content",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/adb18d4305540f031f24815fe0ad5a1e8332ac3f"
+      },
+      {
+        "date": "2026-12-10T06:01:22Z",
+        "detail": "Mirikawww",
+        "id": "d54d137",
+        "title": "style(tauri/profile): preserve default avatar icon color",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/d54d13751e92d12570d55da2e42bfef2b86fafcb"
+      },
+      {
+        "date": "2026-12-10T06:00:50Z",
+        "detail": "Mirikawww",
+        "id": "0b250a7",
+        "title": "fix(tauri/sidebar): limit hover brightening to row content",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/0b250a717ae023009288181dec6a8faeda0f6959"
+      },
+      {
+        "date": "2026-12-10T05:58:56Z",
+        "detail": "Mirikawww",
+        "id": "f89f5eb",
+        "title": "style(tauri/sidebar): reverse active and hover backgrounds",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/f89f5ebc8b0a26f002937f3dac77685d5462ba35"
+      },
+      {
+        "date": "2026-12-09T18:40:43Z",
+        "detail": "Mirikawww",
+        "id": "2b9d08e",
+        "title": "feat(tauri/profile): autosave personal text fields",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/2b9d08eda4859388d9c554115d97a96369dcb948"
+      },
+      {
+        "date": "2026-12-09T18:40:15Z",
+        "detail": "Mirikawww",
+        "id": "e180222",
+        "title": "style(tauri/settings): widen dropdown option spacing",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/e180222795dfa5db95d97833c2aeea10a9f911a0"
+      },
+      {
+        "date": "2026-12-09T18:29:12Z",
+        "detail": "Mirikawww",
+        "id": "15bad7d",
+        "title": "feat(tauri/shell): show shortcut keycaps in tooltips",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/15bad7d32f80bcd137f8d994b9865735ad4bc7a4"
+      },
+      {
+        "date": "2026-12-09T18:28:54Z",
+        "detail": "Mirikawww",
+        "id": "b4b821c",
+        "title": "feat(tauri/settings): return with Escape",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/b4b821cc9584268465eb524c860499c6e4a250ba"
+      },
+      {
+        "date": "2026-12-09T18:28:36Z",
+        "detail": "Mirikawww",
+        "id": "60bd5f8",
+        "title": "fix(tauri/attachments): restore focus selector rule",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/60bd5f8bb472f17888f51ad950b955ffc4c62826"
+      },
+      {
+        "date": "2026-12-09T18:27:19Z",
+        "detail": "Mirikawww",
+        "id": "d530150",
+        "title": "fix(tauri/attachments): restore menu focus selector",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/d5301501c7ee344152d6ce59a24fd9c5d0d4676c"
+      },
+      {
+        "date": "2026-12-09T18:25:35Z",
+        "detail": "Mirikawww",
+        "id": "44773fa",
+        "title": "feat(tauri/attachments): add Ctrl+U upload shortcut",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/44773faed8fd750836dd9a5699ec56ccd1c7ea95"
+      },
+      {
+        "date": "2026-12-09T18:24:40Z",
+        "detail": "Mirikawww",
+        "id": "0135b1b",
+        "title": "fix(tauri/attachments): isolate copy from component exports",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/0135b1b707e2e67150f2be7afe60018bb1e0017a"
+      },
+      {
+        "date": "2026-12-09T18:23:17Z",
+        "detail": "Mirikawww",
+        "id": "658e148",
+        "title": "style(tauri/providers): blend nested sidebar surface",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/658e148c6a55c87a4505d9eb0291f7c3ed9cce57"
+      },
+      {
+        "date": "2026-12-09T18:23:17Z",
+        "detail": "Mirikawww",
+        "id": "ef5eaed",
+        "title": "style(tauri/sidebar): brighten entries on hover",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/ef5eaedd9a3a92e804f12af25764c52cbf29d230"
+      },
+      {
+        "date": "2026-12-09T18:23:02Z",
+        "detail": "Mirikawww",
+        "id": "3b48d26",
+        "title": "style(tauri/sidebar): remove resizer hover outline",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/3b48d267468514343b20a7033217804eacf7ba15"
+      },
+      {
+        "date": "2026-12-09T18:22:42Z",
+        "detail": "Mirikawww",
+        "id": "d44b6d1",
+        "title": "style(tauri/theme): separate chrome and content surfaces",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/d44b6d1a41b7f6178a1d83433a82bcec23993041"
+      },
+      {
+        "date": "2026-12-09T17:47:01Z",
+        "detail": "Mirikawww",
+        "id": "7c9afce",
+        "title": "style(tauri/composer): remove the focus border highlight",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/7c9afce5e1355713836a7419cb02e26f79fa3a3a"
+      },
+      {
+        "date": "2026-12-09T17:47:00Z",
+        "detail": "Mirikawww",
+        "id": "90262af",
+        "title": "style(tauri/shell): center the minimize icon",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/90262af2e956c410a578cbf23997c613b7864042"
+      },
+      {
+        "date": "2026-12-09T17:47:00Z",
+        "detail": "Mirikawww",
+        "id": "2f0646d",
+        "title": "style(tauri/shell): make left title bar buttons square",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/2f0646dc236b8d50be37337bd719a0ac933d2499"
+      },
+      {
+        "date": "2026-12-09T17:46:59Z",
+        "detail": "Mirikawww",
+        "id": "a6b7bba",
+        "title": "style(tauri/composer): restore add icon contrast",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/a6b7bbaba87a08f29631e51834fbd36df41a2cf4"
+      },
+      {
+        "date": "2026-12-09T17:46:59Z",
+        "detail": "Mirikawww",
+        "id": "d0a0acd",
+        "title": "style(tauri/sidebar): increase icon and label spacing",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/d0a0acd45d6524a5f2b52fd375905d1dff782a6a"
+      },
+      {
+        "date": "2026-12-09T17:40:02Z",
+        "detail": "Mirikawww",
+        "id": "10740a0",
+        "title": "style(tauri/composer): restore send icon contrast",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/10740a005388e9174ca2b9b2a075e1e7b48802c0"
+      },
+      {
+        "date": "2026-12-09T17:38:01Z",
+        "detail": "Mirikawww",
+        "id": "f5bdcd6",
+        "title": "style(tauri/shell): use Windows title bar glyphs",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/f5bdcd61a382e6b0bc2cd83eaf92c110bbc4ce9f"
+      },
+      {
+        "date": "2026-12-09T17:34:30Z",
+        "detail": "Mirikawww",
+        "id": "65d15b0",
+        "title": "style(tauri/shell): align title bar controls with sidebar icons",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/65d15b0e8249ad6d68c388073d27bc72f33566ab"
+      },
+      {
+        "date": "2026-12-09T17:31:48Z",
+        "detail": "Mirikawww",
+        "id": "feb26ec",
+        "title": "style(tauri/sidebar): widen navigation entries",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/feb26ec8cc4c8af05a0a4263ebdff40f6d67f4ba"
+      },
+      {
+        "date": "2026-12-09T17:26:29Z",
+        "detail": "Mirikawww",
+        "id": "059537b",
+        "title": "style(tauri/shell): remove title bar caption",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/059537b8170d9faee5457790a0adb158abc6f7ad"
+      },
+      {
+        "date": "2026-12-09T17:22:02Z",
+        "detail": "Mirikawww",
+        "id": "b18ce3e",
+        "title": "style(tauri/sidebar): use solid gray for navigation labels",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/b18ce3e4bc78d95be9a4aed7f7d2161d05fc5c09"
+      },
+      {
+        "date": "2026-12-09T17:21:26Z",
+        "detail": "Mirikawww",
+        "id": "60148fe",
+        "title": "style(tauri/ui): use solid gray for interface icons",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/60148feb4716feb8f85ab1199dc025d4cdca13ba"
+      },
+      {
+        "date": "2026-12-09T09:32:05Z",
+        "detail": "Mirikawww",
+        "id": "a131e83",
+        "title": "style(tauri/ui): thin interface icon strokes",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/a131e83a582e1da92b1a2b643d4f358eba77c21e"
+      },
+      {
+        "date": "2026-12-09T05:44:19Z",
+        "detail": "Mirikawww",
+        "id": "21cf1eb",
+        "title": "style(tauri/settings): move settings below new chat",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/21cf1eb413cb5b6cbc568c785299eaa7e72ba321"
+      },
+      {
+        "date": "2026-12-09T05:06:59Z",
+        "detail": "Mirikawww",
+        "id": "dc86456",
+        "title": "style(tauri/branding): match Irio artwork across Windows icon sizes",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/dc8645632c1a71e46cb7ab8bf9b408f21bf49276"
+      },
+      {
+        "date": "2026-12-08T18:04:14Z",
+        "detail": "Mirikawww",
+        "id": "373b31f",
+        "title": "style(tauri/branding): round the Irio app icon",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/373b31f9157f3deebd86457b42f6b20ebbdf29ba"
+      },
+      {
+        "date": "2026-12-08T17:57:00Z",
+        "detail": "Mirikawww",
+        "id": "f737ead",
+        "title": "fix(tauri/composer): block blank messages",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/f737ead9544bae282ee01d21945aad8023a0a091"
+      },
+      {
+        "date": "2026-12-08T17:52:07Z",
+        "detail": "Mirikawww",
+        "id": "1342089",
+        "title": "chore(tauri/release): bump version to 0.1.0-alpha.1",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/1342089a331ad599a6948475dbeb39c02a482880"
+      },
+      {
+        "date": "2026-12-08T17:43:30Z",
+        "detail": "Mirikawww",
+        "id": "278c63d",
+        "title": "style(tauri/conversations): add the new chat sidebar button",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/278c63de66a475b473578a7c3bd47ce83952a1a7"
+      },
+      {
+        "date": "2026-12-08T17:33:59Z",
+        "detail": "Mirikawww",
+        "id": "eed81b9",
+        "title": "style(tauri/composer): animate the first-message transition",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/eed81b91afc97b4111616852a55e222eeb886907"
+      },
+      {
+        "date": "2026-12-08T17:29:17Z",
+        "detail": "Mirikawww",
+        "id": "72ede07",
+        "title": "style(tauri/messages): match user bubble and composer corners",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/72ede07acb5c73ec58bdced94e7614a9ced3d0fc"
+      },
+      {
+        "date": "2026-12-08T17:23:17Z",
+        "detail": "Mirikawww",
+        "id": "e41df44",
+        "title": "feat(tauri/attachments): add composer menu and chat attachments",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/e41df44075aa1b3e38d58c1695b68753ab0adc52"
+      },
+      {
+        "date": "2026-12-08T17:21:18Z",
+        "detail": "Mirikawww",
+        "id": "4975aa4",
+        "title": "feat(tauri/ui): add the shared Alert component",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/4975aa491bd3fe306e17f2f90dd0242b9ed26a89"
+      },
+      {
+        "date": "2026-12-08T17:20:11Z",
+        "detail": "Mirikawww",
+        "id": "724107a",
+        "title": "style(tauri/composer): place composer controls on a separate row",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/724107a72e56c26dadc3971489081bdfdcbab9a1"
+      },
+      {
+        "date": "2026-12-08T17:18:52Z",
+        "detail": "Mirikawww",
+        "id": "5d0657c",
+        "title": "style(tauri/composer): center the composer in empty chats",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/5d0657c2b7868a4d7cf2c345ae9dc8b34c622080"
+      },
+      {
+        "date": "2026-12-08T17:17:29Z",
+        "detail": "Mirikawww",
+        "id": "25d492b",
+        "title": "style(tauri/composer): align composer and send button corners",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/25d492bb9a69c2abe1891a62eecc95a80957ad3e"
+      },
+      {
+        "date": "2026-12-07T15:45:54Z",
+        "detail": "Mirikawww",
+        "id": "8879ee4",
+        "title": "feat(tauri/tray): add app tray and visibility setting",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/8879ee47e074f0a66ef94d33b94900fcd721670a"
+      },
+      {
+        "date": "2026-12-07T15:19:35Z",
+        "detail": "Mirikawww",
+        "id": "2206860",
+        "title": "feat(tauri/about): show resource URLs in tooltips",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/2206860fbb9777ffec5e5cb908595f559531c9a8"
+      },
+      {
+        "date": "2026-12-07T15:13:55Z",
+        "detail": "Mirikawww",
+        "id": "617583a",
+        "title": "style(tauri/providers): shorten the more actions tooltip",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/617583ade01a3825dafdd712de08eeed5ba7ce92"
+      },
+      {
+        "date": "2026-12-07T15:11:06Z",
+        "detail": "Mirikawww",
+        "id": "b3ba4bb",
+        "title": "fix(tauri/providers): remove redundant provider name tooltips",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/b3ba4bb780a459fd423840693494badf3aad050e"
+      },
+      {
+        "date": "2026-12-07T15:07:40Z",
+        "detail": "Mirikawww",
+        "id": "30a23c6",
+        "title": "feat(tauri/ui): add styled tooltips across the app",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/30a23c6556640f88869f29c5e7c58fe8f3829d67"
+      },
+      {
+        "date": "2026-12-07T15:01:32Z",
+        "detail": "Mirikawww",
+        "id": "9831dac",
+        "title": "feat(tauri/appearance): add interface density preference",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/9831dacbfb94de0edd2aabcf6d64a6a9df58f3b7"
+      },
+      {
+        "date": "2026-12-07T14:55:25Z",
+        "detail": "Mirikawww",
+        "id": "72b3d3a",
+        "title": "feat(tauri/appearance): add reduced motion preference",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/72b3d3aa237171ea96929b96e0f9db8bfa4dfb03"
+      },
+      {
+        "date": "2026-12-07T14:34:47Z",
+        "detail": "Mirikawww",
+        "id": "b98d2a8",
+        "title": "feat(tauri/i18n): add interface language preferences",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/b98d2a89916af7b637949f4b060f27eaeb5ddf3f"
+      },
+      {
+        "date": "2026-12-07T14:21:26Z",
+        "detail": "Mirikawww",
+        "id": "95d34a3",
+        "title": "feat(tauri/theme): add the light and dark mode selector",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/95d34a376fba29dc71a8c6a66aa4c18a7512cfe2"
+      },
+      {
+        "date": "2026-12-07T14:20:57Z",
+        "detail": "Mirikawww",
+        "id": "39aede8",
+        "title": "feat(tauri/settings): add the appearance page",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/39aede8613d1715a540efc18c34a3c9741015f4b"
+      },
+      {
+        "date": "2026-12-07T13:51:43Z",
+        "detail": "Mirikawww",
+        "id": "5270727",
+        "title": "refactor(tauri/ui): extract shared interface components",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/527072745a9d69c4661281f137c5680a910800b3"
+      },
+      {
+        "date": "2026-12-07T13:41:16Z",
+        "detail": "Mirikawww",
+        "id": "a8c8093",
+        "title": "style(tauri/theme): unify default avatar icon proportions",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/a8c809381205fd5a5aa1c7915dfd2b0d241bad21"
+      },
+      {
+        "date": "2026-12-07T13:39:38Z",
+        "detail": "Mirikawww",
+        "id": "98b24a1",
+        "title": "style(tauri/settings): unify profile avatar backgrounds",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/98b24a113b95512c6a2de1bd9080e4078d980b1c"
+      },
+      {
+        "date": "2026-12-07T13:38:10Z",
+        "detail": "Mirikawww",
+        "id": "179001a",
+        "title": "style(tauri/settings): show the user avatar in personal navigation",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/179001a358003e28321c7f0f54374c8151b12c36"
+      },
+      {
+        "date": "2026-12-07T13:35:35Z",
+        "detail": "Mirikawww",
+        "id": "ae4b6c9",
+        "title": "feat(tauri/shell): open settings directly from the sidebar",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/ae4b6c9c1f3da8113355e7c8b30994f902ca4af4"
+      },
+      {
+        "date": "2026-12-07T13:29:12Z",
+        "detail": "Mirikawww",
+        "id": "37c82f9",
+        "title": "feat(tauri/settings): support mouse back button",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/37c82f9d82bccfa9a6700068b8632be785a6398b"
+      },
+      {
+        "date": "2026-12-07T13:26:29Z",
+        "detail": "Mirikawww",
+        "id": "3fa55b5",
+        "title": "fix(tauri/settings): exit settings from provider details",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/3fa55b5ec1a90b1335eba18ee3610079fc3c9da3"
+      },
+      {
+        "date": "2026-12-07T13:23:33Z",
+        "detail": "Mirikawww",
+        "id": "d7c823b",
+        "title": "style(tauri/shell): align sidebar toggle with settings icons",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/d7c823bde73876827b31b1a33e07b7ddd69fc137"
+      },
+      {
+        "date": "2026-12-07T13:17:16Z",
+        "detail": "Mirikawww",
+        "id": "a808fed",
+        "title": "style(tauri/shell): move sidebar toggle to the title bar",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/a808fed5d9b72837faa2f3892a07d28ea8ac378f"
+      },
+      {
+        "date": "2026-12-07T13:09:55Z",
+        "detail": "Mirikawww",
+        "id": "9262a81",
+        "title": "style(tauri/settings): match sidebar item and input corners",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/9262a81a648da27d6914c7d6ef1285649e5157b3"
+      },
+      {
+        "date": "2026-12-07T13:05:40Z",
+        "detail": "Mirikawww",
+        "id": "9180a39",
+        "title": "fix(tauri/shell): restore window state on launch",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/9180a39997a14acd50317b264f86ec9206e4e9b1"
+      },
+      {
+        "date": "2026-12-07T12:50:45Z",
+        "detail": "Mirikawww",
+        "id": "85c699e",
+        "title": "style(tauri/theme): remove the Mica backdrop",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/85c699eec4ccc4f1c9bf715d547b7467f3db3067"
+      },
+      {
+        "date": "2026-12-07T12:33:07Z",
+        "detail": "Mirikawww",
+        "id": "9eea5d2",
+        "title": "chore(tauri/branding): simplify Cargo package description",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/9eea5d26213483382e37d026f17f73bdcc7a64e6"
+      },
+      {
+        "date": "2026-12-07T12:33:01Z",
+        "detail": "Mirikawww",
+        "id": "4a76a0d",
+        "title": "docs(tauri): simplify README title",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/4a76a0d2b6d083638283ecb6b14ba38ada999aed"
+      },
+      {
+        "date": "2026-12-07T12:29:34Z",
+        "detail": "Mirikawww",
+        "id": "e89a2fb",
+        "title": "feat(tauri/about): add about and acknowledgments pages",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/e89a2fbca7af746edc535c72ee7a89b52668859d"
+      },
+      {
+        "date": "2026-12-07T05:57:39Z",
+        "detail": "Mirikawww",
+        "id": "0f7c580",
+        "title": "feat(tauri/providers): add model provider settings",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/0f7c5805dd514c81027d09f2a59e0c9257d5b008"
+      },
+      {
+        "date": "2026-11-30T11:31:52Z",
+        "detail": "Mirikawww",
+        "id": "2ec6862",
+        "title": "fix(tauri/profile): prevent labels from activating settings controls",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/2ec6862bd8d3ce8ee4591e5f0d3125614ce24646"
+      },
+      {
+        "date": "2026-11-30T11:22:43Z",
+        "detail": "Mirikawww",
+        "id": "c699729",
+        "title": "fix(tauri/webview): disable Ctrl+F find shortcut",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/c69972957e7cdffbb1369a2a4a7d94417ec99361"
+      },
+      {
+        "date": "2026-11-30T11:19:53Z",
+        "detail": "Mirikawww",
+        "id": "947863d",
+        "title": "fix(tauri/webview): disable Ctrl+P printing shortcut",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/947863dd66d794d2fe668ef3fed989419e506f87"
+      },
+      {
+        "date": "2026-11-30T11:16:07Z",
+        "detail": "Mirikawww",
+        "id": "deef776",
+        "title": "fix(tauri/profile): disable form autocomplete",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/deef776974f33c9dcd788be8b3b305bf910e8830"
+      },
+      {
+        "date": "2026-11-30T05:16:57Z",
+        "detail": "Mirikawww",
+        "id": "0162a7f",
+        "title": "feat(tauri/titlebar): add custom window title bar",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/0162a7f4d4160507ef96b83fa16b7e85488bb0ee"
+      },
+      {
+        "date": "2026-11-29T18:41:26Z",
+        "detail": "Mirikawww",
+        "id": "116ae36",
+        "title": "feat(tauri/profile): add personal settings page",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/116ae3666238a9ad8f1254cfae7b4498d1703477"
+      },
+      {
+        "date": "2026-11-27T10:51:50Z",
+        "detail": "Mirikawww",
+        "id": "fbe7368",
+        "title": "feat(tauri/messages): add copy action to user bubbles",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/fbe7368321e17faf2414c4c674cc95471da7c27a"
+      },
+      {
+        "date": "2026-11-27T10:51:05Z",
+        "detail": "Mirikawww",
+        "id": "a8f4a80",
+        "title": "feat(tauri/messages): show sent time on bubble hover",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/a8f4a807d13f4e9c30bff62425f0bcf3bca9cd03"
+      },
+      {
+        "date": "2026-11-27T05:41:01Z",
+        "detail": "Mirikawww",
+        "id": "994a700",
+        "title": "fix(tauri/shell): restrict text selection to chat content and inputs",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/994a700d62b4f8af0faf0b7ee2b84f4db4fe9a10"
+      },
+      {
+        "date": "2026-11-27T05:32:20Z",
+        "detail": "Mirikawww",
+        "id": "88616cb",
+        "title": "feat(tauri/profile): add animated user menu",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/88616cb99df26489190631bc0eace11fe8532ff5"
+      },
+      {
+        "date": "2026-11-27T05:29:28Z",
+        "detail": "Mirikawww",
+        "id": "e07daf2",
+        "title": "feat(tauri/i18n): support English interface text",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/e07daf255642bc595e0129fe62a7f3a846e0e9ad"
+      },
+      {
+        "date": "2026-11-26T12:55:23Z",
+        "detail": "Mirikawww",
+        "id": "327f77b",
+        "title": "fix(tauri/shell): disable WebView refresh shortcuts",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/327f77b8230ae58124148e5c2d105cb2dadfd4ca"
+      },
+      {
+        "date": "2026-11-26T12:48:25Z",
+        "detail": "Mirikawww",
+        "id": "5a41db4",
+        "title": "fix(tauri/composer): render dividers after hard line breaks",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/5a41db4bd6a3c86ce1d69c8c1de5fbdf621289c9"
+      },
+      {
+        "date": "2026-11-26T12:29:42Z",
+        "detail": "Mirikawww",
+        "id": "81c0a8b",
+        "title": "feat(tauri/messages): add Markdown rendering for model replies",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/81c0a8b8e87983be4b969ec27c1e4130414b2c8f"
+      },
+      {
+        "date": "2026-11-26T12:18:07Z",
+        "detail": "Mirikawww",
+        "id": "6cbaafe",
+        "title": "feat(tauri/composer): integrate visual Markdown editing",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/6cbaafe11d95a2a509700ba62467cf5b85da12ed"
+      },
+      {
+        "date": "2026-11-26T12:06:59Z",
+        "detail": "Mirikawww",
+        "id": "46a2ab2",
+        "title": "build(tauri/deps): add MDXEditor",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/46a2ab244df74ca9a3a90cd75bcda3c4be7c43f0"
+      },
+      {
+        "date": "2026-11-26T12:00:01Z",
+        "detail": "Mirikawww",
+        "id": "6050c42",
+        "title": "feat(tauri/markdown): render Markdown in user bubbles",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/6050c42dd56e27f7619631cfccfffa354f9b587c"
+      },
+      {
+        "date": "2026-11-26T11:45:51Z",
+        "detail": "Mirikawww",
+        "id": "eb6ff4a",
+        "title": "build(tauri/deps): add react-markdown",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/eb6ff4ac0986f3e7c9010c321da1425d9efc0951"
+      },
+      {
+        "date": "2026-11-26T11:35:40Z",
+        "detail": "Mirikawww",
+        "id": "97337fe",
+        "title": "style(tauri/composer): keep the send button bottom-aligned",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/97337fea8abfc1a904b79e34692d6a5d6e29cf4a"
+      },
+      {
+        "date": "2026-11-26T11:21:58Z",
+        "detail": "Mirikawww",
+        "id": "101230a",
+        "title": "feat(tauri/composer): insert line breaks with Shift+Enter",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/101230a935f0d4cd340e1fd6e738aa8ef880bf79"
+      },
+      {
+        "date": "2026-11-26T11:13:14Z",
+        "detail": "Mirikawww",
+        "id": "1dea09a",
+        "title": "feat(tauri/composer): enable soft wrapping",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/1dea09a2a86e9bcf579da39dbffffebd952a5368"
+      },
+      {
+        "date": "2026-11-26T11:09:52Z",
+        "detail": "Mirikawww",
+        "id": "56cc250",
+        "title": "feat(tauri/composer): cap input growth at ten lines",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/56cc250c804a40e46785896e18b7869f6bb94eec"
+      },
+      {
+        "date": "2026-11-26T11:04:33Z",
+        "detail": "Mirikawww",
+        "id": "ba955ad",
+        "title": "build(tauri/packaging): build MSI only and require Windows 10",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/ba955ade7cb6126717d2843b8e001519cf24b1ed"
+      },
+      {
+        "date": "2026-11-26T10:29:07Z",
+        "detail": "Mirikawww",
+        "id": "87b81a9",
+        "title": "chore(tauri/packaging): set copyright metadata",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/87b81a99f7f635927beb31328fc8ba347e56f233"
+      },
+      {
+        "date": "2026-11-26T10:22:47Z",
+        "detail": "Mirikawww",
+        "id": "b4dc543",
+        "title": "chore(tauri/packaging): set author and publisher metadata",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/b4dc543450a4e3f5784b6530d4be8ae097aa2eba"
+      },
+      {
+        "date": "2026-11-26T10:19:24Z",
+        "detail": "Mirikawww",
+        "id": "9680b2b",
+        "title": "feat(tauri/messages): add local user message bubbles",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/9680b2bb2a407792e53b3cd3e9a163a20668207c"
+      },
+      {
+        "date": "2026-11-26T10:02:01Z",
+        "detail": "Mirikawww",
+        "id": "838d39d",
+        "title": "feat(tauri/composer): add homepage message input",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/838d39ddcc12798957c67b5822f0ff343d69a3ea"
+      },
+      {
+        "date": "2026-11-26T09:44:08Z",
+        "detail": "Mirikawww",
+        "id": "e4e2649",
+        "title": "fix(tauri/shell): remove white seams from Windows window previews",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/e4e2649e47964633207edbb027e6fc71a1c8c2f2"
+      },
+      {
+        "date": "2026-11-26T05:54:27Z",
+        "detail": "Mirikawww",
+        "id": "74c8a2a",
+        "title": "feat(tauri/shell): toggle sidebar with Ctrl+B",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/74c8a2aad4040d5d5faa2807d22ba279e5be0edc"
+      },
+      {
+        "date": "2026-11-26T05:50:12Z",
+        "detail": "Mirikawww",
+        "id": "4525dda",
+        "title": "style(tauri/settings): give the floating back button a capsule shape",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/4525dda0481063242d8c7ff47d02314219a13f33"
+      },
+      {
+        "date": "2026-11-26T05:47:14Z",
+        "detail": "Mirikawww",
+        "id": "9d68117",
+        "title": "style(tauri/settings): keep back label on one line during sidebar expansion",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/9d6811747bdaf48551fc99f91fbe4fd0f6c5f7c0"
+      },
+      {
+        "date": "2026-11-26T05:46:50Z",
+        "detail": "Mirikawww",
+        "id": "6142f6d",
+        "title": "fix(tauri/settings): hide sidebar profile in settings",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/6142f6de1faec1e39e9289c39193ce31464f2ee0"
+      },
+      {
+        "date": "2026-11-26T05:39:25Z",
+        "detail": "Mirikawww",
+        "id": "9e06a4d",
+        "title": "style(tauri/settings): add circular hover to settings button",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/9e06a4d20061e44f990c246d75ac2298bb15cd32"
+      },
+      {
+        "date": "2026-11-26T05:24:36Z",
+        "detail": "Mirikawww",
+        "id": "d6a1382",
+        "title": "style(tauri/shell): refine sidebar spacing",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/d6a1382665695328c8b3dc26573996239f66b02c"
+      },
+      {
+        "date": "2026-11-26T04:52:54Z",
+        "detail": "Mirikawww",
+        "id": "e57eb8d",
+        "title": "feat(tauri/settings): add settings page entry",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/e57eb8d3fcd87cdbd6c9c645b5e02bddc7f94bdd"
+      },
+      {
+        "date": "2026-11-25T05:24:05Z",
+        "detail": "Mirikawww",
+        "id": "3861cd9",
+        "title": "feat(tauri/profile): show the user name beside the sidebar avatar",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/3861cd9b03ec091cc6522c39e93f14d603397200"
+      },
+      {
+        "date": "2026-11-24T18:57:23Z",
+        "detail": "Mirikawww",
+        "id": "301e7b2",
+        "title": "feat(tauri/profile): show the shared user avatar in the sidebar",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/301e7b241cb8d0680b0a93844a05c6a74eb898e8"
+      },
+      {
+        "date": "2026-11-24T18:14:23Z",
+        "detail": "Mirikawww",
+        "id": "0082700",
+        "title": "feat(tauri/shell): add a resizable and collapsible sidebar",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/00827000e8c954f69f72d843be756a4beab9a509"
+      },
+      {
+        "date": "2026-11-24T17:38:36Z",
+        "detail": "Mirikawww",
+        "id": "73ac579",
+        "title": "style(tauri/theme): add an opaque content surface",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/73ac5791e4497025cef13e69bcb3e6b9d3b2dad6"
+      },
+      {
+        "date": "2026-11-24T17:33:00Z",
+        "detail": "Mirikawww",
+        "id": "473676a",
+        "title": "style(tauri/theme): enable the native Mica backdrop",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/473676a9ae64be6d24acb3c22fbb702b51a2d02d"
+      },
+      {
+        "date": "2026-11-24T17:25:07Z",
+        "detail": "Mirikawww",
+        "id": "7c88bc6",
+        "title": "style(tauri/shell): remove the starter text",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/7c88bc61085157ae769ec9dea2ee721b52a6a9cf"
+      },
+      {
+        "date": "2026-11-24T16:58:17Z",
+        "detail": "Mirikawww",
+        "id": "e879cf4",
+        "title": "fix(tauri/shell): suppress global overscroll",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/e879cf42733a85ce6398d4496406df02dc1b48ce"
+      },
+      {
+        "date": "2026-11-24T16:54:38Z",
+        "detail": "Mirikawww",
+        "id": "ecdc0f8",
+        "title": "fix(tauri/shell): suppress the default WebView context menu",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/ecdc0f81fefbbef8355ee73409f14db289ccb153"
+      },
+      {
+        "date": "2026-11-24T16:48:54Z",
+        "detail": "Mirikawww",
+        "id": "005f725",
+        "title": "style(tauri/branding): simplify the window title",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/005f725fa52eca299a6029ac08b5df5178159826"
+      },
+      {
+        "date": "2026-11-24T16:45:07Z",
+        "detail": "Mirikawww",
+        "id": "00122c5",
+        "title": "style(tauri/branding): use the Irio application icon",
+        "url": "https://github.com/Mirikawww/Irio-for-Windows/commit/00122c5506b3ec763efe135f5f31debdd5713849"
+      }
+    ],
+    "issues": [],
+    "pullRequests": []
+  }
+}

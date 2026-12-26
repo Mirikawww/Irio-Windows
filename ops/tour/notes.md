@@ -1,0 +1,101 @@
+# Irio for Windows 0.1.0-beta.1
+
+## 简体中文
+
+- 新增了侧边栏对话列表。每段对话以第一条消息为标题，按 `Ctrl+T` 可以新建对话。
+- 新增了本地聊天记录。重新打开 Irio 后，可以从侧边栏找到之前的对话，接着上次的内容继续聊。
+- 新增了侧边栏宽度调节。拖动分隔线可以给较长的对话标题留出空间，按 `Ctrl+B` 可以收起或展开侧边栏。
+- 新增了分对话草稿。写到一半切换到另一段对话，再切回来时，未发送的文字和附件仍在输入框里。
+- 新增了个人资料设置。可以更换或移除头像，也可以填写名称、个人邮箱、职业和性别。
+- 新增了新对话问候语。Irio 会根据你的名称和一天中的时段向你问好。
+- 新增了浅色和深色主题。可以跟随 Windows 的外观，也可以单独为 Irio 选择主题。
+- 新增了简体中文和英文界面。应用语言可以跟随系统，也可以在「设置 → 外观」中单独指定。
+- 新增了界面密度选项，可以在舒适和紧凑两种布局间切换。
+- 新增了「减弱动态效果」选项，可以跟随系统偏好，也可以单独开启或关闭。
+- 新增了设置页返回快捷操作。按 `Esc` 或使用鼠标侧键可以从设置返回对话。
+- 新增了控件悬停提示。将鼠标移到按钮上，可以查看操作名称和对应的快捷键。
+- 新增了模型提供商管理。可以为每个提供商设置独立的端点和协议，暂时不用的提供商可以停用并保留配置。
+- 新增了多种对话协议支持，包括 OpenAI Chat Completions、OpenAI Responses、Anthropic Messages，以及 Google Gemini 的 generateContent 和 Interactions 接口。
+- 新增了多密钥管理。同一提供商下的 API 密钥可以分别命名、复制、停用或移除，停用一把密钥不会影响其他密钥。
+- 新增了自定义请求头。可以逐项填写名称和值，也可以切换到 JSON 编辑，直接使用已有配置。
+- 新增了按 API 密钥获取模型列表的功能。对于支持查询的服务，可以分别刷新每把密钥下的可用模型。
+- 新增了模型启用开关。可以为每把密钥单独选择哪些模型出现在对话的模型选择器中。
+- 新增了输入框旁的模型选择器。可用模型按提供商和密钥分组，输入模型名称、标识符、提供商或密钥名称即可筛选。
+- 新增了思考强度调节。选择支持推理的模型后，可以在模型面板中拖动滑块调整强度。
+- 新增了模型选择记忆。下次打开应用时，会恢复上次使用的模型、API 密钥和思考强度。
+- 新增了可视化 Markdown 编辑器。输入标题、列表、引用或代码块时，可以直接看到排版。按 `Shift+Enter` 换行，按 `Enter` 发送。
+- 新增了附件上传。点击输入框左下角的加号或按 `Ctrl+U` 选择文件，发送前可以预览图片或移除附件。
+- 新增了从剪贴板粘贴附件的功能。复制文件或截取屏幕后，可以直接粘贴到输入框，内容相同的附件会自动跳过。
+- 新增了对话中的附件记录。已发送的文件会随消息显示，点击文件名可以另存一份。
+- 新增了流式回复。等待模型响应时会显示连接状态，收到内容后即可边生成边阅读。
+- 新增了回复自动滚动。向上翻阅前文时，页面会停在当前阅读位置；回到底部后，页面会继续跟随新内容。
+- 新增了多对话并行生成。一个模型还在回答时，可以切到另一段对话继续提问，原来的回复会在后台继续生成。
+- 新增了停止回复功能。点击输入框旁的停止按钮或按 `Esc`，只会停止当前对话的生成。
+- 新增了发送时间显示。将鼠标停在自己发出的消息上，即可查看发送时间。
+- 新增了整条消息复制。可以复制自己发出的消息，也可以用回复下方的复制按钮获取模型的完整回答。
+- 新增了回复详情。回复下方会显示使用的模型、思考强度和耗时。将鼠标停在耗时上，还能看到具体完成时间和距今多久。
+- 新增了生成速度显示。有可用数据时，流式回复下方会显示每秒生成的 token 数。
+- 新增了对话中的 Markdown 排版。你和模型发送的内容都可以显示为带有标题、列表、引用和表格的消息。
+- 新增了独立的代码块复制按钮。回复中包含多段代码时，可以只复制需要的那一段。
+- 新增了 LaTeX 公式显示。行内公式和独立公式都可以随正文阅读，选中公式复制时会保留完整的 LaTeX 源码。
+- 新增了后台运行选项。在「设置 → 外观」中开启后，关闭窗口时 Irio 会继续在系统托盘中运行。
+- 新增了系统托盘菜单。可以从托盘新建对话、打开最近的聊天、进入设置，也可以重新打开主窗口或退出应用。
+- 新增了「关于」和「鸣谢」页面。可以查看当前版本、访问 GitHub 仓库和更新日志，也可以查阅应用使用的开源项目及其许可证。
+- 新增了 Stable、Beta 和 Nightly 三个更新渠道。在「设置 → 关于」选择渠道后，检查更新只会查询该渠道的版本。渠道还没有发布版本时会单独提示。
+- 新增了应用内下载。发现新版本后，可在更新通知中下载安装包、查看进度、取消下载或在失败后重试。
+- 新增了从更新通知启动安装的功能。下载完成后点击「安装」即可启动安装程序；如果启动失败，可直接重试，无需重新下载。
+- 新增了标题栏构建指示器。Nightly 渠道会显示排队、编译、生成安装包和上传等阶段的进度。Stable 和 Beta 仅在有可用更新时提示。
+- 新增了从标题栏下载更新的入口。构建完成后可直接下载，标题栏会显示下载百分比。完成后可安装或打开安装包所在文件夹。
+- 新增了升级后的「更新一览」。可以逐页观看新功能演示，了解每项功能的入口和操作方式。
+- 新增了版本开发统计。可以浏览本次更新涉及的提交、已关闭的议题和已合并的拉取请求，点击条目即可前往 GitHub 查看详情。
+- 新增了应用内完整更新说明。跨多个版本升级时，可以按从新到旧的顺序阅读期间各版本的变化，内容会跟随界面语言显示。
+
+## English
+
+- Added a conversation sidebar. Each chat takes its title from the first message. Press `Ctrl+T` to start a new chat.
+- Added local chat history. Reopen Irio and select a previous conversation in the sidebar to pick up where you left off.
+- Added a resizable sidebar. Drag the divider to make room for long titles, or press `Ctrl+B` to collapse or expand the sidebar.
+- Added separate drafts for each chat. Switch away and come back to find your unsent text and attachments in the composer.
+- Added personal profiles. Change or remove your avatar and edit your name, email, occupation and gender.
+- Added personalized greetings in new chats. Irio greets you by name according to the time of day.
+- Added light and dark themes. Follow the Windows appearance setting or choose a theme just for Irio.
+- Added Simplified Chinese and English interfaces. Follow your system language or choose one in Settings → Appearance.
+- Added comfortable and compact layouts under Interface density.
+- Added a Reduce motion setting. Follow your system preference or turn it on or off for Irio.
+- Added shortcuts for leaving Settings. Press `Esc` or use your mouse’s Back button to return to the conversation.
+- Added tooltips for controls. Hover over a button to see its name and any keyboard shortcut.
+- Added model provider settings. Set a separate endpoint and protocol for each provider, or disable a provider without deleting its configuration.
+- Added support for OpenAI Chat Completions, OpenAI Responses, Anthropic Messages, Google Gemini generateContent and Gemini Interactions.
+- Added multiple API keys per provider. Name, copy, disable or remove keys individually without affecting the others.
+- Added custom request headers. Enter name and value pairs or switch to JSON to paste an existing configuration.
+- Added model discovery by API key. For supported services, refresh each key’s list of available models separately.
+- Added per-key model controls. Choose which models from each API key appear in the chat model picker.
+- Added a model picker beside the message input. Models are grouped by provider and key. Search by model name, model ID, provider or key name.
+- Added a reasoning effort slider in the model picker for supported models.
+- Added saved model preferences. Irio restores your last model, API key and reasoning effort when you reopen the app.
+- Added a visual Markdown editor that displays headings, lists, quotes and code blocks as you write. Press `Shift+Enter` for a new line and `Enter` to send.
+- Added file attachments. Use the plus button or press `Ctrl+U` to choose files. Preview images or remove attachments before sending.
+- Added clipboard support for attachments. Paste copied files or screenshots directly into the composer. Duplicate content is skipped.
+- Added attachments to sent messages. Click a file name in the conversation to save a copy.
+- Added streaming replies. A connecting status appears while you wait for the first response, then text appears as it arrives.
+- Added automatic scrolling for replies. Scroll up to read earlier messages without losing your place, then return to the bottom to follow new text.
+- Added concurrent replies across chats. Switch to another conversation and ask a question while the first reply continues in the background.
+- Added a Stop button beside the message input. Click it or press `Esc` to stop only the current reply.
+- Added timestamps for sent messages. Hover over one of your messages to see when you sent it.
+- Added one-click copying for both your messages and complete assistant replies.
+- Added reply details. See the model, reasoning effort and duration below a reply. Hover over the duration to see when the reply finished and how long ago that was.
+- Added generation speed for streaming replies, shown in tokens per second when available.
+- Added Markdown rendering for both sides of a conversation, including headings, lists, quotes and tables.
+- Added a copy button to each code block so you can copy one snippet from a longer reply.
+- Added inline and display math. Copying a selected formula preserves its complete LaTeX source.
+- Added a background mode in Settings → Appearance. When enabled, Irio stays in the system tray after you close the window.
+- Added a system tray menu. Start a chat, open a recent conversation, visit Settings, reopen the main window or quit Irio.
+- Added About and Acknowledgments pages. Check your version, open the GitHub repository or change notes, and browse open-source projects and their licenses.
+- Added Stable, Beta and Nightly update channels in Settings → About. Update checks use the selected channel and tell you if it has no published versions yet.
+- Added in-app downloads. Start a download from the update notification, follow its progress, cancel it or retry after a failure.
+- Added an Install action in the update notification. If the installer fails to launch, try again without downloading the package again.
+- Added a build indicator in the title bar. On Nightly, follow the build from the queue through compilation, packaging and upload. Stable and Beta only show available updates.
+- Added downloads from the title bar. Download a finished build and track its progress as a percentage, then install it or open the folder containing the installer.
+- Added a What’s New tour after upgrades. Step through animated previews to see where to find each feature and how to use it.
+- Added release activity summaries. Browse commits, closed issues and merged pull requests for the release, and open individual entries on GitHub.
+- Added full release notes in the app. If you skip versions, read the intervening releases from newest to oldest in your interface language.

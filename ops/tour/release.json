@@ -1,0 +1,117 @@
+{
+  "version": "0.1.0-beta.1",
+  "activity": {
+    "fromCommit": "e5069049bb7f7e3c6edaf63e5f088052018892ff",
+    "toCommit": "fafe48345c5e7f1652b277fde5782ed8664a1db9"
+  },
+  "features": [
+    {
+      "id": "sidebar",
+      "preview": "sidebar",
+      "title": {
+        "zh": "在侧边栏切换对话",
+        "en": "Switch chats in the sidebar"
+      },
+      "description": {
+        "zh": "从侧边栏回到之前的对话。切换时，其他对话里的回复会继续生成。",
+        "en": "Reopen a recent chat from the sidebar. Replies in other chats keep streaming while you switch."
+      }
+    },
+    {
+      "id": "appearance",
+      "preview": "appearance",
+      "title": {
+        "zh": "切换主题",
+        "en": "Choose a theme"
+      },
+      "description": {
+        "zh": "跟随系统外观，或手动选择浅色、深色主题。",
+        "en": "Follow your system appearance or choose light or dark mode."
+      }
+    },
+    {
+      "id": "providers",
+      "preview": "providers",
+      "title": {
+        "zh": "选择模型",
+        "en": "Choose a model"
+      },
+      "description": {
+        "zh": "按服务商和密钥查找模型，再为支持推理的模型调整思考强度。",
+        "en": "Browse by provider and key, then adjust reasoning effort on supported models."
+      }
+    },
+    {
+      "id": "attachments",
+      "preview": "attachments",
+      "title": {
+        "zh": "把文件带进对话",
+        "en": "Attach files to a chat"
+      },
+      "description": {
+        "zh": "按 Ctrl+U 添加附件，也可以直接粘贴文件或截图。",
+        "en": "Press Ctrl+U to attach files, or paste files and screenshots directly."
+      }
+    },
+    {
+      "id": "conversation",
+      "preview": "conversation",
+      "title": {
+        "zh": "边生成，边阅读",
+        "en": "Read as replies arrive"
+      },
+      "description": {
+        "zh": "回复会逐步显示。按 Esc 可以停止当前对话的回复。",
+        "en": "Watch the reply appear as it streams in. Press Esc to stop it."
+      }
+    },
+    {
+      "id": "markdown",
+      "preview": "markdown",
+      "title": {
+        "zh": "公式和代码",
+        "en": "Math and code"
+      },
+      "description": {
+        "zh": "直接阅读排版后的公式，或单独复制一段代码。",
+        "en": "Read typeset formulas and copy individual code blocks."
+      }
+    },
+    {
+      "id": "details",
+      "preview": "details",
+      "title": {
+        "zh": "查看回复详情",
+        "en": "Inspect a reply"
+      },
+      "description": {
+        "zh": "在回复下方查看模型、耗时和生成速度。将鼠标停在耗时上，查看回复完成的时间。",
+        "en": "See the model, duration and generation speed below a reply. Hover over the duration to see when the reply finished."
+      }
+    },
+    {
+      "id": "updates",
+      "preview": "updates",
+      "title": {
+        "zh": "选择更新渠道",
+        "en": "Choose an update channel"
+      },
+      "description": {
+        "zh": "在「设置 → 关于」选择 Stable、Beta 或 Nightly，检查更新并下载安装包。",
+        "en": "Choose Stable, Beta or Nightly in Settings → About to check for updates and download an installer."
+      }
+    },
+    {
+      "id": "build-status",
+      "preview": "build-status",
+      "title": {
+        "zh": "跟踪 Nightly 构建",
+        "en": "Follow Nightly builds"
+      },
+      "description": {
+        "zh": "在标题栏查看 Nightly 构建进度，完成后可直接下载。",
+        "en": "Track Nightly progress in the title bar and download the build when it is ready."
+      }
+    }
+  ]
+}

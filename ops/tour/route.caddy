@@ -1,0 +1,10 @@
+	handle_path /windows-tours/* {
+		root * /srv/irio-tours
+		header {
+			Content-Security-Policy "sandbox allow-scripts; default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors http://tauri.localhost https://tauri.localhost http://127.0.0.1:1420; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:"
+			X-Content-Type-Options nosniff
+			Referrer-Policy no-referrer
+			Cache-Control "public, max-age=0, must-revalidate"
+		}
+		file_server
+	}

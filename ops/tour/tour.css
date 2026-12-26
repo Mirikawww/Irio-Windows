@@ -1,0 +1,45 @@
+.whats-new-preview .channel-demo { width:min(100%,420px); }
+.channel-demo[data-frame="2"] .settings-dropdown-menu button:last-child { background:color-mix(in srgb, CanvasText 9%, Canvas); }
+.whats-new-preview .window-build-status { display:grid; justify-items:end; gap:8px; margin:0; }
+.whats-new-preview .build-status-popover { position:relative; inset:auto; visibility:visible; opacity:1; transform:none; }
+.channel-demo { position:relative; padding-top:78px; }
+.channel-demo .snackbar-layer { position:absolute; inset:0 0 auto; }
+.channel-demo:not(:has(.snackbar-card)) > .personal-card { transform:translateY(-39px); }
+@media (prefers-reduced-motion:no-preference) {
+  [data-motion="full"] .channel-demo > .personal-card { transition:transform 180ms cubic-bezier(0.16,1,0.3,1); }
+}
+.tour-sidebar { width:min(100%,448px); display:grid; grid-template-columns:39% 1fr; align-items:center; border-radius:var(--settings-control-radius); background:Canvas; overflow:hidden; }
+.tour-sidebar .chat-navigation { position:static; padding:6px; background:var(--chrome-surface); }
+.tour-sidebar .conversation-list { margin-top:6px; }
+.tour-answer { padding:0 16px; }
+.tour-theme { width:min(100%,440px); color:CanvasText; }
+.tour-theme .personal-card { background:Canvas; }
+.whats-new-preview .tour-files { position:relative; width:min(100%,448px); block-size:166px; --chat-inline-inset:0px; }
+.tour-files .composer-editor { color-scheme:inherit; }
+.tour-files .composer-actions { position:relative; }
+.tour-files .composer-add-menu { position:absolute; inset:auto auto calc(100% + 4px) 0; position-area:none; position-anchor:auto; opacity:1; scale:1; margin:0; width:max-content; z-index:2; }
+.tour-files:is([data-phase="2"],[data-phase="3"],[data-phase="4"]) .composer-add,
+.tour-files:is([data-phase="3"],[data-phase="4"]) .composer-add-item { background:color-mix(in srgb, CanvasText 9%, transparent); }
+.whats-new-preview { position:relative; }
+.whats-new-preview .tour-pointer { position:absolute; inset:0 auto auto 0; z-index:100; margin:0; border:0; padding:0; background:transparent; overflow:visible; pointer-events:none; filter:drop-shadow(0 1px 2px #0006); transition:transform 460ms cubic-bezier(.35,0,.2,1); }
+.whats-new-preview .tour-pointer[popover] { position:fixed; }
+.tour-pointer svg[data-tap] { animation:tour-click 280ms ease-out; transform-origin:2px 2px; }
+@media(prefers-reduced-motion:no-preference){
+  [data-motion="full"] .tour-files .composer-add-menu { animation:tour-fade 160ms ease-out; }
+}
+@keyframes tour-click { 45% { transform:scale(.72); } }
+.tour-stats { width:min(100%,380px); }
+.tour-stats .assistant-message-meta { display:inline-flex; }
+.tour-stats[data-step="0"] .assistant-message-footer { opacity:0; }
+.tour-stats[data-step="1"] .assistant-stat { opacity:0; }
+[data-motion="full"] .tour-stats :is(.assistant-message-footer,.assistant-stat) { transition:opacity 200ms ease-out; }
+[data-motion="full"] .tour-answer { animation:tour-fade 200ms ease-out; }
+[data-motion="full"] .tour-theme .personal-card { transition:background-color 240ms ease,color 240ms ease; }
+.tour-files .composer-editable { box-sizing:border-box; }
+
+[data-motion="full"] .channel-demo .snackbar-progress-fill { transition:transform 390ms linear; }
+
+html[data-embedded] .whats-new-dialog { width:100%; height:100%; border:none; border-radius:0; animation:none !important; }
+html[data-embedded] .whats-new-dialog::backdrop { background:transparent; }
+html[data-embedded] .whats-new-page { padding-inline:40px; }
+html[data-embedded] .whats-new-page[data-page="stats"] { padding-inline:32px; }
