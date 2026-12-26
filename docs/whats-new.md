@@ -1,12 +1,14 @@
 # What's New release notes
 
-Edit `src/releases/whats-new.json` when preparing a Tauri version to add the exact application version record. The bundled manifest only stores version records for upgrade detection and the local first page; it does not contain feature pages, activity ranges, or preview media. The cloud release resource `https://api.relithy.space/windows-build/notes/<version>.json` supplies everything after the first page and is fetched at runtime through `fetch_whats_new_release`, with startup preloading. Nightly builds publish this JSON resource beside the Markdown release notes. If the cloud resource is unavailable, the local first page remains usable and the next page shows a retry prompt. This feature does not change the app version or publish a release.
+The desktop entry point is `src/TourWelcome.tsx`. Keep only the welcome page, version detection, loading and retry UI in the app. The version record in `src/releases/whats-new.json` selects `https://api.relithy.space/windows-tours/<version>.html`. Opening the welcome dialog preloads that document in a sandboxed iframe. It starts on the second page when the user continues. The welcome page works without a connection. After 15 seconds without a response, offer Retry and Back.
 
-The first page introduces the installed version. If `activity.fromCommit` and `activity.toCommit` are configured, the statistics page fetches that GitHub compare range at runtime. Commit, closed Issue, and merged PR counts are computed from this range. The commit list and Issues/PRs lists sort newest first. The selected category controls the right-hand list, which is clipped to the space available in the dialog without scrolling. “View all” opens the matching GitHub range. If a category count is zero, its selector is hidden. Do not substitute the repository's total commit count.
+## Build the cloud document
 
-In the cloud release resource, each `features` entry becomes one page. Keep one feature per page, with a unique `id`, bilingual `title` and `description`, and a supported `preview`. The current previews are `conversation`, `providers`, and `markdown`. They reuse the app’s message renderer, model options and effort slider with local example data and contain no live credentials, provider requests or user conversations. Additional features can add a preview to `WhatsNewDialog.tsx` and its type in `whatsNew.ts`.
+Run `node ops/tour/build.mjs` from the repository root. This creates `work/tour/<version>.html` separately from `dist`. The version, bilingual titles and ordering come from `ops/tour/release.json`. `activity.json` contains the verified release snapshot, and `notes.md` has separate `## 简体中文` and `## English` sections. The document includes all demonstrations, pointer movements and styles. It reuses `src/WhatsNewDialog.tsx` at cloud build time through `ops/tour/tour-adapter.mjs`. The demo controls use sample data and must never start real downloads or read user data.
 
-The final tour page shows the complete release notes. They are never stored in the repository or bundled manifest: the Rust command `fetch_release_notes` loads published pages from `https://irio.relithy.space/releases/changelog/windows/`, with the relithy notes endpoint as a fallback. The app starts this request as soon as the installed release is known (or the pending update is detected), before the dialog or final page opens; the dialog consumes that preloaded request. Cross-version updates include every version after `previousVersion` through the installed version, combining bundled release-history versions and successful published nightly builds; versions are shown newest first. Only the section matching the current interface language is rendered.
+The Beta snapshot contains one statistics page, nine previews and the full notes. A new version needs its own snapshot and HTML file. The legacy Nightly JSON and Markdown publishing scripts do not create this file. Historical entries and cross-version notes must be prepared explicitly; this snapshot covers only the current Beta. No upload runs during either build. With separate deployment approval, serve only the generated HTML from `/srv/irio-tours/` using `ops/tour/route.caddy`. This does not update the installer channels or publish a website article.
+
+The iframe uses `allow-scripts` without same-origin access. Its response CSP independently enforces the sandbox. Only the exact frame, opaque origin and matching release can send the small set of messages in `src/cloudTour.ts`. Opening a GitHub activity link requires user activation and a recognized repository URL. The host never forwards arbitrary commands. Verify first-page access offline, retry, back, dismiss, both languages, reduced motion, and the final list in a test host. Run `node --test tests/*.test.cjs` and `npm run build` separately.
 
 On its first run with this feature, the app records a version baseline without presenting an update announcement. A later semantic-version upgrade sets a pending tour. Closing or finishing the tour acknowledges it. An unacknowledged tour remains pending across restarts. Downgrades establish a new baseline without showing an update announcement. Build metadata alone does not count as an upgrade. If no manifest entry matches the installed version, the automatic tour and the About-page replay action are hidden. A missing entry keeps the upgrade pending so its notes can be supplied later.
 
@@ -20,7 +22,7 @@ Run this PowerShell example from the repository root. For a new release, choose 
 
 ```powershell
 $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
-$cloud = Invoke-RestMethod "https://api.relithy.space/windows-build/notes/$version.json"
+$cloud = Get-Content ops/tour/release.json -Raw | ConvertFrom-Json
 $range = $cloud.activity
 $base = $range.fromCommit
 $tip = $range.toCommit
@@ -50,7 +52,7 @@ The Rust command `fetch_release_activity` uses inclusive UTC calendar days from 
 
 ## Build a feature animation
 
-Add a unique feature ID and both translations to the matching release. Reuse an existing preview for the same interaction. For a new one, extend `ReleaseFeature.preview` in `src/whatsNew.ts` and the supported names in `tests/whats-new.test.cjs`. Add a key to `timelines` in `src/WhatsNewDialog.tsx` and an explicit branch in `FeaturePreview` before the Markdown fallback.
+Add a unique feature ID and both translations to `ops/tour/release.json`. Reuse a supported preview or add its timeline and explicit render branch in `ops/tour/tour-adapter.mjs`. Use `ExtraPreview.tsx` and `DemoPointer.tsx` for custom views and simulated pointer targets. Missing renderers must fail the cloud build.
 
 For example, `[350, 850]` uses absolute milliseconds from mount. Render the initial state at frame 0, a selection at frame 1 and its result at frame 2. Use the existing timer cleanup and `frames.length` final state for reduced motion. Render real presentation components inside the inert preview using local strings. Avoid account access, network calls, writes and clipboard actions. Scope CSS to the preview and place motion under `[data-motion="full"]`. Check dark and light surfaces in the production build.
 

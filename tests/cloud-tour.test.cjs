@@ -1,0 +1,14 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const ts = require('typescript');
+const source = fs.readFileSync('src/cloudTour.ts','utf8');
+const api = {};
+new Function('exports',ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(api);
+const version='0.1.0-beta.1';
+assert.equal(api.tourUrl(version),'https://api.relithy.space/windows-tours/0.1.0-beta.1.html');
+for(const bad of ['../x','1.2.3?x','1.2.3/a','']) assert.throws(()=>api.tourUrl(bad));
+const msg={tour:version,type:'ready'};
+assert.equal(api.tourCommand(msg,version),'ready');
+for(const bad of [null,{}, {...msg,tour:'0.1.0'}, {...msg,type:'invoke'}, {...msg,type:'download'}]) assert.equal(api.tourCommand(bad,version),null);
+assert.ok(api.activityUrl('https://github.com/Mirikawww/Irio-for-Windows/commit/'+'a'.repeat(40)));
+for(const bad of [null,'javascript:alert(1)','https://github.com/other/repo','https://github.com/Mirikawww/Irio-for-Windows/settings'])assert.equal(api.activityUrl(bad),false);

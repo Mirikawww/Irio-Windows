@@ -74,12 +74,13 @@ assert.ok(activityBackend.includes("fn sort_newest_first(entries: &mut [ReleaseA
 assert.ok(activityBackend.includes("timeout(std::time::Duration::from_secs(8))"), "Live GitHub requests are bounded");
 assert.ok(dialogSource.includes("requestReleaseNotes"), "The final tour page uses preloaded release notes");
 assert.ok(fs.readFileSync(path.join(__dirname, "../src/releaseNotes.ts"), "utf8").includes("fetch_release_notes"), "Release notes are fetched from the native command");
-assert.ok(fs.readFileSync(path.join(__dirname, "../src/App.tsx"), "utf8").includes("preloadReleaseNotes"), "Release notes preload as soon as an update or release is known");
+const host = fs.readFileSync(path.join(__dirname, '../src/TourWelcome.tsx'), 'utf8');
+assert.ok(host.includes('sandbox="allow-scripts"') && !host.includes('allow-same-origin'));
 assert.ok(dialogSource.includes("localizedReleaseNotes"), "Full release notes follow the current interface language");
 assert.ok(dialogSource.includes("releaseHistory.map"), "Local release history supplies intermediate versions");
 assert.ok(dialogSource.includes("requestWhatsNewRelease"), "Cloud release details are fetched after the local first page");
 assert.ok(!dialogSource.includes("release.features"), "Bundled local features are not used for the tour");
-assert.ok(fs.readFileSync(path.join(__dirname, "../src/App.tsx"), "utf8").includes("preloadWhatsNewRelease"), "Cloud What's New resources preload at startup");
+assert.ok(host.includes('hidden={!remote}') && host.includes('tourUrl(release.version)'), 'The welcome page preloads the isolated versioned cloud document');
 assert.ok(fs.readFileSync(path.join(__dirname, "../src-tauri/src/release_notes.rs"), "utf8").includes("fn fetch_whats_new_release"), "The cloud resource command is registered natively");
 assert.ok(!dialogSource.includes("https://irio.relithy.space/releases/changelog/windows/"), "The frontend does not carry bundled release note URLs");
 console.log("PASS activity categories switch lists, hide empty rows, open the matching full range and show newest entries first without scrolling");
